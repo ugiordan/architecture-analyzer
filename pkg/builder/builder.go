@@ -27,6 +27,7 @@ func NewBuilder() *Builder {
 			parser.NewPythonParser(),
 			parser.NewTypeScriptParser(),
 			parser.NewRustParser(),
+			parser.NewCParser(),
 		},
 	}
 }
