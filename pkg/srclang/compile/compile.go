@@ -23,6 +23,9 @@ type Options struct {
 	PlatformFile        string
 }
 
+// LayerNames lists the supported context-bundle layers in canonical order.
+var LayerNames = []string{"security", "architecture", "testing", "upgrade", "netpolicy", "codegen"}
+
 func Compile(opts Options) (*srclang.Document, error) {
 	if opts.CPG == nil {
 		return nil, fmt.Errorf("CPG is required for layer %q", opts.Layer)

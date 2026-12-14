@@ -1040,24 +1040,33 @@ func cmdFullAnalysis(args []string) error {
 			fmt.Printf("Code graph written to: %s\n", graphPath)
 		}
 
-		// SrcLang context bundle for LLM consumption (reuses the CPG in memory)
-		fmt.Println("\n=== SrcLang Context Bundle ===")
+		// SrcLang context bundles for LLM consumption (reuses the CPG in memory)
+		fmt.Println("\n=== SrcLang Context Bundles ===")
 		var secAnnotations []extractor.SecurityAnnotation
 		if archResult != nil {
 			secAnnotations = archResult.SecurityAnnotations
 		}
-		bundleDoc, cbErr := compile.Compile(compile.Options{
-			RepoPath:            repoPath,
-			Layer:               "security",
-			CPG:                 cpg,
-			Arch:                archResult,
-			Findings:            findings,
-			SecurityAnnotations: secAnnotations,
-		})
-		if cbErr != nil {
-			fmt.Fprintf(os.Stderr, "Warning: SrcLang compile failed: %v\n", cbErr)
-		} else if wErr := writeContextBundle(filepath.Join(outDir, "context.srclg"), "security", bundleDoc); wErr != nil {
-			fmt.Fprintf(os.Stderr, "Warning: SrcLang write failed: %v\n", wErr)
+		contextDir := filepath.Join(outDir, "context")
+		if mkErr := os.MkdirAll(contextDir, 0o755); mkErr != nil {
+			fmt.Fprintf(os.Stderr, "Warning: failed to create context dir: %v\n", mkErr)
+		} else {
+			for _, layer := range compile.LayerNames {
+				bundleDoc, cbErr := compile.Compile(compile.Options{
+					RepoPath:            repoPath,
+					Layer:               layer,
+					CPG:                 cpg,
+					Arch:                archResult,
+					Findings:            findings,
+					SecurityAnnotations: secAnnotations,
+				})
+				if cbErr != nil {
+					fmt.Fprintf(os.Stderr, "Warning: SrcLang %s compile failed: %v\n", layer, cbErr)
+					continue
+				}
+				if wErr := writeContextBundle(filepath.Join(contextDir, layer+".srclg"), layer, bundleDoc); wErr != nil {
+					fmt.Fprintf(os.Stderr, "Warning: SrcLang %s write failed: %v\n", layer, wErr)
+				}
+			}
 		}
 	}
 

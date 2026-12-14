@@ -241,6 +241,7 @@ if [ -d "${CLEANUP_DIR}" ]; then
     find "${CLEANUP_DIR}" -maxdepth 1 -type f \
         \( -name "component-architecture.json" -o -name "security-findings.json" -o -name "agent-context.json" -o -name "_failed" \) \
         -delete 2>/dev/null || true
+    rm -rf "${CLEANUP_DIR}/context" "${CLEANUP_DIR}/context.srclg" 2>/dev/null || true
 fi
 rm -f "${OUTDIR}/_failed"
 python3 -c 'import json,os; from datetime import datetime,timezone; print(json.dumps({"timestamp":datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00","Z"),"workflow_run_number":int(os.getenv("GITHUB_RUN_NUMBER","0")),"workflow_run_attempt":int(os.getenv("GITHUB_RUN_ATTEMPT","0"))}))' \

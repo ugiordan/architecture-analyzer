@@ -667,13 +667,49 @@ jobs:
               mkdir -p "$dest"
               cp "$f" "$dest/"
             done
+            # Per-repo SrcLang context bundles (context/<layer>.srclg plus
+            # .srclg.d shards). Skipped above the size guard so one huge
+            # bundle cannot bloat the snapshots branch.
+            find "$platform_dir" -type d -name "context" \
+              | while IFS= read -r ctx_dir; do
+              rel="${ctx_dir#${platform_dir}/}"
+              repo_path=$(dirname "$rel")
+              failed_dir="${platform_dir}/${repo_path}"
+              skip_failed=false
+              while [ "$failed_dir" != "$platform_dir" ] && [[ "$failed_dir" == "${platform_dir}/"* ]]; do
+                if [ -f "${failed_dir}/_failed" ]; then
+                  skip_failed=true
+                  break
+                fi
+                failed_dir=$(dirname "$failed_dir")
+              done
+              [ "$skip_failed" = "true" ] && continue
+              size_kb=$(du -sk "$ctx_dir" 2>/dev/null | awk '{print $1}')
+              if [ "${size_kb:-0}" -gt 20480 ]; then
+                echo "::warning::skipping oversize context bundle for ${repo_path} (${size_kb}KB)"
+                continue
+              fi
+              repo_name=$(basename "$repo_path")
+              dest="$SNAP_DIR/output/${VERSION}/${platform}/${VERSION}/raw/${repo_name}"
+              mkdir -p "$dest"
+              rm -rf "${dest}/context"
+              cp -r "$ctx_dir" "${dest}/context"
+            done
             raw_dir="$SNAP_DIR/output/${VERSION}/${platform}/${VERSION}/raw"
             count=0
             if [ -d "$raw_dir" ]; then
               count=$(find "$raw_dir" -type f -name "*.json" | wc -l | tr -d ' ')
             fi
-            echo "Copied ${count} raw files for ${platform}"
+            ctx_count=0
+            if [ -d "$raw_dir" ]; then
+              ctx_count=$(find "$raw_dir" -type d -name "context" | wc -l | tr -d ' ')
+            fi
+            echo "Copied ${count} raw files and ${ctx_count} context bundles for ${platform}"
           done
+
+          # Stable latest manifest: lets agents resolve current raw data
+          # without knowing the date-stamped directory of this run.
+          python3 scripts/build-latest-manifest.py "$SNAP_DIR"
 
           # Commit and tag. Stage with -A from the worktree root so
           # deletions are staged even when they remove the last platform

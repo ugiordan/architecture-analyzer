@@ -349,6 +349,12 @@ for candidate in sorted(candidates, key=rank, reverse=True):
         RESTORED_FALLBACKS+=("${key}")
     fi
     cp "${src}"/*.json "${dest}/"
+    # Always clear stale context bundles: a failed analysis attempt may have
+    # left bundles for a different revision than the one being restored.
+    rm -rf "${dest}/context"
+    if [ -d "${src}/context" ]; then
+        cp -r "${src}/context" "${dest}/context"
+    fi
     carried=$((carried + 1))
 done
 
