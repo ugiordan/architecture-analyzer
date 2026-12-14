@@ -1,0 +1,3011 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/llama-stack">
+      <commit sha="5d65c017b088eab0f40c88fc92e7b4aac9834a27"/>
+    </repository>
+    <component>llama-stack</component>
+    <extracted>2026-12-14T13:08:44Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="llama_stack/cli/model/list.py" language="python">
+        <function name="_convert_to_model_descriptor" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="model"/>
+          </params>
+          <metrics complexity="3" lines="5"/>
+          <code><![CDATA[def _convert_to_model_descriptor(model):
+    for m in all_registered_models():
+        if model == m.descriptor().replace(":", "-"):
+            return str(m.descriptor())
+    return str(model)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/distribution/client.py" language="python">
+        <function name="convert" kind="method">
+          <source line="119"/>
+          <receiver type="APIClient"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[            def convert(value):
+                if isinstance(value, list):
+                    return [convert(v) for v in value]
+                elif isinstance(value, dict):
+                    return {k: convert(v) for k, v in value.items()}
+                elif isinstance(value, BaseModel):
+                    return json.loads(value.model_dump_json())
+                elif isinstance(value, Enum):
+                    return value.value
+                else:
+                    return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/distribution/configure.py" language="python">
+        <function name="upgrade_from_routing_table" kind="function">
+          <source line="119"/>
+          <params>
+            <param name="config_dict"/>
+          </params>
+          <metrics complexity="7" lines="42"/>
+          <code><![CDATA[def upgrade_from_routing_table(
+    config_dict: dict[str, Any],
+) -> dict[str, Any]:
+    def get_providers(entries):
+        return [
+            Provider(
+                provider_id=(f"{entry['provider_type']}-{i:02d}" if len(entries) > 1 else entry["provider_type"]),
+                provider_type=entry["provider_type"],
+                config=entry["config"],
+            )
+            for i, entry in enumerate(entries)
+        ]
+
+    providers_by_api = {}
+
+    routing_table = config_dict.get("routing_table", {})
+    for api_str, entries in routing_table.items():
+        providers = get_providers(entries)
+        providers_by_api[api_str] = providers
+
+    provider_map = config_dict.get("api_providers", config_dict.get("provider_map", {}))
+    if provider_map:
+        for api_str, provider in provider_map.items():
+            if isinstance(provider, dict) and "provider_type" in provider:
+                providers_by_api[api_str] = [
+                    Provider(
+                        provider_id=f"{provider['provider_type']}",
+                        provider_type=provider["provider_type"],
+                        config=provider["config"],
+                    )
+                ]
+
+    config_dict["providers"] = providers_by_api
+
+    config_dict.pop("routing_table", None)
+    config_dict.pop("api_providers", None)
+    config_dict.pop("provider_map", None)
+
+    config_dict["apis"] = config_dict["apis_to_serve"]
+    config_dict.pop("apis_to_serve", None)
+
+    return config_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="parse_and_maybe_upgrade_config" kind="function">
+          <source line="163"/>
+          <params>
+            <param name="config_dict"/>
+          </params>
+          <metrics complexity="4" lines="15"/>
+          <code><![CDATA[def parse_and_maybe_upgrade_config(config_dict: dict[str, Any]) -> StackRunConfig:
+    version = config_dict.get("version", None)
+    if version == LLAMA_STACK_RUN_CONFIG_VERSION:
+        return StackRunConfig(**config_dict)
+
+    if "routing_table" in config_dict:
+        logger.info("Upgrading config...")
+        config_dict = upgrade_from_routing_table(config_dict)
+
+    config_dict["version"] = LLAMA_STACK_RUN_CONFIG_VERSION
+
+    if not config_dict.get("external_providers_dir", None):
+        config_dict["external_providers_dir"] = EXTERNAL_PROVIDERS_DIR
+
+    return StackRunConfig(**config_dict)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/distribution/library_client.py" language="python">
+        <function name="convert_pydantic_to_json_value" kind="function">
+          <source line="61"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[def convert_pydantic_to_json_value(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    elif isinstance(value, list):
+        return [convert_pydantic_to_json_value(item) for item in value]
+    elif isinstance(value, dict):
+        return {k: convert_pydantic_to_json_value(v) for k, v in value.items()}
+    elif isinstance(value, BaseModel):
+        return json.loads(value.model_dump_json())
+    else:
+        return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_to_pydantic" kind="function">
+          <source line="74"/>
+          <params>
+            <param name="annotation"/>
+            <param name="value"/>
+          </params>
+          <metrics complexity="11" lines="39"/>
+          <code><![CDATA[def convert_to_pydantic(annotation: Any, value: Any) -> Any:
+    if isinstance(annotation, type) and annotation in {str, int, float, bool}:
+        return value
+
+    origin = get_origin(annotation)
+
+    if origin is list:
+        item_type = get_args(annotation)[0]
+        try:
+            return [convert_to_pydantic(item_type, item) for item in value]
+        except Exception:
+            logger.error(f"Error converting list {value} into {item_type}")
+            return value
+
+    elif origin is dict:
+        key_type, val_type = get_args(annotation)
+        try:
+            return {k: convert_to_pydantic(val_type, v) for k, v in value.items()}
+        except Exception:
+            logger.error(f"Error converting dict {value} into {val_type}")
+            return value
+
+    try:
+        # Handle Pydantic models and discriminated unions
+        return TypeAdapter(annotation).validate_python(value)
+
+    except Exception as e:
+        # TODO: this is workardound for having Union[str, AgentToolGroup] in API schema.
+        # We should get rid of any non-discriminated unions in the API schema.
+        if origin is Union:
+            for union_type in get_args(annotation):
+                try:
+                    return convert_to_pydantic(union_type, value)
+                except Exception:
+                    continue
+            logger.warning(
+                f"Warning: direct client failed to convert parameter {value} into {annotation}: {e}",
+            )
+        raise ValueError(f"Failed to convert parameter {value} into {annotation}: {e}") from e]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_body" kind="method">
+          <source line="407"/>
+          <receiver type="AsyncLlamaStackAsLibraryClient"/>
+          <params>
+            <param name="path"/>
+            <param name="method"/>
+            <param name="body"/>
+          </params>
+          <metrics complexity="6" lines="21"/>
+          <code><![CDATA[    def _convert_body(self, path: str, method: str, body: dict | None = None) -> dict:
+        if not body:
+            return {}
+
+        if self.route_impls is None:
+            raise ValueError("Client not initialized")
+
+        func, _, _ = find_matching_route(method, path, self.route_impls)
+        sig = inspect.signature(func)
+
+        # Strip NOT_GIVENs to use the defaults in signature
+        body = {k: v for k, v in body.items() if v is not NOT_GIVEN}
+
+        # Convert parameters to Pydantic models where needed
+        converted_body = {}
+        for param_name, param in sig.parameters.items():
+            if param_name in body:
+                value = body.get(param_name)
+                converted_body[param_name] = convert_to_pydantic(param.annotation, value)
+
+        return converted_body]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/distribution/server/routes.py" language="python">
+        <function name="_convert_path_to_regex" kind="function">
+          <source line="80"/>
+          <params>
+            <param name="path"/>
+          </params>
+          <metrics complexity="2" lines="10"/>
+          <code><![CDATA[    def _convert_path_to_regex(path: str) -> str:
+        # Convert {param} to named capture groups
+        # handle {param:path} as well which allows for forward slashes in the param value
+        pattern = re.sub(
+            r"{(\w+)(?::path)?}",
+            lambda m: f"(?P<{m.group(1)}>{'[^/]+' if not m.group(0).endswith(':path') else '.+'})",
+            path,
+        )
+
+        return f"^{pattern}$"]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/models/llama/checkpoint.py" language="python">
+        <function name="convert_moe_weights" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="state_dict"/>
+            <param name="num_experts"/>
+          </params>
+          <metrics complexity="3" lines="8"/>
+          <code><![CDATA[def convert_moe_weights(state_dict: dict[str, Any], num_experts: int) -> dict[str, Any]:
+    routed_keys = _MOE_WEIGHT_ROW_KEY | _MOE_WEIGHT_COLUMN_KEY
+    routed_regex = re.compile("|".join(routed_keys))
+    keys = list(state_dict.keys())
+    for key in keys:
+        if routed_regex.search(key):
+            state_dict[key] = state_dict.pop(key).unflatten(0, (num_experts, -1)).squeeze(dim=0)
+    return state_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/models/llama/llama3/quantization/loader.py" language="python">
+        <function name="convert_to_quantized_model" kind="function">
+          <source line="37"/>
+          <params>
+            <param name="model"/>
+            <param name="checkpoint_dir"/>
+            <param name="quantization_mode"/>
+            <param name="fp8_activation_scale_ub"/>
+            <param name="device"/>
+          </params>
+          <metrics complexity="3" lines="13"/>
+          <code><![CDATA[def convert_to_quantized_model(
+    model: Transformer | CrossAttentionTransformer,
+    checkpoint_dir: str,
+    quantization_mode: str | None = None,
+    fp8_activation_scale_ub: float | None = 1200.0,
+    device: torch.device | None = None,
+) -> Transformer | CrossAttentionTransformer:
+    if quantization_mode == QuantizationMode.fp8_mixed:
+        return convert_to_fp8_quantized_model(model, checkpoint_dir, fp8_activation_scale_ub, device)
+    elif quantization_mode == QuantizationMode.int4_mixed:
+        return convert_to_int4_quantized_model(model, checkpoint_dir, device)
+    else:
+        raise ValueError(f"Unsupported quantization mode: {quantization_mode}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_to_fp8_quantized_model" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="model"/>
+            <param name="checkpoint_dir"/>
+            <param name="fp8_activation_scale_ub"/>
+            <param name="device"/>
+          </params>
+          <metrics complexity="12" lines="44"/>
+          <code><![CDATA[def convert_to_fp8_quantized_model(
+    model: Transformer,
+    checkpoint_dir: str,
+    fp8_activation_scale_ub: float | None = 1200.0,
+    device: torch.device | None = None,
+) -> Transformer:
+    # Move weights to GPU with quantization
+    fp8_scales_path = os.path.join(checkpoint_dir, f"fp8_scales_{get_model_parallel_rank()}.pt")
+    if os.path.isfile(fp8_scales_path):
+        print("Loading fp8 scales...")
+        fp8_scales = torch.load(fp8_scales_path, weights_only=True)
+
+        for _, block in model.named_modules():
+            if isinstance(block, TransformerBlock):
+                if block.layer_id == 0 or block.layer_id == (model.n_layers - 1):
+                    continue
+
+                block.feed_forward.forward = swiglu_wrapper.__get__(block.feed_forward)
+                for key in ("w1", "w3", "w2"):
+                    param = getattr(block.feed_forward, key)
+                    param.weight = load_fp8(
+                        param.weight,
+                        fp8_scales[f"{block.layer_id}_feed_forward.{key}_{get_model_parallel_rank()}"],
+                        fp8_activation_scale_ub,
+                    )
+    else:
+        print("Quantizing fp8 weights from bf16...")
+        for _, block in model.named_modules():
+            if isinstance(block, TransformerBlock):
+                if block.layer_id == 0 or block.layer_id == (model.n_layers - 1):
+                    continue
+                block.feed_forward.forward = swiglu_wrapper.__get__(block.feed_forward)  # type: ignore
+                for key in ("w1", "w3", "w2"):
+                    param = getattr(block.feed_forward, key)
+                    param.weight = quantize_fp8(
+                        param.weight,
+                        fp8_activation_scale_ub,
+                        output_device=device,
+                    )
+
+    for _, parameter in model.named_parameters():
+        if not isinstance(parameter, Fp8ScaledWeights):
+            parameter.data = parameter.to(device=device)
+    return model]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_to_int4_quantized_model" kind="function">
+          <source line="286"/>
+          <params>
+            <param name="model"/>
+            <param name="checkpoint_dir"/>
+            <param name="device"/>
+          </params>
+          <metrics complexity="5" lines="31"/>
+          <code><![CDATA[def convert_to_int4_quantized_model(
+    model: Transformer | CrossAttentionTransformer,
+    checkpoint_dir: str,
+    device: torch.device | None = None,
+) -> Transformer | CrossAttentionTransformer:
+    """Convert the model to int4 quantized model."""
+    model_args = model.params
+    assert model_args.quantization_args is not None, "Quantization args must be specified."
+    quantization_args = model_args.quantization_args
+    if quantization_args.scheme is None:
+        raise ValueError("Quantization scheme must be specified in 'quantization_args'.")
+
+    if quantization_args.scheme.value != "int4_weight_int8_dynamic_activation":
+        raise NotImplementedError(
+            "Only int4 quantization with 'int4_weight_int8_dynamic_activation' scheme is supported."
+        )
+
+    group_size = model_args.quantization_args.group_size
+    if group_size is None:
+        raise ValueError("'group_size' cannot be None in 'quantization_args'. Please specify it.")
+
+    if model_args.lora_args is None:
+        # Certain quantized models (e.g., SpinQuant) may not have LoRA.
+        lora_rank = None
+        lora_scale = None
+    else:
+        lora_rank = model_args.lora_args.rank
+        lora_scale = model_args.lora_args.scale
+
+    _prepare_model_int4_weight_int8_dynamic_activation(model, group_size, lora_rank, lora_scale)
+    return cast(Transformer | CrossAttentionTransformer, model.to(device=device))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/models/llama/llama4/chat_format.py" language="python">
+        <function name="convert_image_to_rgb" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="image"/>
+            <param name="bg"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[def convert_image_to_rgb(image: PIL_Image.Image, bg: tuple[int, int, int] = (255, 255, 255)) -> PIL_Image.Image:
+    if image.mode == "RGBA":
+        image.load()  # for png.split()
+        new_img = PIL_Image.new("RGB", image.size, bg)
+        new_img.paste(image, mask=image.split()[3])  # 3 is the alpha channel
+        return new_img
+    return image.convert("RGB")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/models/llama/llama4/quantization/loader.py" language="python">
+        <function name="convert_to_quantized_model" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="model"/>
+            <param name="checkpoint_dir"/>
+            <param name="quantization_mode"/>
+            <param name="fp8_activation_scale_ub"/>
+            <param name="use_rich_progress"/>
+          </params>
+          <metrics complexity="18" lines="125"/>
+          <code><![CDATA[def convert_to_quantized_model(
+    model: Transformer,
+    checkpoint_dir: str,
+    quantization_mode: str | None = None,
+    fp8_activation_scale_ub: float | None = 1200.0,
+    use_rich_progress: bool = True,
+) -> Transformer:
+    from ...quantize_impls import (
+        Fp8ScaledWeights,
+        Int4ScaledWeights,
+        load_fp8,
+        load_int4,
+        quantize_fp8,
+        quantize_int4,
+    )
+
+    rank = get_model_parallel_rank()
+
+    def should_quantize_block(block: nn.Module) -> bool:
+        if not isinstance(block, TransformerBlock):
+            return False
+
+        is_moe = isinstance(block.feed_forward, MoE)
+        if quantization_mode == QuantizationMode.fp8_mixed:
+            # skip quantization on first and last layers
+            return is_moe and not (block.layer_id == 0 or block.layer_id == (model.n_layers - 1))
+
+        return is_moe
+
+    use_rich_progress = use_rich_progress and rank == 0
+    progress, log_status, update_status = logging_callbacks(use_rich_progress, rank, model, should_quantize_block)
+    if quantization_mode == QuantizationMode.int4_mixed:
+        int4_scales_path = os.path.join(checkpoint_dir, f"int4_scales_{rank}.pt")
+        if os.path.isfile(int4_scales_path):
+            log_status(f"Rank {rank}: Loading int4 scales")
+            int4_scales = torch.load(int4_scales_path, weights_only=True)
+
+            def apply_quantization(key, weight):
+                scale = int4_scales[key]
+                return load_int4(
+                    weight,
+                    scale,
+                    output_device=torch.device("cuda"),
+                )
+
+        else:
+            log_status(f"Rank {rank}: Quantizing int4 weights from bf16")
+
+            def apply_quantization(_, weight):
+                return quantize_int4(weight, output_device=torch.device("cuda"))
+
+    else:
+        fp8_scales_path = os.path.join(checkpoint_dir, f"fp8_scales_{rank}.pt")
+        if os.path.isfile(fp8_scales_path):
+            log_status(f"Rank {rank}: Loading fp8 scales")
+            fp8_scales = torch.load(fp8_scales_path, weights_only=True)
+
+            def apply_quantization(key, weight):
+                scale = fp8_scales[key]
+                return load_fp8(
+                    weight,
+                    scale,
+                    fp8_activation_scale_ub,
+                    output_device=torch.device("cuda"),
+                )
+
+        else:
+            log_status(f"Rank {rank}: Quantizing fp8 weights from bf16")
+
+            def apply_quantization(_, weight):
+                return quantize_fp8(weight, fp8_activation_scale_ub, output_device=torch.device("cuda"))
+
+    processed_blocks = 0
+    try:
+        if use_rich_progress:
+            progress.start()
+
+        for _, block in model.named_modules():
+            if not should_quantize_block(block):
+                continue
+
+            update_status(f"Rank {rank} - Layer {block.layer_id}")
+
+            # Quantize only routed experts, not shared
+            prefix = f"layers.{block.layer_id}.feed_forward"
+            moe = block.feed_forward
+            moe.experts.batched_swiglu = experts_batched_swiglu_wrapper.__get__(moe.experts)
+
+            for key in ("w1", "w3", "w2"):
+                param = getattr(moe.experts, key)
+                update_status(f"Rank {rank} - Layer {block.layer_id} - MoE {key}")
+                setattr(
+                    moe.experts,
+                    key,
+                    apply_quantization(
+                        f"{prefix}.experts.{key}",
+                        param.transpose(1, 2).contiguous(),
+                    ),
+                )
+
+            if quantization_mode == QuantizationMode.int4_mixed:
+                # Quantize shared experts
+                moe.shared_expert.forward = swiglu_wrapper_no_reduce.__get__(moe.shared_expert)
+                for key in ("w1", "w3", "w2"):
+                    param = getattr(moe.shared_expert, key)
+                    update_status(f"Rank {rank} - Layer {block.layer_id} - MoE shared expert {key}")
+                    param.weight = apply_quantization(f"{prefix}.shared_expert.{key}", param.weight)
+
+            processed_blocks += 1
+            update_status(message=None, completed=processed_blocks)
+
+        update_status(f"Rank {rank} - Moving parameters to CUDA")
+
+        param_count = 0
+        for _, parameter in model.named_parameters():
+            if not isinstance(parameter, Fp8ScaledWeights) and not isinstance(parameter, Int4ScaledWeights):
+                parameter.data = parameter.to(device="cuda")
+                param_count += 1
+
+        update_status(f"Rank {rank} - Completed - moved {param_count} parameters to CUDA")
+    finally:
+        if use_rich_progress:
+            progress.stop()
+
+    return model]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" language="python">
+        <function name="_convert_response_content_to_chat_content" kind="function">
+          <source line="77"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="8" lines="28"/>
+          <code><![CDATA[async def _convert_response_content_to_chat_content(
+    content: str | list[OpenAIResponseInputMessageContent] | list[OpenAIResponseOutputMessageContent],
+) -> str | list[OpenAIChatCompletionContentPartParam]:
+    """
+    Convert the content parts from an OpenAI Response API request into OpenAI Chat Completion content parts.
+
+    The content schemas of each API look similar, but are not exactly the same.
+    """
+    if isinstance(content, str):
+        return content
+
+    converted_parts = []
+    for content_part in content:
+        if isinstance(content_part, OpenAIResponseInputMessageContentText):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part.text))
+        elif isinstance(content_part, OpenAIResponseOutputMessageContentOutputText):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part.text))
+        elif isinstance(content_part, OpenAIResponseInputMessageContentImage):
+            if content_part.image_url:
+                image_url = OpenAIImageURL(url=content_part.image_url, detail=content_part.detail)
+                converted_parts.append(OpenAIChatCompletionContentPartImageParam(image_url=image_url))
+        elif isinstance(content_part, str):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part))
+        else:
+            raise ValueError(
+                f"Llama Stack OpenAI Responses does not yet support content type '{type(content_part)}' in this context"
+            )
+    return converted_parts]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_response_input_to_chat_messages" kind="function">
+          <source line="107"/>
+          <params>
+            <param name="input"/>
+          </params>
+          <metrics complexity="6" lines="37"/>
+          <code><![CDATA[async def _convert_response_input_to_chat_messages(
+    input: str | list[OpenAIResponseInput],
+) -> list[OpenAIMessageParam]:
+    """
+    Convert the input from an OpenAI Response API request into OpenAI Chat Completion messages.
+    """
+    messages: list[OpenAIMessageParam] = []
+    if isinstance(input, list):
+        for input_item in input:
+            if isinstance(input_item, OpenAIResponseInputFunctionToolCallOutput):
+                messages.append(
+                    OpenAIToolMessageParam(
+                        content=input_item.output,
+                        tool_call_id=input_item.call_id,
+                    )
+                )
+            elif isinstance(input_item, OpenAIResponseOutputMessageFunctionToolCall):
+                tool_call = OpenAIChatCompletionToolCall(
+                    index=0,
+                    id=input_item.call_id,
+                    function=OpenAIChatCompletionToolCallFunction(
+                        name=input_item.name,
+                        arguments=input_item.arguments,
+                    ),
+                )
+                messages.append(OpenAIAssistantMessageParam(tool_calls=[tool_call]))
+            else:
+                content = await _convert_response_content_to_chat_content(input_item.content)
+                message_type = await _get_message_type_by_role(input_item.role)
+                if message_type is None:
+                    raise ValueError(
+                        f"Llama Stack OpenAI Responses does not yet support message role '{input_item.role}' in this context"
+                    )
+                messages.append(message_type(content=content))
+    else:
+        messages.append(OpenAIUserMessageParam(content=input))
+    return messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_chat_choice_to_response_message" kind="function">
+          <source line="146"/>
+          <params>
+            <param name="choice"/>
+          </params>
+          <metrics complexity="3" lines="20"/>
+          <code><![CDATA[async def _convert_chat_choice_to_response_message(choice: OpenAIChoice) -> OpenAIResponseMessage:
+    """
+    Convert an OpenAI Chat Completion choice into an OpenAI Response output message.
+    """
+    output_content = ""
+    if isinstance(choice.message.content, str):
+        output_content = choice.message.content
+    elif isinstance(choice.message.content, OpenAIChatCompletionContentPartTextParam):
+        output_content = choice.message.content.text
+    else:
+        raise ValueError(
+            f"Llama Stack OpenAI Responses does not yet support output content type: {type(choice.message.content)}"
+        )
+
+    return OpenAIResponseMessage(
+        id=f"msg_{uuid.uuid4()}",
+        content=[OpenAIResponseOutputMessageContentOutputText(text=output_content)],
+        status="completed",
+        role="assistant",
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_response_text_to_chat_response_format" kind="function">
+          <source line="168"/>
+          <params>
+            <param name="text"/>
+          </params>
+          <metrics complexity="4" lines="13"/>
+          <code><![CDATA[async def _convert_response_text_to_chat_response_format(text: OpenAIResponseText) -> OpenAIResponseFormatParam:
+    """
+    Convert an OpenAI Response text parameter into an OpenAI Chat Completion response format.
+    """
+    if not text.format or text.format["type"] == "text":
+        return OpenAIResponseFormatText(type="text")
+    if text.format["type"] == "json_object":
+        return OpenAIResponseFormatJSONObject()
+    if text.format["type"] == "json_schema":
+        return OpenAIResponseFormatJSONSchema(
+            json_schema=OpenAIJSONSchema(name=text.format["name"], schema=text.format["schema"])
+        )
+    raise ValueError(f"Unsupported text format: {text.format}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_response_tools_to_chat_tools" kind="method">
+          <source line="567"/>
+          <receiver type="OpenAIResponsesImpl"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="15" lines="91"/>
+          <code><![CDATA[    async def _convert_response_tools_to_chat_tools(
+        self, tools: list[OpenAIResponseInputTool]
+    ) -> tuple[
+        list[ChatCompletionToolParam],
+        dict[str, OpenAIResponseInputToolMCP],
+        OpenAIResponseOutput | None,
+    ]:
+        from llama_stack.apis.agents.openai_responses import (
+            MCPListToolsTool,
+        )
+        from llama_stack.apis.tools.tools import Tool
+
+        mcp_tool_to_server = {}
+
+        def make_openai_tool(tool_name: str, tool: Tool) -> ChatCompletionToolParam:
+            tool_def = ToolDefinition(
+                tool_name=tool_name,
+                description=tool.description,
+                parameters={
+                    param.name: ToolParamDefinition(
+                        param_type=param.parameter_type,
+                        description=param.description,
+                        required=param.required,
+                        default=param.default,
+                    )
+                    for param in tool.parameters
+                },
+            )
+            return convert_tooldef_to_openai_tool(tool_def)
+
+        mcp_list_message = None
+        chat_tools: list[ChatCompletionToolParam] = []
+        for input_tool in tools:
+            # TODO: Handle other tool types
+            if input_tool.type == "function":
+                chat_tools.append(ChatCompletionToolParam(type="function", function=input_tool.model_dump()))
+            elif input_tool.type == "web_search":
+                tool_name = "web_search"
+                tool = await self.tool_groups_api.get_tool(tool_name)
+                if not tool:
+                    raise ValueError(f"Tool {tool_name} not found")
+                chat_tools.append(make_openai_tool(tool_name, tool))
+            elif input_tool.type == "mcp":
+                always_allowed = None
+                never_allowed = None
+                if input_tool.allowed_tools:
+                    if isinstance(input_tool.allowed_tools, list):
+                        always_allowed = input_tool.allowed_tools
+                    elif isinstance(input_tool.allowed_tools, AllowedToolsFilter):
+                        always_allowed = input_tool.allowed_tools.always
+                        never_allowed = input_tool.allowed_tools.never
+
+                tool_defs = await list_mcp_tools(
+                    endpoint=input_tool.server_url,
+                    headers=input_tool.headers or {},
+                )
+
+                mcp_list_message = OpenAIResponseOutputMessageMCPListTools(
+                    id=f"mcp_list_{uuid.uuid4()}",
+                    status="completed",
+                    server_label=input_tool.server_label,
+                    tools=[],
+                )
+                for t in tool_defs.data:
+                    if never_allowed and t.name in never_allowed:
+                        continue
+                    if not always_allowed or t.name in always_allowed:
+                        chat_tools.append(make_openai_tool(t.name, t))
+                        if t.name in mcp_tool_to_server:
+                            raise ValueError(f"Duplicate tool name {t.name} found for server {input_tool.server_label}")
+                        mcp_tool_to_server[t.name] = input_tool
+                        mcp_list_message.tools.append(
+                            MCPListToolsTool(
+                                name=t.name,
+                                description=t.description,
+                                input_schema={
+                                    "type": "object",
+                                    "properties": {
+                                        p.name: {
+                                            "type": p.parameter_type,
+                                            "description": p.description,
+                                        }
+                                        for p in t.parameters
+                                    },
+                                    "required": [p.name for p in t.parameters if p.required],
+                                },
+                            )
+                        )
+            else:
+                raise ValueError(f"Llama Stack OpenAI Responses does not yet support tool type: {input_tool.type}")
+        return chat_tools, mcp_tool_to_server, mcp_list_message]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/inline/inference/vllm/vllm.py" language="python">
+        <function name="_convert_sampling_params" kind="function">
+          <source line="134"/>
+          <params>
+            <param name="sampling_params"/>
+            <param name="response_format"/>
+            <param name="log_prob_config"/>
+          </params>
+          <metrics complexity="7" lines="42"/>
+          <code><![CDATA[def _convert_sampling_params(
+    sampling_params: SamplingParams | None,
+    response_format: ResponseFormat | None,  # type: ignore
+    log_prob_config: LogProbConfig | None,
+) -> vllm.SamplingParams:
+    """Convert sampling and constrained decoding configuration from Llama Stack's format to vLLM's
+    format."""
+    # In the absence of provided config values, use Llama Stack defaults as encoded in the Llama
+    # Stack dataclasses. These defaults are different from vLLM's defaults.
+    if sampling_params is None:
+        sampling_params = SamplingParams()
+    if log_prob_config is None:
+        log_prob_config = LogProbConfig()
+
+    if isinstance(sampling_params.strategy, TopKSamplingStrategy):
+        if sampling_params.strategy.top_k == 0:
+            # vLLM treats "k" differently for top-k sampling
+            vllm_top_k = -1
+        else:
+            vllm_top_k = sampling_params.strategy.top_k
+    else:
+        vllm_top_k = -1
+
+    if isinstance(sampling_params.strategy, TopPSamplingStrategy):
+        vllm_top_p = sampling_params.strategy.top_p
+        # Llama Stack only allows temperature with top-P.
+        vllm_temperature = sampling_params.strategy.temperature
+    else:
+        vllm_top_p = 1.0
+        vllm_temperature = 0.0
+
+    # vLLM allows top-p and top-k at the same time.
+    vllm_sampling_params = vllm.SamplingParams.from_optional(
+        max_tokens=(None if sampling_params.max_tokens == 0 else sampling_params.max_tokens),
+        temperature=vllm_temperature,
+        top_p=vllm_top_p,
+        top_k=vllm_top_k,
+        repetition_penalty=sampling_params.repetition_penalty,
+        guided_decoding=_response_format_to_guided_decoding_params(response_format),
+        logprobs=log_prob_config.top_k,
+    )
+    return vllm_sampling_params]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_non_streaming_results" kind="method">
+          <source line="574"/>
+          <receiver type="VLLMInferenceImpl"/>
+          <params>
+            <param name="vllm_result"/>
+          </params>
+          <metrics complexity="3" lines="42"/>
+          <code><![CDATA[    def _convert_non_streaming_results(
+        self, vllm_result: vllm.entrypoints.openai.protocol.ChatCompletionResponse
+    ) -> ChatCompletionResponse:
+        """
+        Subroutine to convert the non-streaming output of vLLM's OpenAI-compatible API into an
+        equivalent Llama Stack object.
+
+        The result from vLLM's non-streaming API is a dataclass with the same name as the Llama
+        Stack ChatCompletionResponse dataclass, but with more and different field names. We ignore
+        the fields that aren't currently present in the Llama Stack dataclass.
+        """
+
+        # There may be multiple responses, but we can only pass through the first one.
+        if len(vllm_result.choices) == 0:
+            raise ValueError("Don't know how to convert response object without any responses")
+        vllm_message = vllm_result.choices[0].message
+        vllm_finish_reason = vllm_result.choices[0].finish_reason
+
+        converted_message = CompletionMessage(
+            role=vllm_message.role,
+            # Llama Stack API won't accept None for content field.
+            content=("" if vllm_message.content is None else vllm_message.content),
+            stop_reason=get_stop_reason(vllm_finish_reason),
+            tool_calls=[
+                ToolCall(
+                    call_id=t.id,
+                    tool_name=t.function.name,
+                    # vLLM function args come back as a string. Llama Stack expects JSON.
+                    arguments=json.loads(t.function.arguments),
+                    arguments_json=t.function.arguments,
+                )
+                for t in vllm_message.tool_calls
+            ],
+        )
+
+        # TODO: Convert logprobs
+
+        logger.debug(f"Converted message: {converted_message}")
+
+        return ChatCompletionResponse(
+            completion_message=converted_message,
+        )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="677"/>
+          <receiver type="VLLMInferenceImpl"/>
+          <metrics complexity="5" lines="22"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            chunk: CompletionResponseStreamChunk  # Make Pylance happy
+            last_text_len = 0
+            async for chunk in results_iterator:
+                if chunk.stop_reason == StopReason.end_of_turn:
+                    finish_reason = "stop"
+                elif chunk.stop_reason == StopReason.end_of_message:
+                    finish_reason = "eos"
+                elif chunk.stop_reason == StopReason.out_of_tokens:
+                    finish_reason = "length"
+                else:
+                    finish_reason = None
+
+                # Convert delta back to an actual delta
+                text_delta = chunk.delta[last_text_len:]
+                last_text_len = len(chunk.delta)
+
+                logger.debug(f"{text_delta=}; {finish_reason=}")
+
+                yield OpenAICompatCompletionResponse(
+                    choices=[OpenAICompatCompletionChoice(finish_reason=finish_reason, text=text_delta)]
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_streaming_results" kind="method">
+          <source line="705"/>
+          <receiver type="VLLMInferenceImpl"/>
+          <params>
+            <param name="vllm_result"/>
+          </params>
+          <metrics complexity="15" lines="107"/>
+          <code><![CDATA[    async def _convert_streaming_results(self, vllm_result: AsyncIterator) -> AsyncIterator:
+        """
+        Subroutine that wraps the streaming outputs of vLLM's OpenAI-compatible
+        API into a second async iterator that returns Llama Stack objects.
+
+        :param vllm_result: Stream of strings that need to be parsed
+        """
+        # Tool calls come in pieces, but Llama Stack expects them in bigger chunks. We build up
+        # those chunks and output them at the end.
+        # This data structure holds the current set of partial tool calls.
+        index_to_tool_call: dict[int, dict] = dict()
+
+        # The Llama Stack event stream must always start with a start event. Use an empty one to
+        # simplify logic below
+        yield ChatCompletionResponseStreamChunk(
+            event=ChatCompletionResponseEvent(
+                event_type=ChatCompletionResponseEventType.start,
+                delta=TextDelta(text=""),
+                stop_reason=None,
+            )
+        )
+
+        converted_stop_reason = None
+        async for chunk_str in vllm_result:
+            # Due to OpenAI compatibility, each event in the stream will start with "data: " and
+            # end with "\n\n".
+            _prefix = "data: "
+            _suffix = "\n\n"
+            if not chunk_str.startswith(_prefix) or not chunk_str.endswith(_suffix):
+                raise ValueError(f"Can't parse result string from vLLM: '{re.escape(chunk_str)}'")
+
+            # In between the "data: " and newlines is an event record
+            data_str = chunk_str[len(_prefix) : -len(_suffix)]
+
+            # The end of the stream is indicated with "[DONE]"
+            if data_str == "[DONE]":
+                yield ChatCompletionResponseStreamChunk(
+                    event=ChatCompletionResponseEvent(
+                        event_type=ChatCompletionResponseEventType.complete,
+                        delta=TextDelta(text=""),
+                        stop_reason=converted_stop_reason,
+                    )
+                )
+                return
+
+            # Anything that is not "[DONE]" should be a JSON record
+            parsed_chunk = json.loads(data_str)
+
+            logger.debug(f"Parsed JSON event to:\n{json.dumps(parsed_chunk, indent=2)}")
+
+            # The result may contain multiple completions, but Llama Stack APIs only support
+            # returning one.
+            first_choice = parsed_chunk["choices"][0]
+            converted_stop_reason = get_stop_reason(first_choice["finish_reason"])
+            delta_record = first_choice["delta"]
+
+            if "content" in delta_record:
+                # Text delta
+                yield ChatCompletionResponseStreamChunk(
+                    event=ChatCompletionResponseEvent(
+                        event_type=ChatCompletionResponseEventType.progress,
+                        delta=TextDelta(text=delta_record["content"]),
+                        stop_reason=converted_stop_reason,
+                    )
+                )
+            elif "tool_calls" in delta_record:
+                # Tool call(s). Llama Stack APIs do not have a clear way to return partial tool
+                # calls, so buffer until we get a "tool calls" stop reason
+                for tc in delta_record["tool_calls"]:
+                    index = tc["index"]
+                    if index not in index_to_tool_call:
+                        # First time this tool call is showing up
+                        index_to_tool_call[index] = dict()
+                    tool_call = index_to_tool_call[index]
+                    if "id" in tc:
+                        tool_call["call_id"] = tc["id"]
+                    if "function" in tc:
+                        if "name" in tc["function"]:
+                            tool_call["tool_name"] = tc["function"]["name"]
+                        if "arguments" in tc["function"]:
+                            # Arguments comes in as pieces of a string
+                            if "arguments_str" not in tool_call:
+                                tool_call["arguments_str"] = ""
+                            tool_call["arguments_str"] += tc["function"]["arguments"]
+            else:
+                raise ValueError(f"Don't know how to parse event delta: {delta_record}")
+
+            if first_choice["finish_reason"] == "tool_calls":
+                # Special OpenAI code for "tool calls complete".
+                # Output the buffered tool calls. Llama Stack requires a separate event per tool
+                # call.
+                for tool_call_record in index_to_tool_call.values():
+                    # Arguments come in as a string. Parse the completed string.
+                    tool_call_record["arguments"] = json.loads(tool_call_record["arguments_str"])
+                    del tool_call_record["arguments_str"]
+
+                    yield ChatCompletionResponseStreamChunk(
+                        event=ChatCompletionResponseEvent(
+                            event_type=ChatCompletionResponseEventType.progress,
+                            delta=ToolCallDelta(tool_call=tool_call_record, parse_status="succeeded"),
+                            stop_reason=converted_stop_reason,
+                        )
+                    )
+
+        # If we get here, we've lost the connection with the vLLM event stream before it ended
+        # normally.
+        raise ValueError("vLLM event stream ended without [DONE] message.")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/bedrock/bedrock.py" language="python">
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="141"/>
+          <receiver type="BedrockInferenceAdapter"/>
+          <metrics complexity="2" lines="9"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            for chunk in event_stream:
+                chunk = chunk["chunk"]["bytes"]
+                result = json.loads(chunk.decode("utf-8"))
+                choice = OpenAICompatCompletionChoice(
+                    finish_reason=result["stop_reason"],
+                    text=result["generation"],
+                )
+                yield OpenAICompatCompletionResponse(choices=[choice])]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/nvidia/openai_utils.py" language="python">
+        <function name="convert_chat_completion_request" kind="function">
+          <source line="36"/>
+          <params>
+            <param name="request"/>
+            <param name="n"/>
+          </params>
+          <metrics complexity="14" lines="80"/>
+          <code><![CDATA[async def convert_chat_completion_request(
+    request: ChatCompletionRequest,
+    n: int = 1,
+) -> dict:
+    """
+    Convert a ChatCompletionRequest to an OpenAI API-compatible dictionary.
+    """
+    # model -> model
+    # messages -> messages
+    # sampling_params  TODO(mattf): review strategy
+    #  strategy=greedy -> nvext.top_k = -1, temperature = temperature
+    #  strategy=top_p -> nvext.top_k = -1, top_p = top_p
+    #  strategy=top_k -> nvext.top_k = top_k
+    #  temperature -> temperature
+    #  top_p -> top_p
+    #  top_k -> nvext.top_k
+    #  max_tokens -> max_tokens
+    #  repetition_penalty -> nvext.repetition_penalty
+    # response_format -> GrammarResponseFormat TODO(mf)
+    # response_format -> JsonSchemaResponseFormat: response_format = "json_object" & nvext["guided_json"] = json_schema
+    # tools -> tools
+    # tool_choice ("auto", "required") -> tool_choice
+    # tool_prompt_format -> TBD
+    # stream -> stream
+    # logprobs -> logprobs
+
+    if request.response_format and not isinstance(request.response_format, JsonSchemaResponseFormat):
+        raise ValueError(
+            f"Unsupported response format: {request.response_format}. Only JsonSchemaResponseFormat is supported."
+        )
+
+    nvext = {}
+    payload: dict[str, Any] = dict(
+        model=request.model,
+        messages=[await convert_message_to_openai_dict_new(message) for message in request.messages],
+        stream=request.stream,
+        n=n,
+        extra_body=dict(nvext=nvext),
+        extra_headers={
+            b"User-Agent": b"llama-stack: nvidia-inference-adapter",
+        },
+    )
+
+    if request.response_format:
+        # server bug - setting guided_json changes the behavior of response_format resulting in an error
+        # payload.update(response_format="json_object")
+        nvext.update(guided_json=request.response_format.json_schema)
+
+    if request.tools:
+        payload.update(tools=[convert_tooldef_to_openai_tool(tool) for tool in request.tools])
+        if request.tool_config.tool_choice:
+            payload.update(
+                tool_choice=request.tool_config.tool_choice.value
+            )  # we cannot include tool_choice w/o tools, server will complain
+
+    if request.logprobs:
+        payload.update(logprobs=True)
+        payload.update(top_logprobs=request.logprobs.top_k)
+
+    if request.sampling_params:
+        nvext.update(repetition_penalty=request.sampling_params.repetition_penalty)
+
+        if request.sampling_params.max_tokens:
+            payload.update(max_tokens=request.sampling_params.max_tokens)
+
+        strategy = request.sampling_params.strategy
+        if isinstance(strategy, TopPSamplingStrategy):
+            nvext.update(top_k=-1)
+            payload.update(top_p=strategy.top_p)
+            payload.update(temperature=strategy.temperature)
+        elif isinstance(strategy, TopKSamplingStrategy):
+            if strategy.top_k != -1 and strategy.top_k < 1:
+                warnings.warn("top_k must be -1 or >= 1", stacklevel=2)
+            nvext.update(top_k=strategy.top_k)
+        elif isinstance(strategy, GreedySamplingStrategy):
+            nvext.update(top_k=-1)
+        else:
+            raise ValueError(f"Unsupported sampling strategy: {strategy}")
+
+    return payload]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_completion_request" kind="function">
+          <source line="118"/>
+          <params>
+            <param name="request"/>
+            <param name="n"/>
+          </params>
+          <metrics complexity="10" lines="59"/>
+          <code><![CDATA[def convert_completion_request(
+    request: CompletionRequest,
+    n: int = 1,
+) -> dict:
+    """
+    Convert a ChatCompletionRequest to an OpenAI API-compatible dictionary.
+    """
+    # model -> model
+    # prompt -> prompt
+    # sampling_params  TODO(mattf): review strategy
+    #  strategy=greedy -> nvext.top_k = -1, temperature = temperature
+    #  strategy=top_p -> nvext.top_k = -1, top_p = top_p
+    #  strategy=top_k -> nvext.top_k = top_k
+    #  temperature -> temperature
+    #  top_p -> top_p
+    #  top_k -> nvext.top_k
+    #  max_tokens -> max_tokens
+    #  repetition_penalty -> nvext.repetition_penalty
+    # response_format -> nvext.guided_json
+    # stream -> stream
+    # logprobs.top_k -> logprobs
+
+    nvext = {}
+    payload: dict[str, Any] = dict(
+        model=request.model,
+        prompt=request.content,
+        stream=request.stream,
+        extra_body=dict(nvext=nvext),
+        extra_headers={
+            b"User-Agent": b"llama-stack: nvidia-inference-adapter",
+        },
+        n=n,
+    )
+
+    if request.response_format:
+        # this is not openai compliant, it is a nim extension
+        nvext.update(guided_json=request.response_format.json_schema)
+
+    if request.logprobs:
+        payload.update(logprobs=request.logprobs.top_k)
+
+    if request.sampling_params:
+        nvext.update(repetition_penalty=request.sampling_params.repetition_penalty)
+
+        if request.sampling_params.max_tokens:
+            payload.update(max_tokens=request.sampling_params.max_tokens)
+
+        if request.sampling_params.strategy == "top_p":
+            nvext.update(top_k=-1)
+            payload.update(top_p=request.sampling_params.top_p)
+        elif request.sampling_params.strategy == "top_k":
+            if request.sampling_params.top_k != -1 and request.sampling_params.top_k < 1:
+                warnings.warn("top_k must be -1 or >= 1", stacklevel=2)
+            nvext.update(top_k=request.sampling_params.top_k)
+        elif request.sampling_params.strategy == "greedy":
+            nvext.update(top_k=-1)
+            payload.update(temperature=request.sampling_params.temperature)
+
+    return payload]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_completion_logprobs" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="logprobs"/>
+          </params>
+          <metrics complexity="2" lines="10"/>
+          <code><![CDATA[def _convert_openai_completion_logprobs(
+    logprobs: OpenAICompletionLogprobs | None,
+) -> list[TokenLogProbs] | None:
+    """
+    Convert an OpenAI CompletionLogprobs into a list of TokenLogProbs.
+    """
+    if not logprobs:
+        return None
+
+    return [TokenLogProbs(logprobs_by_token=logprobs) for logprobs in logprobs.top_logprobs]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_completion_choice" kind="function">
+          <source line="191"/>
+          <params>
+            <param name="choice"/>
+          </params>
+          <metrics complexity="1" lines="11"/>
+          <code><![CDATA[def convert_openai_completion_choice(
+    choice: OpenAIChoice,
+) -> CompletionResponse:
+    """
+    Convert an OpenAI Completion Choice into a CompletionResponse.
+    """
+    return CompletionResponse(
+        content=choice.text,
+        stop_reason=_convert_openai_finish_reason(choice.finish_reason),
+        logprobs=_convert_openai_completion_logprobs(choice.logprobs),
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_completion_stream" kind="function">
+          <source line="204"/>
+          <params>
+            <param name="stream"/>
+          </params>
+          <metrics complexity="2" lines="14"/>
+          <code><![CDATA[async def convert_openai_completion_stream(
+    stream: AsyncStream[OpenAICompletion],
+) -> AsyncGenerator[CompletionResponse, None]:
+    """
+    Convert a stream of OpenAI Completions into a stream
+    of ChatCompletionResponseStreamChunks.
+    """
+    async for chunk in stream:
+        choice = chunk.choices[0]
+        yield CompletionResponseStreamChunk(
+            delta=choice.text,
+            stop_reason=_convert_openai_finish_reason(choice.finish_reason),
+            logprobs=_convert_openai_completion_logprobs(choice.logprobs),
+        )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/ollama/ollama.py" language="python">
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="165"/>
+          <receiver type="OllamaInferenceAdapter"/>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            s = await self.client.generate(**params)
+            async for chunk in s:
+                choice = OpenAICompatCompletionChoice(
+                    finish_reason=chunk["done_reason"] if chunk["done"] else None,
+                    text=chunk["response"],
+                )
+                yield OpenAICompatCompletionResponse(
+                    choices=[choice],
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="298"/>
+          <receiver type="OllamaInferenceAdapter"/>
+          <metrics complexity="6" lines="19"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            if "messages" in params:
+                s = await self.client.chat(**params)
+            else:
+                s = await self.client.generate(**params)
+            async for chunk in s:
+                if "message" in chunk:
+                    choice = OpenAICompatCompletionChoice(
+                        finish_reason=chunk["done_reason"] if chunk["done"] else None,
+                        text=chunk["message"]["content"],
+                    )
+                else:
+                    choice = OpenAICompatCompletionChoice(
+                        finish_reason=chunk["done_reason"] if chunk["done"] else None,
+                        text=chunk["response"],
+                    )
+                yield OpenAICompatCompletionResponse(
+                    choices=[choice],
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_message_to_openai_dict_for_ollama" kind="function">
+          <source line="533"/>
+          <params>
+            <param name="message"/>
+          </params>
+          <metrics complexity="4" lines="19"/>
+          <code><![CDATA[async def convert_message_to_openai_dict_for_ollama(message: Message) -> list[dict]:
+    async def _convert_content(content) -> dict:
+        if isinstance(content, ImageContentItem):
+            return {
+                "role": message.role,
+                "images": [await convert_image_content_to_url(content, download=True, include_format=False)],
+            }
+        else:
+            text = content.text if isinstance(content, TextContentItem) else content
+            assert isinstance(text, str)
+            return {
+                "role": message.role,
+                "content": text,
+            }
+
+    if isinstance(message.content, list):
+        return [await _convert_content(c) for c in message.content]
+    else:
+        return [await _convert_content(message.content)]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_content" kind="function">
+          <source line="534"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="3" lines="13"/>
+          <code><![CDATA[    async def _convert_content(content) -> dict:
+        if isinstance(content, ImageContentItem):
+            return {
+                "role": message.role,
+                "images": [await convert_image_content_to_url(content, download=True, include_format=False)],
+            }
+        else:
+            text = content.text if isinstance(content, TextContentItem) else content
+            assert isinstance(text, str)
+            return {
+                "role": message.role,
+                "content": text,
+            }]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/sambanova/sambanova.py" language="python">
+        <function name="convert_message_to_openai_dict_with_b64_images" kind="function">
+          <source line="74"/>
+          <params>
+            <param name="message"/>
+          </params>
+          <metrics complexity="17" lines="98"/>
+          <code><![CDATA[async def convert_message_to_openai_dict_with_b64_images(
+    message: Message | dict,
+) -> OpenAIChatCompletionMessage:
+    """
+    Convert a Message to an OpenAI API-compatible dictionary.
+    """
+    # users can supply a dict instead of a Message object, we'll
+    # convert it to a Message object and proceed with some type safety.
+    if isinstance(message, dict):
+        if "role" not in message:
+            raise ValueError("role is required in message")
+        if message["role"] == "user":
+            message = UserMessage(**message)
+        elif message["role"] == "assistant":
+            message = CompletionMessage(**message)
+        elif message["role"] == "tool":
+            message = ToolResponseMessage(**message)
+        elif message["role"] == "system":
+            message = SystemMessage(**message)
+        else:
+            raise ValueError(f"Unsupported message role: {message['role']}")
+
+    # Map Llama Stack spec to OpenAI spec -
+    #  str -> str
+    #  {"type": "text", "text": ...} -> {"type": "text", "text": ...}
+    #  {"type": "image", "image": {"url": {"uri": ...}}} -> {"type": "image_url", "image_url": {"url": ...}}
+    #  {"type": "image", "image": {"data": ...}} -> {"type": "image_url", "image_url": {"url": "data:image/?;base64,..."}}
+    #  List[...] -> List[...]
+    async def _convert_message_content(
+        content: InterleavedContent,
+    ) -> str | Iterable[OpenAIChatCompletionContentPartParam]:
+        async def impl(
+            content_: InterleavedContent,
+        ) -> str | OpenAIChatCompletionContentPartParam | list[OpenAIChatCompletionContentPartParam]:
+            # Llama Stack and OpenAI spec match for str and text input
+            if isinstance(content_, str):
+                return content_
+            elif isinstance(content_, TextContentItem):
+                return OpenAIChatCompletionContentPartTextParam(
+                    type="text",
+                    text=content_.text,
+                )
+            elif isinstance(content_, ImageContentItem):
+                return OpenAIChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url=OpenAIImageURL(url=await convert_image_content_to_url(content_, download=True)),
+                )
+            elif isinstance(content_, list):
+                return [await impl(item) for item in content_]
+            else:
+                raise ValueError(f"Unsupported content type: {type(content_)}")
+
+        ret = await impl(content)
+
+        # OpenAI*Message expects a str or list
+        if isinstance(ret, str) or isinstance(ret, list):
+            return ret
+        else:
+            return [ret]
+
+    out: OpenAIChatCompletionMessage = None
+    if isinstance(message, UserMessage):
+        out = OpenAIChatCompletionUserMessage(
+            role="user",
+            content=await _convert_message_content(message.content),
+        )
+    elif isinstance(message, CompletionMessage):
+        out = OpenAIChatCompletionAssistantMessage(
+            role="assistant",
+            content=await _convert_message_content(message.content),
+            tool_calls=[
+                OpenAIChatCompletionMessageToolCall(
+                    id=tool.call_id,
+                    function=OpenAIFunction(
+                        name=tool.tool_name if not isinstance(tool.tool_name, BuiltinTool) else tool.tool_name.value,
+                        arguments=json.dumps(tool.arguments),
+                    ),
+                    type="function",
+                )
+                for tool in message.tool_calls
+            ]
+            or None,
+        )
+    elif isinstance(message, ToolResponseMessage):
+        out = OpenAIChatCompletionToolMessage(
+            role="tool",
+            tool_call_id=message.call_id,
+            content=await _convert_message_content(message.content),
+        )
+    elif isinstance(message, SystemMessage):
+        out = OpenAIChatCompletionSystemMessage(
+            role="system",
+            content=await _convert_message_content(message.content),
+        )
+    else:
+        raise ValueError(f"Unsupported message type: {type(message)}")
+
+    return out]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_message_content" kind="function">
+          <source line="102"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="6" lines="31"/>
+          <code><![CDATA[    async def _convert_message_content(
+        content: InterleavedContent,
+    ) -> str | Iterable[OpenAIChatCompletionContentPartParam]:
+        async def impl(
+            content_: InterleavedContent,
+        ) -> str | OpenAIChatCompletionContentPartParam | list[OpenAIChatCompletionContentPartParam]:
+            # Llama Stack and OpenAI spec match for str and text input
+            if isinstance(content_, str):
+                return content_
+            elif isinstance(content_, TextContentItem):
+                return OpenAIChatCompletionContentPartTextParam(
+                    type="text",
+                    text=content_.text,
+                )
+            elif isinstance(content_, ImageContentItem):
+                return OpenAIChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url=OpenAIImageURL(url=await convert_image_content_to_url(content_, download=True)),
+                )
+            elif isinstance(content_, list):
+                return [await impl(item) for item in content_]
+            else:
+                raise ValueError(f"Unsupported content type: {type(content_)}")
+
+        ret = await impl(content)
+
+        # OpenAI*Message expects a str or list
+        if isinstance(ret, str) or isinstance(ret, list):
+            return ret
+        else:
+            return [ret]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/tgi/tgi.py" language="python">
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="178"/>
+          <receiver type="_HfAdapter"/>
+          <metrics complexity="3" lines="12"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            s = await self.client.text_generation(**params)
+            async for chunk in s:
+                token_result = chunk.token
+                finish_reason = None
+                if chunk.details:
+                    finish_reason = chunk.details.finish_reason
+
+                choice = OpenAICompatCompletionChoice(text=token_result.text, finish_reason=finish_reason)
+                yield OpenAICompatCompletionResponse(
+                    choices=[choice],
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="258"/>
+          <receiver type="_HfAdapter"/>
+          <metrics complexity="2" lines="9"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            s = await self.client.text_generation(**params)
+            async for chunk in s:
+                token_result = chunk.token
+
+                choice = OpenAICompatCompletionChoice(text=token_result.text)
+                yield OpenAICompatCompletionResponse(
+                    choices=[choice],
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/vllm/vllm.py" language="python">
+        <function name="_convert_to_vllm_tool_calls_in_response" kind="function">
+          <source line="101"/>
+          <params>
+            <param name="tool_calls"/>
+          </params>
+          <metrics complexity="2" lines="15"/>
+          <code><![CDATA[def _convert_to_vllm_tool_calls_in_response(
+    tool_calls,
+) -> list[ToolCall]:
+    if not tool_calls:
+        return []
+
+    return [
+        ToolCall(
+            call_id=call.id,
+            tool_name=call.function.name,
+            arguments=json.loads(call.function.arguments),
+            arguments_json=call.function.arguments,
+        )
+        for call in tool_calls
+    ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_to_vllm_tools_in_request" kind="function">
+          <source line="118"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="8" lines="38"/>
+          <code><![CDATA[def _convert_to_vllm_tools_in_request(tools: list[ToolDefinition]) -> list[dict]:
+    compat_tools = []
+
+    for tool in tools:
+        properties = {}
+        compat_required = []
+        if tool.parameters:
+            for tool_key, tool_param in tool.parameters.items():
+                properties[tool_key] = {"type": tool_param.param_type}
+                if tool_param.description:
+                    properties[tool_key]["description"] = tool_param.description
+                if tool_param.default:
+                    properties[tool_key]["default"] = tool_param.default
+                if tool_param.required:
+                    compat_required.append(tool_key)
+
+        # The tool.tool_name can be a str or a BuiltinTool enum. If
+        # it's the latter, convert to a string.
+        tool_name = tool.tool_name
+        if isinstance(tool_name, BuiltinTool):
+            tool_name = tool_name.value
+
+        compat_tool = {
+            "type": "function",
+            "function": {
+                "name": tool_name,
+                "description": tool.description,
+                "parameters": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": compat_required,
+                },
+            },
+        }
+
+        compat_tools.append(compat_tool)
+
+    return compat_tools]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_to_vllm_finish_reason" kind="function">
+          <source line="158"/>
+          <params>
+            <param name="finish_reason"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[def _convert_to_vllm_finish_reason(finish_reason: str) -> StopReason:
+    return {
+        "stop": StopReason.end_of_turn,
+        "length": StopReason.out_of_tokens,
+        "tool_calls": StopReason.end_of_message,
+    }.get(finish_reason, StopReason.end_of_turn)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/inference/watsonx/watsonx.py" language="python">
+        <function name="_generate_and_convert_to_openai_compat" kind="method">
+          <source line="139"/>
+          <receiver type="WatsonXInferenceAdapter"/>
+          <metrics complexity="2" lines="10"/>
+          <code><![CDATA[        async def _generate_and_convert_to_openai_compat():
+            s = self._get_client(request.model).generate_text_stream(**params)
+            for chunk in s:
+                choice = OpenAICompatCompletionChoice(
+                    finish_reason=None,
+                    text=chunk,
+                )
+                yield OpenAICompatCompletionResponse(
+                    choices=[choice],
+                )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/remote/vector_io/qdrant/qdrant.py" language="python">
+        <function name="convert_id" kind="function">
+          <source line="31"/>
+          <params>
+            <param name="_id"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/utils/inference/openai_compat.py" language="python">
+        <function name="convert_openai_completion_logprobs" kind="function">
+          <source line="213"/>
+          <params>
+            <param name="logprobs"/>
+          </params>
+          <metrics complexity="5" lines="17"/>
+          <code><![CDATA[def convert_openai_completion_logprobs(
+    logprobs: OpenAICompatLogprobs | None,
+) -> list[TokenLogProbs] | None:
+    if not logprobs:
+        return None
+    if hasattr(logprobs, "top_logprobs"):
+        return [TokenLogProbs(logprobs_by_token=x) for x in logprobs.top_logprobs]
+
+    # Together supports logprobs with top_k=1 only. This means for each token position,
+    # they return only the logprobs for the selected token (vs. the top n most likely tokens).
+    # Here we construct the response by matching the selected token with the logprobs.
+    if logprobs.tokens and logprobs.token_logprobs:
+        return [
+            TokenLogProbs(logprobs_by_token={token: token_lp})
+            for token, token_lp in zip(logprobs.tokens, logprobs.token_logprobs, strict=False)
+        ]
+    return None]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_completion_logprobs_stream" kind="function">
+          <source line="232"/>
+          <params>
+            <param name="text"/>
+            <param name="logprobs"/>
+          </params>
+          <metrics complexity="4" lines="9"/>
+          <code><![CDATA[def convert_openai_completion_logprobs_stream(text: str, logprobs: float | OpenAICompatLogprobs | None):
+    if logprobs is None:
+        return None
+    if isinstance(logprobs, float):
+        # Adapt response from Together CompletionChoicesChunk
+        return [TokenLogProbs(logprobs_by_token={text: logprobs})]
+    if hasattr(logprobs, "top_logprobs"):
+        return [TokenLogProbs(logprobs_by_token=x) for x in logprobs.top_logprobs]
+    return None]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_message_to_openai_dict" kind="function">
+          <source line="502"/>
+          <params>
+            <param name="message"/>
+            <param name="download"/>
+          </params>
+          <metrics complexity="10" lines="49"/>
+          <code><![CDATA[async def convert_message_to_openai_dict(message: Message, download: bool = False) -> dict:
+    async def _convert_content(content) -> dict:
+        if isinstance(content, ImageContentItem):
+            return {
+                "type": "image_url",
+                "image_url": {
+                    "url": await convert_image_content_to_url(content, download=download),
+                },
+            }
+        else:
+            text = content.text if isinstance(content, TextContentItem) else content
+            assert isinstance(text, str)
+            return {"type": "text", "text": text}
+
+    if isinstance(message.content, list):
+        content = [await _convert_content(c) for c in message.content]
+    else:
+        content = [await _convert_content(message.content)]
+
+    result = {
+        "role": message.role,
+        "content": content,
+    }
+
+    if hasattr(message, "tool_calls") and message.tool_calls:
+        result["tool_calls"] = []
+        for tc in message.tool_calls:
+            # The tool.tool_name can be a str or a BuiltinTool enum. If
+            # it's the latter, convert to a string.
+            tool_name = tc.tool_name
+            if isinstance(tool_name, BuiltinTool):
+                tool_name = tool_name.value
+
+            # arguments_json can be None, so attempt it first and fall back to arguments
+            if hasattr(tc, "arguments_json") and tc.arguments_json:
+                arguments = tc.arguments_json
+            else:
+                arguments = json.dumps(tc.arguments)
+            result["tool_calls"].append(
+                {
+                    "id": tc.call_id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_name,
+                        "arguments": arguments,
+                    },
+                }
+            )
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_content" kind="function">
+          <source line="503"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="3" lines="12"/>
+          <code><![CDATA[    async def _convert_content(content) -> dict:
+        if isinstance(content, ImageContentItem):
+            return {
+                "type": "image_url",
+                "image_url": {
+                    "url": await convert_image_content_to_url(content, download=download),
+                },
+            }
+        else:
+            text = content.text if isinstance(content, TextContentItem) else content
+            assert isinstance(text, str)
+            return {"type": "text", "text": text}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_message_to_openai_dict_new" kind="function">
+          <source line="564"/>
+          <params>
+            <param name="message"/>
+          </params>
+          <metrics complexity="18" lines="101"/>
+          <code><![CDATA[async def convert_message_to_openai_dict_new(
+    message: Message | dict,
+) -> OpenAIChatCompletionMessage:
+    """
+    Convert a Message to an OpenAI API-compatible dictionary.
+    """
+    # users can supply a dict instead of a Message object, we'll
+    # convert it to a Message object and proceed with some type safety.
+    if isinstance(message, dict):
+        if "role" not in message:
+            raise ValueError("role is required in message")
+        if message["role"] == "user":
+            message = UserMessage(**message)
+        elif message["role"] == "assistant":
+            message = CompletionMessage(**message)
+        elif message["role"] == "tool":
+            message = ToolResponseMessage(**message)
+        elif message["role"] == "system":
+            message = SystemMessage(**message)
+        else:
+            raise ValueError(f"Unsupported message role: {message['role']}")
+
+    # Map Llama Stack spec to OpenAI spec -
+    #  str -> str
+    #  {"type": "text", "text": ...} -> {"type": "text", "text": ...}
+    #  {"type": "image", "image": {"url": {"uri": ...}}} -> {"type": "image_url", "image_url": {"url": ...}}
+    #  {"type": "image", "image": {"data": ...}} -> {"type": "image_url", "image_url": {"url": "data:image/?;base64,..."}}
+    #  List[...] -> List[...]
+    async def _convert_message_content(
+        content: InterleavedContent,
+    ) -> str | Iterable[OpenAIChatCompletionContentPartParam]:
+        async def impl(
+            content_: InterleavedContent,
+        ) -> str | OpenAIChatCompletionContentPartParam | list[OpenAIChatCompletionContentPartParam]:
+            # Llama Stack and OpenAI spec match for str and text input
+            if isinstance(content_, str):
+                return content_
+            elif isinstance(content_, TextContentItem):
+                return OpenAIChatCompletionContentPartTextParam(
+                    type="text",
+                    text=content_.text,
+                )
+            elif isinstance(content_, ImageContentItem):
+                return OpenAIChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url=OpenAIImageURL(url=await convert_image_content_to_url(content_)),
+                )
+            elif isinstance(content_, list):
+                return [await impl(item) for item in content_]
+            else:
+                raise ValueError(f"Unsupported content type: {type(content_)}")
+
+        ret = await impl(content)
+
+        # OpenAI*Message expects a str or list
+        if isinstance(ret, str) or isinstance(ret, list):
+            return ret
+        else:
+            return [ret]
+
+    out: OpenAIChatCompletionMessage = None
+    if isinstance(message, UserMessage):
+        out = OpenAIChatCompletionUserMessage(
+            role="user",
+            content=await _convert_message_content(message.content),
+        )
+    elif isinstance(message, CompletionMessage):
+        tool_calls = [
+            OpenAIChatCompletionMessageToolCall(
+                id=tool.call_id,
+                function=OpenAIFunction(
+                    name=(tool.tool_name if not isinstance(tool.tool_name, BuiltinTool) else tool.tool_name.value),
+                    arguments=json.dumps(tool.arguments),
+                ),
+                type="function",
+            )
+            for tool in message.tool_calls
+        ]
+        params = {}
+        if tool_calls:
+            params["tool_calls"] = tool_calls
+        out = OpenAIChatCompletionAssistantMessage(
+            role="assistant",
+            content=await _convert_message_content(message.content),
+            **params,
+        )
+    elif isinstance(message, ToolResponseMessage):
+        out = OpenAIChatCompletionToolMessage(
+            role="tool",
+            tool_call_id=message.call_id,
+            content=await _convert_message_content(message.content),
+        )
+    elif isinstance(message, SystemMessage):
+        out = OpenAIChatCompletionSystemMessage(
+            role="system",
+            content=await _convert_message_content(message.content),
+        )
+    else:
+        raise ValueError(f"Unsupported message type: {type(message)}")
+
+    return out]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_message_content" kind="function">
+          <source line="592"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="6" lines="31"/>
+          <code><![CDATA[    async def _convert_message_content(
+        content: InterleavedContent,
+    ) -> str | Iterable[OpenAIChatCompletionContentPartParam]:
+        async def impl(
+            content_: InterleavedContent,
+        ) -> str | OpenAIChatCompletionContentPartParam | list[OpenAIChatCompletionContentPartParam]:
+            # Llama Stack and OpenAI spec match for str and text input
+            if isinstance(content_, str):
+                return content_
+            elif isinstance(content_, TextContentItem):
+                return OpenAIChatCompletionContentPartTextParam(
+                    type="text",
+                    text=content_.text,
+                )
+            elif isinstance(content_, ImageContentItem):
+                return OpenAIChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url=OpenAIImageURL(url=await convert_image_content_to_url(content_)),
+                )
+            elif isinstance(content_, list):
+                return [await impl(item) for item in content_]
+            else:
+                raise ValueError(f"Unsupported content type: {type(content_)}")
+
+        ret = await impl(content)
+
+        # OpenAI*Message expects a str or list
+        if isinstance(ret, str) or isinstance(ret, list):
+            return ret
+        else:
+            return [ret]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_tool_call" kind="function">
+          <source line="667"/>
+          <params>
+            <param name="tool_call"/>
+          </params>
+          <metrics complexity="2" lines="23"/>
+          <code><![CDATA[def convert_tool_call(
+    tool_call: ChatCompletionMessageToolCall,
+) -> ToolCall | UnparseableToolCall:
+    """
+    Convert a ChatCompletionMessageToolCall tool call to either a
+    ToolCall or UnparseableToolCall. Returns an UnparseableToolCall
+    if the tool call is not valid ToolCall.
+    """
+    try:
+        valid_tool_call = ToolCall(
+            call_id=tool_call.id,
+            tool_name=tool_call.function.name,
+            arguments=json.loads(tool_call.function.arguments),
+            arguments_json=tool_call.function.arguments,
+        )
+    except Exception:
+        return UnparseableToolCall(
+            call_id=tool_call.id or "",
+            tool_name=tool_call.function.name or "",
+            arguments=tool_call.function.arguments or "",
+        )
+
+    return valid_tool_call]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_tooldef_to_openai_tool" kind="function">
+          <source line="733"/>
+          <params>
+            <param name="tool"/>
+          </params>
+          <metrics complexity="9" lines="74"/>
+          <code><![CDATA[def convert_tooldef_to_openai_tool(tool: ToolDefinition) -> dict:
+    """
+    Convert a ToolDefinition to an OpenAI API-compatible dictionary.
+
+    ToolDefinition:
+        tool_name: str | BuiltinTool
+        description: Optional[str]
+        parameters: Optional[Dict[str, ToolParamDefinition]]
+
+    ToolParamDefinition:
+        param_type: str
+        description: Optional[str]
+        required: Optional[bool]
+        default: Optional[Any]
+
+
+    OpenAI spec -
+
+    {
+        "type": "function",
+        "function": {
+            "name": tool_name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    param_name: {
+                        "type": param_type,
+                        "description": description,
+                        "default": default,
+                    },
+                    ...
+                },
+                "required": [param_name, ...],
+            },
+        },
+    }
+    """
+    out = {
+        "type": "function",
+        "function": {},
+    }
+    function = out["function"]
+
+    if isinstance(tool.tool_name, BuiltinTool):
+        function.update(name=tool.tool_name.value)  # TODO(mf): is this sufficient?
+    else:
+        function.update(name=tool.tool_name)
+
+    if tool.description:
+        function.update(description=tool.description)
+
+    if tool.parameters:
+        parameters = {
+            "type": "object",
+            "properties": {},
+        }
+        properties = parameters["properties"]
+        required = []
+        for param_name, param in tool.parameters.items():
+            properties[param_name] = to_openai_param_type(param.param_type)
+            if param.description:
+                properties[param_name].update(description=param.description)
+            if param.default:
+                properties[param_name].update(default=param.default)
+            if param.required:
+                required.append(param_name)
+
+        if required:
+            parameters.update(required=required)
+
+        function.update(parameters=parameters)
+
+    return out]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_stop_reason_to_openai_finish_reason" kind="function">
+          <source line="809"/>
+          <params>
+            <param name="stop_reason"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_finish_reason" kind="function">
+          <source line="820"/>
+          <params>
+            <param name="finish_reason"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_request_tool_config" kind="function">
+          <source line="845"/>
+          <params>
+            <param name="tool_choice"/>
+          </params>
+          <metrics complexity="3" lines="9"/>
+          <code><![CDATA[def _convert_openai_request_tool_config(tool_choice: str | dict[str, Any] | None = None) -> ToolConfig:
+    tool_config = ToolConfig()
+    if tool_choice:
+        try:
+            tool_choice = ToolChoice(tool_choice)
+        except ValueError:
+            pass
+        tool_config.tool_choice = tool_choice
+    return tool_config]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_request_tools" kind="function">
+          <source line="856"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="5" lines="28"/>
+          <code><![CDATA[def _convert_openai_request_tools(tools: list[dict[str, Any]] | None = None) -> list[ToolDefinition]:
+    lls_tools = []
+    if not tools:
+        return lls_tools
+
+    for tool in tools:
+        tool_fn = tool.get("function", {})
+        tool_name = tool_fn.get("name", None)
+        tool_desc = tool_fn.get("description", None)
+
+        tool_params = tool_fn.get("parameters", None)
+        lls_tool_params = {}
+        if tool_params is not None:
+            tool_param_properties = tool_params.get("properties", {})
+            for tool_param_key, tool_param_value in tool_param_properties.items():
+                tool_param_def = ToolParamDefinition(
+                    param_type=str(tool_param_value.get("type", None)),
+                    description=tool_param_value.get("description", None),
+                )
+                lls_tool_params[tool_param_key] = tool_param_def
+
+        lls_tool = ToolDefinition(
+            tool_name=tool_name,
+            description=tool_desc,
+            parameters=lls_tool_params,
+        )
+        lls_tools.append(lls_tool)
+    return lls_tools]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_request_response_format" kind="function">
+          <source line="886"/>
+          <params>
+            <param name="response_format"/>
+          </params>
+          <metrics complexity="3" lines="13"/>
+          <code><![CDATA[def _convert_openai_request_response_format(
+    response_format: OpenAIResponseFormatParam = None,
+):
+    if not response_format:
+        return None
+    # response_format can be a dict or a pydantic model
+    response_format = dict(response_format)
+    if response_format.get("type", "") == "json_schema":
+        return JsonSchemaResponseFormat(
+            type="json_schema",
+            json_schema=response_format.get("json_schema", {}).get("schema", ""),
+        )
+    return None]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_tool_calls" kind="function">
+          <source line="901"/>
+          <params>
+            <param name="tool_calls"/>
+          </params>
+          <metrics complexity="2" lines="34"/>
+          <code><![CDATA[def _convert_openai_tool_calls(
+    tool_calls: list[OpenAIChatCompletionMessageToolCall],
+) -> list[ToolCall]:
+    """
+    Convert an OpenAI ChatCompletionMessageToolCall list into a list of ToolCall.
+
+    OpenAI ChatCompletionMessageToolCall:
+        id: str
+        function: Function
+        type: Literal["function"]
+
+    OpenAI Function:
+        arguments: str
+        name: str
+
+    ->
+
+    ToolCall:
+        call_id: str
+        tool_name: str
+        arguments: Dict[str, ...]
+    """
+    if not tool_calls:
+        return []  # CompletionMessage tool_calls is not optional
+
+    return [
+        ToolCall(
+            call_id=call.id,
+            tool_name=call.function.name,
+            arguments=json.loads(call.function.arguments),
+            arguments_json=call.function.arguments,
+        )
+        for call in tool_calls
+    ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_logprobs" kind="function">
+          <source line="937"/>
+          <params>
+            <param name="logprobs"/>
+          </params>
+          <metrics complexity="2" lines="32"/>
+          <code><![CDATA[def _convert_openai_logprobs(
+    logprobs: OpenAIChoiceLogprobs,
+) -> list[TokenLogProbs] | None:
+    """
+    Convert an OpenAI ChoiceLogprobs into a list of TokenLogProbs.
+
+    OpenAI ChoiceLogprobs:
+        content: Optional[List[ChatCompletionTokenLogprob]]
+
+    OpenAI ChatCompletionTokenLogprob:
+        token: str
+        logprob: float
+        top_logprobs: List[TopLogprob]
+
+    OpenAI TopLogprob:
+        token: str
+        logprob: float
+
+    ->
+
+    TokenLogProbs:
+        logprobs_by_token: Dict[str, float]
+         - token, logprob
+
+    """
+    if not logprobs or not logprobs.content:
+        return None
+
+    return [
+        TokenLogProbs(logprobs_by_token={logprobs.token: logprobs.logprob for logprobs in content.top_logprobs})
+        for content in logprobs.content
+    ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_openai_sampling_params" kind="function">
+          <source line="971"/>
+          <params>
+            <param name="max_tokens"/>
+            <param name="temperature"/>
+            <param name="top_p"/>
+          </params>
+          <metrics complexity="5" lines="23"/>
+          <code><![CDATA[def _convert_openai_sampling_params(
+    max_tokens: int | None = None,
+    temperature: float | None = None,
+    top_p: float | None = None,
+) -> SamplingParams:
+    sampling_params = SamplingParams()
+
+    if max_tokens:
+        sampling_params.max_tokens = max_tokens
+
+    # Map an explicit temperature of 0 to greedy sampling
+    if temperature == 0:
+        strategy = GreedySamplingStrategy()
+    else:
+        # OpenAI defaults to 1.0 for temperature and top_p if unset
+        if temperature is None:
+            temperature = 1.0
+        if top_p is None:
+            top_p = 1.0
+        strategy = TopPSamplingStrategy(temperature=temperature, top_p=top_p)
+
+    sampling_params.strategy = strategy
+    return sampling_params]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_chat_completion_choice" kind="function">
+          <source line="1042"/>
+          <params>
+            <param name="choice"/>
+          </params>
+          <metrics complexity="3" lines="46"/>
+          <code><![CDATA[def convert_openai_chat_completion_choice(
+    choice: OpenAIChoice,
+) -> ChatCompletionResponse:
+    """
+    Convert an OpenAI Choice into a ChatCompletionResponse.
+
+    OpenAI Choice:
+        message: ChatCompletionMessage
+        finish_reason: str
+        logprobs: Optional[ChoiceLogprobs]
+
+    OpenAI ChatCompletionMessage:
+        role: Literal["assistant"]
+        content: Optional[str]
+        tool_calls: Optional[List[ChatCompletionMessageToolCall]]
+
+    ->
+
+    ChatCompletionResponse:
+        completion_message: CompletionMessage
+        logprobs: Optional[List[TokenLogProbs]]
+
+    CompletionMessage:
+        role: Literal["assistant"]
+        content: str | ImageMedia | List[str | ImageMedia]
+        stop_reason: StopReason
+        tool_calls: List[ToolCall]
+
+    class StopReason(Enum):
+        end_of_turn = "end_of_turn"
+        end_of_message = "end_of_message"
+        out_of_tokens = "out_of_tokens"
+    """
+    assert hasattr(choice, "message") and choice.message, "error in server response: message not found"
+    assert hasattr(choice, "finish_reason") and choice.finish_reason, (
+        "error in server response: finish_reason not found"
+    )
+
+    return ChatCompletionResponse(
+        completion_message=CompletionMessage(
+            content=choice.message.content or "",  # CompletionMessage content is not optional
+            stop_reason=_convert_openai_finish_reason(choice.finish_reason),
+            tool_calls=_convert_openai_tool_calls(choice.message.tool_calls),
+        ),
+        logprobs=_convert_openai_logprobs(getattr(choice, "logprobs", None)),
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_chat_completion_stream" kind="function">
+          <source line="1090"/>
+          <params>
+            <param name="stream"/>
+            <param name="enable_incremental_tool_calls"/>
+          </params>
+          <metrics complexity="17" lines="158"/>
+          <code><![CDATA[async def convert_openai_chat_completion_stream(
+    stream: AsyncStream[OpenAIChatCompletionChunk],
+    enable_incremental_tool_calls: bool,
+) -> AsyncGenerator[ChatCompletionResponseStreamChunk, None]:
+    """
+    Convert a stream of OpenAI chat completion chunks into a stream
+    of ChatCompletionResponseStreamChunk.
+    """
+    yield ChatCompletionResponseStreamChunk(
+        event=ChatCompletionResponseEvent(
+            event_type=ChatCompletionResponseEventType.start,
+            delta=TextDelta(text=""),
+        )
+    )
+    event_type = ChatCompletionResponseEventType.progress
+
+    stop_reason = None
+    tool_call_idx_to_buffer = {}
+
+    async for chunk in stream:
+        choice = chunk.choices[0]  # assuming only one choice per chunk
+
+        # we assume there's only one finish_reason in the stream
+        stop_reason = _convert_openai_finish_reason(choice.finish_reason) or stop_reason
+        logprobs = getattr(choice, "logprobs", None)
+
+        # if there's a tool call, emit an event for each tool in the list
+        # if tool call and content, emit both separately
+        if choice.delta.tool_calls:
+            # the call may have content and a tool call. ChatCompletionResponseEvent
+            # does not support both, so we emit the content first
+            if choice.delta.content:
+                yield ChatCompletionResponseStreamChunk(
+                    event=ChatCompletionResponseEvent(
+                        event_type=event_type,
+                        delta=TextDelta(text=choice.delta.content),
+                        logprobs=_convert_openai_logprobs(logprobs),
+                    )
+                )
+
+            # it is possible to have parallel tool calls in stream, but
+            # ChatCompletionResponseEvent only supports one per stream
+            if len(choice.delta.tool_calls) > 1:
+                warnings.warn(
+                    "multiple tool calls found in a single delta, using the first, ignoring the rest",
+                    stacklevel=2,
+                )
+
+            if not enable_incremental_tool_calls:
+                for tool_call in choice.delta.tool_calls:
+                    yield ChatCompletionResponseStreamChunk(
+                        event=ChatCompletionResponseEvent(
+                            event_type=event_type,
+                            delta=ToolCallDelta(
+                                tool_call=_convert_openai_tool_calls([tool_call])[0],
+                                parse_status=ToolCallParseStatus.succeeded,
+                            ),
+                            logprobs=_convert_openai_logprobs(logprobs),
+                        )
+                    )
+            else:
+                for tool_call in choice.delta.tool_calls:
+                    idx = tool_call.index if hasattr(tool_call, "index") else 0
+
+                    if idx not in tool_call_idx_to_buffer:
+                        tool_call_idx_to_buffer[idx] = {
+                            "call_id": tool_call.id,
+                            "name": None,
+                            "arguments": "",
+                            "content": "",
+                        }
+
+                    buffer = tool_call_idx_to_buffer[idx]
+
+                    if tool_call.function:
+                        if tool_call.function.name:
+                            buffer["name"] = tool_call.function.name
+                            delta = f"{buffer['name']}("
+                            buffer["content"] += delta
+
+                        if tool_call.function.arguments:
+                            delta = tool_call.function.arguments
+                            buffer["arguments"] += delta
+                            buffer["content"] += delta
+
+                        yield ChatCompletionResponseStreamChunk(
+                            event=ChatCompletionResponseEvent(
+                                event_type=event_type,
+                                delta=ToolCallDelta(
+                                    tool_call=delta,
+                                    parse_status=ToolCallParseStatus.in_progress,
+                                ),
+                                logprobs=_convert_openai_logprobs(logprobs),
+                            )
+                        )
+        elif choice.delta.content:
+            yield ChatCompletionResponseStreamChunk(
+                event=ChatCompletionResponseEvent(
+                    event_type=event_type,
+                    delta=TextDelta(text=choice.delta.content or ""),
+                    logprobs=_convert_openai_logprobs(logprobs),
+                )
+            )
+
+    for idx, buffer in tool_call_idx_to_buffer.items():
+        logger.debug(f"toolcall_buffer[{idx}]: {buffer}")
+        if buffer["name"]:
+            delta = ")"
+            buffer["content"] += delta
+            yield ChatCompletionResponseStreamChunk(
+                event=ChatCompletionResponseEvent(
+                    event_type=event_type,
+                    delta=ToolCallDelta(
+                        tool_call=delta,
+                        parse_status=ToolCallParseStatus.in_progress,
+                    ),
+                    logprobs=None,
+                )
+            )
+
+            try:
+                arguments = json.loads(buffer["arguments"])
+                tool_call = ToolCall(
+                    call_id=buffer["call_id"],
+                    tool_name=buffer["name"],
+                    arguments=arguments,
+                    arguments_json=buffer["arguments"],
+                )
+                yield ChatCompletionResponseStreamChunk(
+                    event=ChatCompletionResponseEvent(
+                        event_type=ChatCompletionResponseEventType.progress,
+                        delta=ToolCallDelta(
+                            tool_call=tool_call,
+                            parse_status=ToolCallParseStatus.succeeded,
+                        ),
+                        stop_reason=stop_reason,
+                    )
+                )
+            except json.JSONDecodeError as e:
+                print(f"Failed to parse arguments: {e}")
+                yield ChatCompletionResponseStreamChunk(
+                    event=ChatCompletionResponseEvent(
+                        event_type=ChatCompletionResponseEventType.progress,
+                        delta=ToolCallDelta(
+                            tool_call=buffer["content"],
+                            parse_status=ToolCallParseStatus.failed,
+                        ),
+                        stop_reason=stop_reason,
+                    )
+                )
+
+    yield ChatCompletionResponseStreamChunk(
+        event=ChatCompletionResponseEvent(
+            event_type=ChatCompletionResponseEventType.complete,
+            delta=TextDelta(text=""),
+            stop_reason=stop_reason,
+        )
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/providers/utils/inference/prompt_adapter.py" language="python">
+        <function name="convert_request_to_raw" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="request"/>
+          </params>
+          <metrics complexity="3" lines="20"/>
+          <code><![CDATA[async def convert_request_to_raw(
+    request: ChatCompletionRequest | CompletionRequest,
+) -> ChatCompletionRequestWithRawContent | CompletionRequestWithRawContent:
+    if isinstance(request, ChatCompletionRequest):
+        messages = []
+        for m in request.messages:
+            content = await interleaved_content_convert_to_raw(m.content)
+            d = m.model_dump()
+            d["content"] = content
+            messages.append(RawMessage(**d))
+
+        d = request.model_dump()
+        d["messages"] = messages
+        request = ChatCompletionRequestWithRawContent(**d)
+    else:
+        d = request.model_dump()
+        d["content"] = await interleaved_content_convert_to_raw(request.content)
+        request = CompletionRequestWithRawContent(**d)
+
+    return request]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="interleaved_content_convert_to_raw" kind="function">
+          <source line="116"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="11" lines="44"/>
+          <code><![CDATA[async def interleaved_content_convert_to_raw(
+    content: InterleavedContent,
+) -> RawContent:
+    """Download content from URLs / files etc. so plain bytes can be sent to the model"""
+
+    async def _localize_single(c: str | InterleavedContentItem) -> str | RawContentItem:
+        if isinstance(c, str):
+            return RawTextItem(text=c)
+        elif isinstance(c, TextContentItem):
+            return RawTextItem(text=c.text)
+        elif isinstance(c, ImageContentItem):
+            image = c.image
+            if image.url:
+                # Load image bytes from URL
+                if image.url.uri.startswith("data"):
+                    match = re.match(r"data:image/(\w+);base64,(.+)", image.url.uri)
+                    if not match:
+                        raise ValueError(f"Invalid data URL format, {image.url.uri[:40]}...")
+                    _, image_data = match.groups()
+                    data = base64.b64decode(image_data)
+                elif image.url.uri.startswith("file://"):
+                    path = image.url.uri[len("file://") :]
+                    with open(path, "rb") as f:
+                        data = f.read()  # type: ignore
+                elif image.url.uri.startswith("http"):
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get(image.url.uri)
+                        data = response.content
+                else:
+                    raise ValueError("Unsupported URL type")
+            elif image.data:
+                # data is a base64 encoded string, decode it to bytes for RawMediaItem
+                data = base64.b64decode(image.data)
+            else:
+                raise ValueError("No data or URL provided")
+
+            return RawMediaItem(data=data)
+        else:
+            raise ValueError(f"Unsupported content type: {type(c)}")
+
+    if isinstance(content, list):
+        return await asyncio.gather(*(_localize_single(c) for c in content))
+    else:
+        return await _localize_single(content)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_image_content_to_url" kind="function">
+          <source line="204"/>
+          <params>
+            <param name="media"/>
+            <param name="download"/>
+            <param name="include_format"/>
+          </params>
+          <metrics complexity="4" lines="12"/>
+          <code><![CDATA[async def convert_image_content_to_url(
+    media: ImageContentItem, download: bool = False, include_format: bool = True
+) -> str:
+    image = media.image
+    if image.url and (not download or image.url.uri.startswith("data")):
+        return image.url.uri
+
+    content, format = await localize_image_content(media)
+    if include_format:
+        return f"data:image/{format};base64," + base64.b64encode(content).decode("utf-8")
+    else:
+        return base64.b64encode(content).decode("utf-8")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/ui/app/logs/responses/[id]/page.tsx" language="typescript">
+        <function name="convertResponseObject" kind="function">
+          <source line="26"/>
+          <params>
+            <param name="responseData" type="ResponseObject"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="llama_stack/ui/app/logs/responses/page.tsx" language="typescript">
+        <function name="convertResponseListData" kind="function">
+          <source line="15"/>
+          <params>
+            <param name="responseData" type="ResponseListResponse.Data"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="_convert_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="1113" resolved="false"/>
+        <to function="_convert_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="820"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="1190" resolved="false"/>
+        <to function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="937"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_response_tools_to_chat_tools" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="383" resolved="false"/>
+        <to function="_convert_response_tools_to_chat_tools" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="567"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_to_model_descriptor" file="llama_stack/cli/model/list.py" line="40" resolved="false"/>
+        <to function="_convert_to_model_descriptor" file="llama_stack/cli/model/list.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="llama_stack/distribution/client.py" line="123" resolved="false"/>
+        <to function="convert" file="llama_stack/distribution/client.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_image_content_to_url" file="llama_stack/providers/utils/inference/openai_compat.py" line="609" resolved="false"/>
+        <to function="convert_image_content_to_url" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="204"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_content" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="549" resolved="false"/>
+        <to function="_convert_content" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="534"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_request_response_format" file="llama_stack/providers/utils/inference/openai_compat.py" line="1365" resolved="false"/>
+        <to function="_convert_openai_request_response_format" file="llama_stack/providers/utils/inference/openai_compat.py" line="886"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_to_vllm_finish_reason" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="417" resolved="false"/>
+        <to function="_convert_to_vllm_finish_reason" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_chat_completion_choice" file="llama_stack/providers/utils/inference/litellm_openai_mixin.py" line="156" resolved="false"/>
+        <to function="convert_openai_chat_completion_choice" file="llama_stack/providers/utils/inference/openai_compat.py" line="1042"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_stream" file="llama_stack/providers/remote/inference/nvidia/nvidia.py" line="179" resolved="false"/>
+        <to function="convert_openai_completion_stream" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="204"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="1182" resolved="false"/>
+        <to function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="937"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/bedrock/bedrock.py" line="151" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/bedrock/bedrock.py" line="141"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="388" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="700" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="677"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="1086" resolved="false"/>
+        <to function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="937"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_fp8_quantized_model" file="llama_stack/models/llama/llama3/quantization/loader.py" line="45" resolved="false"/>
+        <to function="convert_to_fp8_quantized_model" file="llama_stack/models/llama/llama3/quantization/loader.py" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_response_input_to_chat_messages" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="375" resolved="false"/>
+        <to function="_convert_response_input_to_chat_messages" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="107"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_image_to_rgb" file="llama_stack/models/llama/llama4/chat_format.py" line="168" resolved="false"/>
+        <to function="convert_image_to_rgb" file="llama_stack/models/llama/llama4/chat_format.py" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_tooldef_to_openai_tool" file="llama_stack/providers/utils/inference/litellm_openai_mixin.py" line="228" resolved="false"/>
+        <to function="convert_tooldef_to_openai_tool" file="llama_stack/providers/utils/inference/openai_compat.py" line="733"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="647" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="592"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/watsonx/watsonx.py" line="150" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/watsonx/watsonx.py" line="139"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_content" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="551" resolved="false"/>
+        <to function="_convert_content" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="534"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_to_vllm_finish_reason" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="175" resolved="false"/>
+        <to function="_convert_to_vllm_finish_reason" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_path_to_regex" file="llama_stack/distribution/server/routes.py" line="104" resolved="false"/>
+        <to function="_convert_path_to_regex" file="llama_stack/distribution/server/routes.py" line="80"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="369" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="106" resolved="false"/>
+        <to function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_message_to_openai_dict_for_ollama" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="239" resolved="false"/>
+        <to function="convert_message_to_openai_dict_for_ollama" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="533"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="333" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_int4_quantized_model" file="llama_stack/models/llama/llama3/quantization/loader.py" line="47" resolved="false"/>
+        <to function="convert_to_int4_quantized_model" file="llama_stack/models/llama/llama3/quantization/loader.py" line="286"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="1011" resolved="false"/>
+        <to function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="901"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="1319" resolved="false"/>
+        <to function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="809"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_completion_logprobs" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="216" resolved="false"/>
+        <to function="_convert_openai_completion_logprobs" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="179"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_streaming_results" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="485" resolved="false"/>
+        <to function="_convert_streaming_results" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="705"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="268" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="178"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="268" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="258"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_message_to_openai_dict_new" file="llama_stack/providers/utils/inference/openai_compat.py" line="1469" resolved="false"/>
+        <to function="convert_message_to_openai_dict_new" file="llama_stack/providers/utils/inference/openai_compat.py" line="564"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="255" resolved="false"/>
+        <to function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="659" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="592"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="parse_and_maybe_upgrade_config" file="llama_stack/distribution/library_client.py" line="204" resolved="false"/>
+        <to function="parse_and_maybe_upgrade_config" file="llama_stack/distribution/configure.py" line="163"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="1470" resolved="false"/>
+        <to function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="809"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="interleaved_content_convert_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="110" resolved="false"/>
+        <to function="interleaved_content_convert_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="llama_stack/distribution/client.py" line="121" resolved="false"/>
+        <to function="convert" file="llama_stack/distribution/client.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="233" resolved="false"/>
+        <to function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_logprobs_stream" file="llama_stack/providers/utils/inference/openai_compat.py" line="355" resolved="false"/>
+        <to function="convert_openai_completion_logprobs_stream" file="llama_stack/providers/utils/inference/openai_compat.py" line="232"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="1409" resolved="false"/>
+        <to function="_convert_stop_reason_to_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="809"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="191" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="178"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="191" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/tgi/tgi.py" line="258"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="1144" resolved="false"/>
+        <to function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="901"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_body" file="llama_stack/distribution/library_client.py" line="313" resolved="false"/>
+        <to function="_convert_body" file="llama_stack/distribution/library_client.py" line="407"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="1084" resolved="false"/>
+        <to function="_convert_openai_tool_calls" file="llama_stack/providers/utils/inference/openai_compat.py" line="901"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_response_content_to_chat_content" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="134" resolved="false"/>
+        <to function="_convert_response_content_to_chat_content" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="77"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="upgrade_from_routing_table" file="llama_stack/distribution/configure.py" line="170" resolved="false"/>
+        <to function="upgrade_from_routing_table" file="llama_stack/distribution/configure.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="519" resolved="false"/>
+        <to function="_convert_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="503"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="1126" resolved="false"/>
+        <to function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="937"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="91" resolved="false"/>
+        <to function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_request_tool_config" file="llama_stack/providers/utils/inference/openai_compat.py" line="1371" resolved="false"/>
+        <to function="_convert_openai_request_tool_config" file="llama_stack/providers/utils/inference/openai_compat.py" line="845"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="138" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="166" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="1147" resolved="false"/>
+        <to function="_convert_openai_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="937"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_choice" file="llama_stack/providers/remote/inference/nvidia/nvidia.py" line="182" resolved="false"/>
+        <to function="convert_openai_completion_choice" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="191"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="143" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="259" resolved="false"/>
+        <to function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="213"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_moe_weights" file="llama_stack/models/llama/checkpoint.py" line="59" resolved="false"/>
+        <to function="convert_moe_weights" file="llama_stack/models/llama/checkpoint.py" line="157"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="628" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="592"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="252" resolved="false"/>
+        <to function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="213"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="320" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_to_vllm_tools_in_request" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="479" resolved="false"/>
+        <to function="_convert_to_vllm_tools_in_request" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="118"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="176" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="165"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="176" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="298"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_response_text_to_chat_response_format" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="379" resolved="false"/>
+        <to function="_convert_response_text_to_chat_response_format" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="168"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_id" file="llama_stack/providers/remote/vector_io/qdrant/qdrant.py" line="63" resolved="false"/>
+        <to function="convert_id" file="llama_stack/providers/remote/vector_io/qdrant/qdrant.py" line="31"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="llama_stack/distribution/client.py" line="136" resolved="false"/>
+        <to function="convert" file="llama_stack/distribution/client.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_to_vllm_tool_calls_in_response" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="418" resolved="false"/>
+        <to function="_convert_to_vllm_tool_calls_in_response" file="llama_stack/providers/remote/inference/vllm/vllm.py" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="image.convert" file="llama_stack/models/llama/llama4/chat_format.py" line="57" resolved="false"/>
+        <to function="convert" file="llama_stack/distribution/client.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_message_to_openai_dict_with_b64_images" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="201" resolved="false"/>
+        <to function="convert_message_to_openai_dict_with_b64_images" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="65" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_message_to_openai_dict_new" file="llama_stack/providers/utils/inference/litellm_openai_mixin.py" line="204" resolved="false"/>
+        <to function="convert_message_to_openai_dict_new" file="llama_stack/providers/utils/inference/openai_compat.py" line="564"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="654" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="592"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_completion_request" file="llama_stack/providers/remote/inference/nvidia/nvidia.py" line="161" resolved="false"/>
+        <to function="convert_completion_request" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="118"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="221" resolved="false"/>
+        <to function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="interleaved_content_convert_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="100" resolved="false"/>
+        <to function="interleaved_content_convert_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="425" resolved="false"/>
+        <to function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_sampling_params" file="llama_stack/providers/utils/inference/openai_compat.py" line="1298" resolved="false"/>
+        <to function="_convert_openai_sampling_params" file="llama_stack/providers/utils/inference/openai_compat.py" line="971"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_body" file="llama_stack/distribution/library_client.py" line="362" resolved="false"/>
+        <to function="_convert_body" file="llama_stack/distribution/library_client.py" line="407"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="270" resolved="false"/>
+        <to function="convert_request_to_raw" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="image.convert" file="llama_stack/models/llama/llama3/chat_format.py" line="96" resolved="false"/>
+        <to function="convert" file="llama_stack/distribution/client.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="517" resolved="false"/>
+        <to function="_convert_content" file="llama_stack/providers/utils/inference/openai_compat.py" line="503"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="264" resolved="false"/>
+        <to function="convert_openai_completion_logprobs" file="llama_stack/providers/utils/inference/openai_compat.py" line="213"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_chat_completion_request" file="llama_stack/providers/remote/inference/nvidia/nvidia.py" line="273" resolved="false"/>
+        <to function="convert_chat_completion_request" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="36"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_non_streaming_results" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="489" resolved="false"/>
+        <to function="_convert_non_streaming_results" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="574"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_image_content_to_url" file="llama_stack/providers/utils/inference/openai_compat.py" line="508" resolved="false"/>
+        <to function="convert_image_content_to_url" file="llama_stack/providers/utils/inference/prompt_adapter.py" line="204"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertResponseObject" file="llama_stack/ui/app/logs/responses/[id]/page.tsx" line="70" resolved="false"/>
+        <to function="convertResponseObject" file="llama_stack/ui/app/logs/responses/[id]/page.tsx" line="26"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="318" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="165"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="318" resolved="false"/>
+        <to function="_generate_and_convert_to_openai_compat" file="llama_stack/providers/remote/inference/ollama/ollama.py" line="298"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_tool_call" file="llama_stack/providers/utils/inference/openai_compat.py" line="277" resolved="false"/>
+        <to function="convert_tool_call" file="llama_stack/providers/utils/inference/openai_compat.py" line="667"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_request_tools" file="llama_stack/providers/utils/inference/openai_compat.py" line="1373" resolved="false"/>
+        <to function="_convert_openai_request_tools" file="llama_stack/providers/utils/inference/openai_compat.py" line="856"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="83" resolved="false"/>
+        <to function="convert_to_pydantic" file="llama_stack/distribution/library_client.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_sampling_params" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="388" resolved="false"/>
+        <to function="_convert_sampling_params" file="llama_stack/providers/inline/inference/vllm/vllm.py" line="134"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="161" resolved="false"/>
+        <to function="_convert_message_content" file="llama_stack/providers/remote/inference/sambanova/sambanova.py" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_completion_logprobs" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="200" resolved="false"/>
+        <to function="_convert_openai_completion_logprobs" file="llama_stack/providers/remote/inference/nvidia/openai_utils.py" line="179"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_chat_choice_to_response_message" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="512" resolved="false"/>
+        <to function="_convert_chat_choice_to_response_message" file="llama_stack/providers/inline/agents/meta_reference/openai_responses.py" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="67" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="llama_stack/distribution/library_client.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_sampling_params" file="llama_stack/providers/utils/inference/openai_compat.py" line="1366" resolved="false"/>
+        <to function="_convert_openai_sampling_params" file="llama_stack/providers/utils/inference/openai_compat.py" line="971"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="1083" resolved="false"/>
+        <to function="_convert_openai_finish_reason" file="llama_stack/providers/utils/inference/openai_compat.py" line="820"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_openai_chat_completion_stream" file="llama_stack/providers/utils/inference/litellm_openai_mixin.py" line="165" resolved="false"/>
+        <to function="convert_openai_chat_completion_stream" file="llama_stack/providers/utils/inference/openai_compat.py" line="1090"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

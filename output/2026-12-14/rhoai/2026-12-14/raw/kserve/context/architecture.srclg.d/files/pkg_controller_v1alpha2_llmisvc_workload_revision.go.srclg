@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/workload_revision.go" language="go">
+        <function name="reconcileWorkloadRevision" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="9" lines="64"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileWorkloadRevision(
+	ctx context.Context,
+	llmSvc *v1alpha2.LLMInferenceService,
+	config *Config,
+) error {
+	if llmSvc.Spec.Prefill == nil || !workloadRevisionEnabled(llmSvc) {
+		config.WorkloadRevision = ""
+		return nil
+	}
+
+	// Build without a generated revision label so the label cannot feed back
+	// into its own hash. The normal reconciliation rebuilds these resources
+	// after WorkloadRevision has been assigned.
+	configWithoutRevision := *config
+	configWithoutRevision.WorkloadRevision = ""
+
+	roles := make([]workloadRevisionRole, 0, 2)
+	if llmSvc.Spec.Worker == nil {
+		decode, err := r.expectedSingleNodeMainDeployment(ctx, llmSvc, &configWithoutRevision)
+		if err != nil {
+			return fmt.Errorf("failed to build decode template for workload revision: %w", err)
+		}
+		roles = append(roles, workloadRevisionRole{
+			Name:               constants.LLMDRoleDecode,
+			DeploymentTemplate: decode.Spec.Template.DeepCopy(),
+		})
+	} else {
+		decode, err := r.expectedMainMultiNodeLWS(ctx, llmSvc, &configWithoutRevision)
+		if err != nil {
+			return fmt.Errorf("failed to build decode template for workload revision: %w", err)
+		}
+		roles = append(roles, leaderWorkerRevisionRole(
+			constants.LLMDRoleDecode,
+			&decode.Spec.LeaderWorkerTemplate,
+		))
+	}
+
+	if llmSvc.Spec.Prefill.Worker == nil {
+		prefill, err := r.expectedPrefillMainDeployment(ctx, llmSvc, &configWithoutRevision)
+		if err != nil {
+			return fmt.Errorf("failed to build prefill template for workload revision: %w", err)
+		}
+		roles = append(roles, workloadRevisionRole{
+			Name:               constants.LLMDRolePrefill,
+			DeploymentTemplate: prefill.Spec.Template.DeepCopy(),
+		})
+	} else {
+		prefill, err := r.expectedPrefillMultiNodeLWS(ctx, llmSvc, &configWithoutRevision)
+		if err != nil {
+			return fmt.Errorf("failed to build prefill template for workload revision: %w", err)
+		}
+		roles = append(roles, leaderWorkerRevisionRole(
+			constants.LLMDRolePrefill,
+			&prefill.Spec.LeaderWorkerTemplate,
+		))
+	}
+
+	revision, err := computeWorkloadRevision(roles)
+	if err != nil {
+		return err
+	}
+	config.WorkloadRevision = revision
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

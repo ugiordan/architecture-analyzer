@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/localmodel/distro/ca_bundle_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="70"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="_" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="21" lines="72"/>
+          <code><![CDATA[func (r *CABundleReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
+	if r.SourceNamespace == r.TargetNamespace {
+		return ctrl.Result{}, nil
+	}
+	reader := r.Reader
+	if reader == nil {
+		reader = r.Client
+	}
+	source := &corev1.ConfigMap{}
+	sourceKey := types.NamespacedName{Namespace: r.SourceNamespace, Name: CABundleConfigMapName}
+	sourceErr := reader.Get(ctx, sourceKey, source)
+	if sourceErr != nil && !apierrors.IsNotFound(sourceErr) {
+		return ctrl.Result{}, fmt.Errorf("reading source CA bundle %s: %w", sourceKey, sourceErr)
+	}
+	bundle := ""
+	if sourceErr == nil {
+		bundle = source.Data[constants.DefaultCaBundleFileName]
+	}
+	if strings.TrimSpace(bundle) == "" {
+		bundle = ""
+	}
+
+	target := &corev1.ConfigMap{}
+	targetKey := types.NamespacedName{Namespace: r.TargetNamespace, Name: CABundleConfigMapName}
+	targetErr := reader.Get(ctx, targetKey, target)
+	if targetErr != nil && !apierrors.IsNotFound(targetErr) {
+		return ctrl.Result{}, fmt.Errorf("reading target CA bundle %s: %w", targetKey, targetErr)
+	}
+	if targetErr == nil && !isManagedBundle(target) {
+		return ctrl.Result{}, fmt.Errorf("CA bundle ConfigMap %s exists without LocalModel Deployment ownership", targetKey)
+	}
+	if bundle == "" {
+		if targetErr == nil {
+			if err := r.Client.Delete(ctx, target); client.IgnoreNotFound(err) != nil {
+				return ctrl.Result{}, fmt.Errorf("deleting target CA bundle %s: %w", targetKey, err)
+			}
+		}
+		return ctrl.Result{}, nil
+	}
+
+	deployment := &appsv1.Deployment{}
+	deploymentKey := types.NamespacedName{Namespace: r.TargetNamespace, Name: localModelDeploymentName}
+	if err := reader.Get(ctx, deploymentKey, deployment); err != nil {
+		return ctrl.Result{}, fmt.Errorf("reading LocalModel Deployment %s: %w", deploymentKey, err)
+	}
+	if targetErr != nil {
+		target = &corev1.ConfigMap{}
+		target.Namespace = r.TargetNamespace
+		target.Name = CABundleConfigMapName
+		target.Data = map[string]string{constants.DefaultCaBundleFileName: bundle}
+		if err := controllerutil.SetControllerReference(deployment, target, r.Scheme, controllerutil.WithBlockOwnerDeletion(false)); err != nil {
+			return ctrl.Result{}, fmt.Errorf("setting target CA bundle owner: %w", err)
+		}
+		if err := r.Client.Create(ctx, target); err != nil {
+			return ctrl.Result{}, fmt.Errorf("creating target CA bundle %s: %w", targetKey, err)
+		}
+		return ctrl.Result{}, nil
+	}
+
+	before := target.DeepCopy()
+	target.Data = map[string]string{constants.DefaultCaBundleFileName: bundle}
+	target.BinaryData = nil
+	if err := controllerutil.SetControllerReference(deployment, target, r.Scheme, controllerutil.WithBlockOwnerDeletion(false)); err != nil {
+		return ctrl.Result{}, fmt.Errorf("setting target CA bundle owner: %w", err)
+	}
+	if !bundleEqual(before, target) {
+		if err := r.Client.Patch(ctx, target, client.MergeFrom(before)); err != nil {
+			return ctrl.Result{}, fmt.Errorf("updating target CA bundle %s: %w", targetKey, err)
+		}
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

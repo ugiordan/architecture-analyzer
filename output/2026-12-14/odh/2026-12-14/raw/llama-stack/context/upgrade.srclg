@@ -1,0 +1,3387 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="opendatahub-io/llama-stack">
+      <commit sha="835d54376d9fe1c689af605a942a7925c96ea08e"/>
+    </repository>
+    <component>llama-stack</component>
+    <extracted>2026-12-14T13:07:10Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="client-sdks/openapi/build_hierarchy.py" language="python">
+        <function name="convert_oneof_const_to_enum" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="schema"/>
+          </params>
+          <metrics complexity="7" lines="25"/>
+          <code><![CDATA[def convert_oneof_const_to_enum(schema: dict) -> dict:
+    """Convert oneOf with const values to a proper enum schema.
+
+    OpenAPI Generator doesn't handle oneOf with const values well, generating
+    multiple identical validators. This converts them to proper enum schemas.
+    """
+    if not isinstance(schema, dict) or "oneOf" not in schema:
+        return schema
+
+    one_of = schema["oneOf"]
+    if not isinstance(one_of, list):
+        return schema
+
+    if not all(isinstance(item, dict) and "const" in item for item in one_of):
+        return schema
+
+    enum_values = [item["const"] for item in one_of]
+    schema_type = one_of[0].get("type", "string")
+
+    new_schema = {"type": schema_type, "enum": enum_values}
+    for key in schema:
+        if key not in ("oneOf", "type", "enum"):
+            new_schema[key] = schema[key]
+
+    return new_schema]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="client-sdks/openapi/templates/python/lib/cli/models/models.py" language="python">
+        <function name="convert" kind="method">
+          <source line="92"/>
+          <receiver type="JSONParamType"/>
+          <params>
+            <param name="value"/>
+            <param name="param"/>
+            <param name="ctx"/>
+          </params>
+          <metrics complexity="2"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/openapi_generator/_schema_output.py" language="python">
+        <function name="_convert_multiline_strings_to_literal" kind="function">
+          <source line="148"/>
+          <params>
+            <param name="obj"/>
+          </params>
+          <metrics complexity="6" lines="15"/>
+          <code><![CDATA[def _convert_multiline_strings_to_literal(obj: Any) -> Any:
+    """Recursively convert multi-line strings to LiteralScalarString for YAML block scalar formatting."""
+    try:
+        from ruamel.yaml.scalarstring import LiteralScalarString
+
+        if isinstance(obj, str) and "\n" in obj:
+            return LiteralScalarString(obj)
+        elif isinstance(obj, dict):
+            return {key: _convert_multiline_strings_to_literal(value) for key, value in obj.items()}
+        elif isinstance(obj, list):
+            return [_convert_multiline_strings_to_literal(item) for item in obj]
+        else:
+            return obj
+    except ImportError:
+        return obj]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/openapi_generator/schema_transforms.py" language="python">
+        <function name="_convert_standalone_const_to_enum" kind="function">
+          <source line="396"/>
+          <params>
+            <param name="obj"/>
+          </params>
+          <metrics complexity="9" lines="22"/>
+          <code><![CDATA[def _convert_standalone_const_to_enum(obj: Any) -> None:
+    """Convert standalone const values to single-value enums to match OpenAI spec style.
+
+    Converts: {const: "value", type: "string", default: "value"}
+    To:       {enum: ["value"], type: "string"}
+
+    OpenAI uses enum with a single value rather than const. Defaults are stripped
+    because most OpenAI schemas omit defaults on single-value enums.  Schemas that
+    need a default restored are handled individually in ``_fix_schema_issues``.
+    """
+    if isinstance(obj, dict):
+        if "const" in obj and "anyOf" not in obj:
+            const_val = obj.pop("const")
+            obj["enum"] = [const_val]
+            if "default" in obj and obj["default"] == const_val:
+                del obj["default"]
+
+        for value in obj.values():
+            _convert_standalone_const_to_enum(value)
+    elif isinstance(obj, list):
+        for item in obj:
+            _convert_standalone_const_to_enum(item)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_anyof_const_to_enum" kind="function">
+          <source line="420"/>
+          <params>
+            <param name="obj"/>
+          </params>
+          <metrics complexity="22" lines="47"/>
+          <code><![CDATA[def _convert_anyof_const_to_enum(obj: Any) -> None:
+    """Convert anyOf with multiple const string values to a proper enum."""
+    if isinstance(obj, dict):
+        if "anyOf" in obj:
+            any_of = obj["anyOf"]
+            if isinstance(any_of, list):
+                # Check if all items are const string values
+                const_values = []
+                has_null = False
+                can_convert = True
+                for item in any_of:
+                    if isinstance(item, dict):
+                        if item.get("type") == "null":
+                            has_null = True
+                        elif item.get("type") == "string" and "const" in item:
+                            const_values.append(item["const"])
+                        else:
+                            # Not a simple const pattern, skip conversion for this anyOf
+                            can_convert = False
+                            break
+
+                # If we have const values and they're all strings, convert to enum
+                if can_convert and const_values and len(const_values) == len(any_of) - (1 if has_null else 0):
+                    # Convert to enum
+                    obj["type"] = "string"
+                    obj["enum"] = const_values
+                    # Preserve default if present, otherwise try to get from first const item
+                    if "default" not in obj:
+                        for item in any_of:
+                            if isinstance(item, dict) and "const" in item:
+                                obj["default"] = item["const"]
+                                break
+                    # Remove anyOf
+                    del obj["anyOf"]
+                    # Handle nullable
+                    if has_null:
+                        obj["nullable"] = True
+                    # Remove title if it's just "string"
+                    if obj.get("title") == "string":
+                        del obj["title"]
+
+        # Recursively process all values
+        for value in obj.values():
+            _convert_anyof_const_to_enum(value)
+    elif isinstance(obj, list):
+        for item in obj:
+            _convert_anyof_const_to_enum(item)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/provider_codegen.py" language="python">
+        <function name="convert_pydantic_to_dict" kind="function">
+          <source line="564"/>
+          <params>
+            <param name="obj"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[                def convert_pydantic_to_dict(obj):
+                    if hasattr(obj, "model_dump"):
+                        return obj.model_dump()
+                    elif hasattr(obj, "dict"):
+                        return obj.dict()
+                    elif isinstance(obj, dict):
+                        return {k: convert_pydantic_to_dict(v) for k, v in obj.items()}
+                    elif isinstance(obj, list):
+                        return [convert_pydantic_to_dict(item) for item in obj]
+                    else:
+                        return obj]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/cli/migrate/praxis/conversations.py" language="python">
+        <function name="_migrate_known_conversations" kind="function">
+          <source line="106"/>
+          <params>
+            <param name="conv_reader"/>
+            <param name="msg_reader"/>
+            <param name="writer"/>
+            <param name="tenant"/>
+            <param name="owner_subject"/>
+            <param name="conv_table"/>
+            <param name="msg_available"/>
+            <param name="items_in_scope"/>
+            <param name="stats"/>
+            <param name="progress"/>
+            <param name="opts"/>
+            <param name="position_allocator"/>
+            <param name="owner_issuer"/>
+          </params>
+          <metrics complexity="7" lines="49"/>
+          <code><![CDATA[async def _migrate_known_conversations(
+    conv_reader: _SourceReader,
+    msg_reader: _SourceReader | None,
+    writer: PraxisWriter | None,
+    tenant: TenantDeriver,
+    owner_subject: OwnerSubjectDeriver,
+    conv_table: str,
+    msg_available: bool,
+    items_in_scope: bool,
+    stats: _Stats,
+    progress: Progress,
+    opts: _RunOptions,
+    position_allocator: ItemPositionAllocator,
+    *,
+    owner_issuer: str = DEFAULT_OWNER_ISSUER,
+) -> set[str]:
+    """Pass A — openai_conversations ⋈ conversation_messages, plus legacy inline-item backfill.
+
+    :returns: the set of source conversation ids seen, so Pass B can skip them.
+    """
+    seen: set[str] = set()
+    task = progress.add_task(
+        "conversations", total=await conv_reader.count(conv_table), **_fields(stats, "conversations")
+    )
+    async for batch in conv_reader.page(conv_table, "id", opts.batch_size):
+        conv_out = []
+        for conv_row in batch:
+            stats.read["conversations"] += 1
+            conv_dict, item_rows = await _transform_conversation_row(
+                conv_row,
+                msg_reader,
+                msg_available,
+                tenant,
+                owner_subject,
+                items_in_scope,
+                seen,
+                stats,
+                opts,
+                owner_issuer=owner_issuer,
+            )
+            if conv_dict is not None:
+                conv_out.append(conv_dict)
+            for item in item_rows:
+                position_allocator.observe("items_legacy", item, retain=True)
+        if writer is not None:
+            if conv_out:
+                stats.submitted["conversations"] += await writer.write_batch("conversations", conv_out)
+        progress.update(task, advance=len(batch), **_fields(stats, "conversations"))
+    return seen]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_migrate_orphan_conversations" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="msg_reader"/>
+            <param name="writer"/>
+            <param name="tenant"/>
+            <param name="owner_subject"/>
+            <param name="orphan_created_at"/>
+            <param name="seen"/>
+            <param name="stats"/>
+            <param name="progress"/>
+            <param name="opts"/>
+            <param name="owner_issuer"/>
+          </params>
+          <metrics complexity="7" lines="35"/>
+          <code><![CDATA[async def _migrate_orphan_conversations(
+    msg_reader: _SourceReader,
+    writer: PraxisWriter | None,
+    tenant: TenantDeriver,
+    owner_subject: OwnerSubjectDeriver,
+    orphan_created_at: int,
+    seen: set[str],
+    stats: _Stats,
+    progress: Progress,
+    opts: _RunOptions,
+    *,
+    owner_issuer: str = DEFAULT_OWNER_ISSUER,
+) -> None:
+    """Pass B — message-only orphans: conversation_messages rows with no openai_conversations record."""
+    orphan_task = progress.add_task("conversations (orphans)", total=None, **_fields(stats, "conversations_orphans"))
+    async for batch in msg_reader.page(_CONVERSATION_MESSAGES_TABLE, "conversation_id", opts.batch_size):
+        orphan_out = []
+        for msg_row in batch:
+            conv_id = str(msg_row.get("conversation_id"))
+            if conv_id in seen:
+                continue
+            stats.read["conversations_orphans"] += 1
+            try:
+                praxis_conv = transform_message_only_conversation(
+                    msg_row, tenant, owner_subject, orphan_created_at, owner_issuer
+                )
+            except Exception as exc:
+                _handle_row_error("conversations_orphans", str(conv_id), exc, stats, opts.continue_on_error)
+                continue
+            seen.add(conv_id)
+            stats.transformed["conversations_orphans"] += 1
+            orphan_out.append(praxis_conv.as_row())
+        if writer is not None and orphan_out:
+            stats.submitted["conversations_orphans"] += await writer.write_batch("conversations", orphan_out)
+        progress.update(orphan_task, advance=len(batch), **_fields(stats, "conversations_orphans"))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_migrate_conversations" kind="function">
+          <source line="194"/>
+          <params>
+            <param name="conv_reader"/>
+            <param name="msg_reader"/>
+            <param name="writer"/>
+            <param name="tenant"/>
+            <param name="owner_subject"/>
+            <param name="conv_table"/>
+            <param name="conv_available"/>
+            <param name="msg_available"/>
+            <param name="items_in_scope"/>
+            <param name="orphan_created_at"/>
+            <param name="stats"/>
+            <param name="progress"/>
+            <param name="opts"/>
+            <param name="position_allocator"/>
+            <param name="owner_issuer"/>
+          </params>
+          <metrics complexity="4" lines="50"/>
+          <code><![CDATA[async def _migrate_conversations(
+    conv_reader: _SourceReader,
+    msg_reader: _SourceReader | None,
+    writer: PraxisWriter | None,
+    tenant: TenantDeriver,
+    owner_subject: OwnerSubjectDeriver,
+    conv_table: str,
+    conv_available: bool,
+    msg_available: bool,
+    items_in_scope: bool,
+    orphan_created_at: int,
+    stats: _Stats,
+    progress: Progress,
+    opts: _RunOptions,
+    position_allocator: ItemPositionAllocator,
+    *,
+    owner_issuer: str = DEFAULT_OWNER_ISSUER,
+) -> None:
+    seen: set[str] = set()
+    if conv_available:
+        seen = await _migrate_known_conversations(
+            conv_reader,
+            msg_reader,
+            writer,
+            tenant,
+            owner_subject,
+            conv_table,
+            msg_available,
+            items_in_scope,
+            stats,
+            progress,
+            opts,
+            position_allocator,
+            owner_issuer=owner_issuer,
+        )
+
+    if not (msg_available and msg_reader):
+        return
+    await _migrate_orphan_conversations(
+        msg_reader,
+        writer,
+        tenant,
+        owner_subject,
+        orphan_created_at,
+        seen,
+        stats,
+        progress,
+        opts,
+        owner_issuer=owner_issuer,
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/cli/migrate/praxis/items.py" language="python">
+        <function name="_migrate_items" kind="function">
+          <source line="75"/>
+          <params>
+            <param name="reader"/>
+            <param name="writer"/>
+            <param name="tenant"/>
+            <param name="owner_subject"/>
+            <param name="stats"/>
+            <param name="progress"/>
+            <param name="opts"/>
+            <param name="position_allocator"/>
+            <param name="owner_issuer"/>
+          </params>
+          <metrics complexity="7" lines="49"/>
+          <code><![CDATA[async def _migrate_items(
+    reader: _SourceReader,
+    writer: PraxisWriter | None,
+    tenant: TenantDeriver,
+    owner_subject: OwnerSubjectDeriver,
+    stats: _Stats,
+    progress: Progress,
+    opts: _RunOptions,
+    position_allocator: ItemPositionAllocator,
+    *,
+    owner_issuer: str = DEFAULT_OWNER_ISSUER,
+) -> None:
+    """Plan positions in one pass, then re-read and write bounded batches.
+
+    Only compact position metadata is retained for table-backed items. Legacy
+    inline items cannot be cheaply re-read here, so the conversations phase
+    retains those comparatively rare rows in the shared allocator.
+    """
+    async with reader.snapshot() as snapshot:
+        task = progress.add_task(
+            "items", total=await snapshot.count(_CONVERSATION_ITEMS_TABLE), **_fields(stats, "items")
+        )
+        skipped_item_ids: set[str] = set()
+        async for batch in snapshot.page(_CONVERSATION_ITEMS_TABLE, "id", opts.batch_size):
+            for row in batch:
+                stats.read["items"] += 1
+                try:
+                    praxis_item = transform_item(row, tenant, owner_subject, owner_issuer)
+                except Exception as exc:
+                    item_id = str(row.get("id"))
+                    _handle_row_error("items", item_id, exc, stats, opts.continue_on_error)
+                    skipped_item_ids.add(item_id)
+                    continue
+                stats.transformed["items"] += 1
+                position_allocator.observe("items", praxis_item)
+            progress.update(task, advance=len(batch), **_fields(stats, "items"))
+
+        await _write_retained_items(writer, stats, opts, position_allocator)
+        if writer is not None:
+            async for batch in snapshot.page(_CONVERSATION_ITEMS_TABLE, "id", opts.batch_size):
+                out_rows = [
+                    position_allocator.allocate(
+                        "items", transform_item(row, tenant, owner_subject, owner_issuer)
+                    ).as_row()
+                    for row in batch
+                    if str(row.get("id")) not in skipped_item_ids
+                ]
+                await _write_rows(writer, stats, opts, "items", out_rows)
+    progress.update(task, **_fields(stats, "items"))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/cli/migrate/praxis/responses.py" language="python">
+        <function name="_migrate_responses" kind="function">
+          <source line="34"/>
+          <params>
+            <param name="reader"/>
+            <param name="writer"/>
+            <param name="tenant"/>
+            <param name="owner_subject"/>
+            <param name="table"/>
+            <param name="stats"/>
+            <param name="progress"/>
+            <param name="opts"/>
+            <param name="owner_issuer"/>
+          </params>
+          <metrics complexity="6" lines="27"/>
+          <code><![CDATA[async def _migrate_responses(
+    reader: _SourceReader,
+    writer: PraxisWriter | None,
+    tenant: TenantDeriver,
+    owner_subject: OwnerSubjectDeriver,
+    table: str,
+    stats: _Stats,
+    progress: Progress,
+    opts: _RunOptions,
+    *,
+    owner_issuer: str = DEFAULT_OWNER_ISSUER,
+) -> None:
+    task = progress.add_task("responses", total=await reader.count(table), **_fields(stats, "responses"))
+    async for batch in reader.page(table, "id", opts.batch_size):
+        out_rows = []
+        for row in batch:
+            stats.read["responses"] += 1
+            try:
+                praxis_row = transform_response(row, tenant, owner_subject, owner_issuer)
+            except Exception as exc:
+                _handle_row_error("responses", str(row.get("id")), exc, stats, opts.continue_on_error)
+                continue
+            stats.transformed["responses"] += 1
+            out_rows.append(praxis_row.as_row())
+        if writer is not None and out_rows:
+            stats.submitted["responses"] += await writer.write_batch("responses", out_rows)
+        progress.update(task, advance=len(batch), **_fields(stats, "responses"))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/client.py" language="python">
+        <function name="convert" kind="method">
+          <source line="153"/>
+          <receiver type="APIClient"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[            def convert(value: Any) -> Any:
+                if isinstance(value, list):
+                    return [convert(v) for v in value]
+                elif isinstance(value, dict):
+                    return {k: convert(v) for k, v in value.items()}
+                elif isinstance(value, BaseModel):
+                    return json.loads(value.model_dump_json())
+                elif isinstance(value, Enum):
+                    return value.value
+                else:
+                    return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/configure.py" language="python">
+        <function name="upgrade_from_routing_table" kind="function">
+          <source line="19"/>
+          <params>
+            <param name="config_dict"/>
+          </params>
+          <metrics complexity="8" lines="82"/>
+          <code><![CDATA[def upgrade_from_routing_table(
+    config_dict: dict[str, Any],
+) -> dict[str, Any]:
+    """Upgrade a legacy config dict from routing_table format to the providers format.
+
+    Args:
+        config_dict: A configuration dictionary using the old routing_table/api_providers schema.
+
+    Returns:
+        The upgraded configuration dictionary using the providers schema.
+    """
+
+    def get_providers(entries: Any) -> list[Provider]:
+        return [
+            Provider(
+                provider_id=(f"{entry['provider_type']}-{i:02d}" if len(entries) > 1 else entry["provider_type"]),
+                provider_type=entry["provider_type"],
+                config=entry["config"],
+            )
+            for i, entry in enumerate(entries)
+        ]
+
+    providers_by_api = {}
+
+    routing_table = config_dict.get("routing_table", {})
+    for api_str, entries in routing_table.items():
+        providers = get_providers(entries)
+        providers_by_api[api_str] = providers
+
+    provider_map = config_dict.get("api_providers", config_dict.get("provider_map", {}))
+    if provider_map:
+        for api_str, provider in provider_map.items():
+            if isinstance(provider, dict) and "provider_type" in provider:
+                providers_by_api[api_str] = [
+                    Provider(
+                        provider_id=f"{provider['provider_type']}",
+                        provider_type=provider["provider_type"],
+                        config=provider["config"],
+                    )
+                ]
+
+    config_dict["providers"] = providers_by_api
+
+    config_dict.pop("routing_table", None)
+    config_dict.pop("api_providers", None)
+    config_dict.pop("provider_map", None)
+
+    config_dict["apis"] = config_dict["apis_to_serve"]
+    config_dict.pop("apis_to_serve", None)
+
+    # Add default storage config if not present
+    if "storage" not in config_dict:
+        config_dict["storage"] = {
+            "backends": {
+                "kv_default": {
+                    "type": "kv_sqlite",
+                    "db_path": "~/.ogx/kvstore.db",
+                },
+                "sql_default": {
+                    "type": "sql_sqlite",
+                    "db_path": "~/.ogx/sql_store.db",
+                },
+            },
+            "stores": {
+                "metadata": {
+                    "namespace": "registry",
+                    "backend": "kv_default",
+                },
+                "inference": {
+                    "table_name": "inference_store",
+                    "backend": "sql_default",
+                    "max_write_queue_size": 10000,
+                    "num_writers": 4,
+                },
+                "conversations": {
+                    "table_name": "openai_conversations",
+                    "backend": "sql_default",
+                },
+            },
+        }
+
+    return config_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_migrate_prompts_kv_to_sql" kind="function">
+          <source line="103"/>
+          <params>
+            <param name="config_dict"/>
+          </params>
+          <metrics complexity="6" lines="17"/>
+          <code><![CDATA[def _migrate_prompts_kv_to_sql(config_dict: dict[str, Any]) -> None:
+    """Migrate prompts store from legacy KVStoreReference to SqlStoreReference in-place."""
+    prompts_cfg = config_dict.get("storage", {}).get("stores", {}).get("prompts")
+    if prompts_cfg and "namespace" in prompts_cfg and "table_name" not in prompts_cfg:
+        logger.info("Migrating prompts store config from KVStoreReference to SqlStoreReference")
+        prompts_cfg["table_name"] = prompts_cfg.pop("namespace")
+        backend = prompts_cfg.get("backend", "")
+        if backend == "kv_default":
+            prompts_cfg["backend"] = "sql_default"
+        elif backend.startswith("kv_"):
+            sql_backend = "sql_" + backend[3:]
+            logger.info(
+                "Remapping prompts backend from KV to SQL variant",
+                kv_backend=backend,
+                sql_backend=sql_backend,
+            )
+            prompts_cfg["backend"] = sql_backend]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="parse_and_maybe_upgrade_config" kind="function">
+          <source line="143"/>
+          <params>
+            <param name="config_dict"/>
+          </params>
+          <metrics complexity="2"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/library_client.py" language="python">
+        <function name="convert_pydantic_to_json_value" kind="function">
+          <source line="71"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="5" lines="19"/>
+          <code><![CDATA[def convert_pydantic_to_json_value(value: Any) -> Any:
+    """Recursively convert Pydantic models, enums, and nested structures to JSON-serializable values.
+
+    Args:
+        value: A value that may be an Enum, list, dict, BaseModel, or primitive.
+
+    Returns:
+        A JSON-serializable representation of the value.
+    """
+    if isinstance(value, Enum):
+        return value.value
+    elif isinstance(value, list):
+        return [convert_pydantic_to_json_value(item) for item in value]
+    elif isinstance(value, dict):
+        return {k: convert_pydantic_to_json_value(v) for k, v in value.items()}
+    elif isinstance(value, BaseModel):
+        return json.loads(value.model_dump_json())
+    else:
+        return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_to_pydantic" kind="function">
+          <source line="92"/>
+          <params>
+            <param name="annotation"/>
+            <param name="value"/>
+          </params>
+          <metrics complexity="13" lines="64"/>
+          <code><![CDATA[def convert_to_pydantic(annotation: Any, value: Any) -> Any:
+    """Convert a raw value to the appropriate Pydantic model based on the type annotation.
+
+    Args:
+        annotation: The type annotation to validate against.
+        value: The raw value to convert.
+
+    Returns:
+        The validated and converted value matching the annotation type.
+    """
+    if isinstance(annotation, type) and annotation in {str, int, float, bool}:
+        return value
+
+    origin = get_origin(annotation)
+
+    if origin is list:
+        item_type = get_args(annotation)[0]
+        try:
+            return [convert_to_pydantic(item_type, item) for item in value]
+        except Exception:
+            logger.error("Error converting list", value=value, item_type=item_type)
+            return value
+
+    elif origin is dict:
+        key_type, val_type = get_args(annotation)
+        try:
+            return {k: convert_to_pydantic(val_type, v) for k, v in value.items()}
+        except Exception:
+            logger.error("Error converting dict", value=value, val_type=val_type)
+            return value
+
+    try:
+        # Handle Pydantic models and discriminated unions
+        return TypeAdapter(annotation).validate_python(value)
+
+    except Exception as e:
+        # Multipart form fields arrive as JSON strings over HTTP (e.g. expires_after);
+        # the in-process client must parse them into the model the way the server's form
+        # dependencies do.
+        if isinstance(value, str):
+            try:
+                return TypeAdapter(annotation).validate_python(json.loads(value))
+            except Exception as json_error:
+                logger.debug(
+                    "JSON string form field did not validate against annotation",
+                    value=value,
+                    annotation=annotation,
+                    error=str(json_error),
+                )
+        # TODO: this is workardound for having Union[str, AgentToolGroup] in API schema.
+        # We should get rid of any non-discriminated unions in the API schema.
+        if origin is Union:
+            for union_type in get_args(annotation):
+                try:
+                    return convert_to_pydantic(union_type, value)
+                except Exception:
+                    continue
+            logger.warning(
+                "Warning: direct client failed to convert parameter into",
+                value=value,
+                annotation=annotation,
+                error=str(e),
+            )
+        raise ValueError(f"Failed to convert parameter {value} into {annotation}: {e}") from e]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_body" kind="method">
+          <source line="1077"/>
+          <receiver type="AsyncOGXAsLibraryClient"/>
+          <params>
+            <param name="func"/>
+            <param name="body"/>
+            <param name="exclude_params"/>
+          </params>
+          <metrics complexity="36" lines="113"/>
+          <code><![CDATA[    def _convert_body(
+        self, func: Any, body: dict[str, Any] | None = None, exclude_params: set[str] | None = None
+    ) -> dict[str, Any]:
+        body = body or {}
+        exclude_params = exclude_params or set()
+        sig = inspect.signature(func)
+        params_list = [p for p in sig.parameters.values() if p.name != "self"]
+
+        # Resolve string annotations (from `from __future__ import annotations`) to actual types
+        try:
+            type_hints = typing.get_type_hints(func, include_extras=True)
+        except NameError as e:
+            # Forward reference could not be resolved - fall back to raw annotations
+            logger.debug("Could not resolve type hints", func_name=func.__name__, error=str(e))
+            type_hints = {}
+        except Exception as e:
+            # Unexpected error - log and fall back
+            logger.warning("Failed to resolve type hints", func_name=func.__name__, error=str(e))
+            type_hints = {}
+
+        # Helper to get the resolved type for a parameter
+        def get_param_type(param: inspect.Parameter) -> Any:
+            return type_hints.get(param.name, param.annotation)
+
+        # Flatten if there's a single unwrapped body parameter (BaseModel or Annotated[BaseModel, Body(embed=False)])
+        if len(params_list) == 1:
+            param = params_list[0]
+            param_type = get_param_type(param)
+            if is_unwrapped_body_param(param_type):
+                base_type = get_args(param_type)[0]
+                return {param.name: base_type(**body)}
+
+        # Strip NOT_GIVENs to use the defaults in signature
+        body = {k: v for k, v in body.items() if v is not NOT_GIVEN}
+
+        # Check if there's an unwrapped body parameter among multiple parameters
+        # (e.g., path param + body param like: vector_store_id: str, params: Annotated[Model, Body(...)])
+        unwrapped_body_param = None
+        unwrapped_body_param_type = None
+        body_param = None
+        for param in params_list:
+            param_type = get_param_type(param)
+            if is_unwrapped_body_param(param_type):
+                unwrapped_body_param = param
+                unwrapped_body_param_type = param_type
+                break
+            if body_param is None and is_body_param(param_type):
+                body_param = param
+
+        # Check for parameters with Depends() annotation (FastAPI router endpoints)
+        # These need special handling: construct the request model from body
+        depends_param = None
+        for param in params_list:
+            param_type = get_param_type(param)
+            if get_origin(param_type) is typing.Annotated:
+                args = get_args(param_type)
+                if len(args) > 1:
+                    # Check if any metadata is Depends
+                    metadata = args[1:]
+                    for item in metadata:
+                        # Check if it's a Depends object (has dependency attribute or is a callable)
+                        # Depends objects typically have a 'dependency' attribute or are callable functions
+                        if hasattr(item, "dependency") or callable(item) or "Depends" in str(type(item)):
+                            depends_param = param
+                            break
+                if depends_param:
+                    break
+
+        # Convert parameters to Pydantic models where needed
+        converted_body = {}
+        for param_name, param in sig.parameters.items():
+            if param_name in body:
+                value = body.get(param_name)
+                if param_name in exclude_params:
+                    converted_body[param_name] = value
+                else:
+                    resolved_type = get_param_type(param)
+                    converted_body[param_name] = convert_to_pydantic(resolved_type, value)
+
+        # Handle Depends parameter: construct request model from body
+        if depends_param and depends_param.name not in converted_body:
+            param_type = get_param_type(depends_param)
+            if get_origin(param_type) is typing.Annotated:
+                base_type = get_args(param_type)[0]
+                # Handle Union types (e.g., SomeRequestModel | None) - extract the non-None type
+                # In Python 3.10+, Union types created with | syntax are still typing.Union
+                origin = get_origin(base_type)
+                if origin is Union:
+                    # Get the first non-None type from the Union
+                    union_args = get_args(base_type)
+                    base_type = next(
+                        (t for t in union_args if t is not type(None) and t is not None),
+                        union_args[0] if union_args else None,
+                    )
+
+                # Only try to instantiate if it's a class (not a Union or other non-callable type)
+                if base_type is not None and inspect.isclass(base_type) and callable(base_type):
+                    # Construct the request model from all body parameters
+                    converted_body[depends_param.name] = base_type(**body)
+
+        # handle unwrapped body parameter after processing all named parameters
+        if unwrapped_body_param and unwrapped_body_param_type:
+            base_type = get_args(unwrapped_body_param_type)[0]
+            # extract only keys not already used by other params
+            remaining_keys = {k: v for k, v in body.items() if k not in converted_body}
+            converted_body[unwrapped_body_param.name] = base_type(**remaining_keys)
+        elif body_param and body_param.name not in converted_body:
+            body_param_type = get_param_type(body_param)
+            base_type = get_args(body_param_type)[0]
+            remaining_keys = {k: v for k, v in body.items() if k not in converted_body}
+            converted_body[body_param.name] = base_type(**remaining_keys)
+
+        return converted_body]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/server/routes.py" language="python">
+        <function name="_convert_path_to_regex" kind="function">
+          <source line="37"/>
+          <params>
+            <param name="path"/>
+          </params>
+          <metrics complexity="2"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/stack.py" language="python">
+        <function name="_convert_string_to_proper_type" kind="function">
+          <source line="612"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="6" lines="26"/>
+          <code><![CDATA[def _convert_string_to_proper_type(value: str) -> Any:
+    # This might be tricky depending on what the config type is, if  'str | None' we are
+    # good, if 'str' we need to keep the empty string... 'str | None' is more common and
+    # providers config should be typed this way.
+    # TODO: we could try to load the config class and see if the config has a field with type 'str | None'
+    # and then convert the empty string to None or not
+    if value == "":
+        return None
+
+    lowered = value.lower()
+    if lowered == "true":
+        return True
+    elif lowered == "false":
+        return False
+
+    try:
+        return int(value)
+    except ValueError:
+        pass
+
+    try:
+        return float(value)
+    except ValueError:
+        pass
+
+    return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/core/storage/datatypes.py" language="python">
+        <function name="_migrate_kv_to_sql" kind="method">
+          <source line="481"/>
+          <receiver type="ServerStoresConfig"/>
+          <params>
+            <param name="data"/>
+          </params>
+          <metrics complexity="6" lines="12"/>
+          <code><![CDATA[    def _migrate_kv_to_sql(cls, data: dict) -> dict:
+        """Auto-migrate prompts/connectors from legacy KVStoreReference to SqlStoreReference."""
+        if not isinstance(data, dict):
+            return data
+        for store_name in ("prompts", "connectors"):
+            ref = data.get(store_name)
+            if isinstance(ref, dict) and "namespace" in ref and "table_name" not in ref:
+                data[store_name] = {
+                    "backend": ref.get("backend", "sql_default").replace("kv_", "sql_"),
+                    "table_name": ref["namespace"],
+                }
+        return data]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/batches/reference/batches.py" language="python">
+        <function name="convert_to_openai_message_param" kind="function">
+          <source line="104"/>
+          <params>
+            <param name="msg"/>
+          </params>
+          <metrics complexity="6" lines="16"/>
+          <code><![CDATA[def convert_to_openai_message_param(msg: dict[str, Any]) -> OpenAIMessageParam:
+    """Convert a message dictionary to OpenAIMessageParam based on role."""
+    role = msg.get("role")
+
+    if role == "user":
+        return OpenAIUserMessageParam(**msg)
+    elif role == "system":
+        return OpenAISystemMessageParam(**msg)
+    elif role == "assistant":
+        return OpenAIAssistantMessageParam(**msg)
+    elif role == "tool":
+        return OpenAIToolMessageParam(**msg)
+    elif role == "developer":
+        return OpenAIDeveloperMessageParam(**msg)
+    else:
+        raise ValueError(f"Unknown message role: {role}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/file_processor/docling/docling.py" language="python">
+        <function name="_build_converter" kind="method">
+          <source line="74"/>
+          <receiver type="DoclingFileProcessor"/>
+          <metrics complexity="5" lines="12"/>
+          <code><![CDATA[    def _build_converter(self) -> DocumentConverter:
+        if self.config.vlm_model and self.inference_api:
+            return self._build_vlm_converter()
+
+        if self.config.vlm_model and not self.inference_api:
+            log.warning(
+                "vlm_model is configured but no inference provider is available, falling back to standard pipeline",
+                vlm_model=self.config.vlm_model,
+            )
+
+        pipeline_options = PdfPipelineOptions(do_ocr=self.config.do_ocr)
+        return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)})]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_build_vlm_converter" kind="method">
+          <source line="87"/>
+          <receiver type="DoclingFileProcessor"/>
+          <metrics complexity="5" lines="49"/>
+          <code><![CDATA[    def _build_vlm_converter(self) -> DocumentConverter:
+        assert self.config.vlm_model is not None
+
+        available_presets = list(VlmConvertOptions._presets.keys())
+        if self.config.vlm_preset not in available_presets:
+            raise ValueError(f"Invalid vlm_preset '{self.config.vlm_preset}'. Available presets: {available_presets}")
+
+        vlm_options = VlmConvertOptions.from_preset(
+            self.config.vlm_preset,
+            engine_options=ApiVlmEngineOptions(engine_type=VlmEngineType.API_OPENAI),
+        )
+
+        vlm_pipeline_options = VlmPipelineOptions(
+            vlm_options=vlm_options,
+            enable_remote_services=True,
+        )
+
+        converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(
+                    pipeline_cls=VlmPipeline,
+                    pipeline_options=vlm_pipeline_options,
+                )
+            }
+        )
+
+        converter.initialize_pipeline(InputFormat.PDF)
+
+        event_loop = asyncio.get_event_loop()
+        ogx_engine = OgxInferenceVlmEngine(
+            inference_api=self.inference_api,
+            model=self.config.vlm_model,
+            event_loop=event_loop,
+        )
+
+        for pipeline in converter.initialized_pipelines.values():
+            for stage in getattr(pipeline, "build_pipe", []):
+                if hasattr(stage, "engine"):
+                    stage.engine = ogx_engine
+                    break
+
+        self._vlm_enabled = True
+        log.info(
+            "VLM pipeline enabled",
+            vlm_model=self.config.vlm_model,
+            vlm_preset=self.config.vlm_preset,
+        )
+
+        return converter]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/interactions/impl.py" language="python">
+        <function name="_convert_tools_to_openai" kind="method">
+          <source line="391"/>
+          <receiver type="BuiltinInteractionsImpl"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="4" lines="15"/>
+          <code><![CDATA[    def _convert_tools_to_openai(self, tools: list[GoogleTool]) -> list[dict[str, Any]]:
+        openai_tools: list[dict[str, Any]] = []
+        for tool in tools:
+            for decl in tool.function_declarations:
+                openai_tool: dict[str, Any] = {
+                    "type": "function",
+                    "function": {
+                        "name": decl.name,
+                        "description": decl.description or "",
+                    },
+                }
+                if decl.parameters:
+                    openai_tool["function"]["parameters"] = decl.parameters
+                openai_tools.append(openai_tool)
+        return openai_tools]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_input_to_openai" kind="method">
+          <source line="407"/>
+          <receiver type="BuiltinInteractionsImpl"/>
+          <params>
+            <param name="system_instruction"/>
+            <param name="input_data"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[    def _convert_input_to_openai(
+        self,
+        system_instruction: str | None,
+        input_data: str | list[GoogleInputTurn],
+    ) -> list[dict[str, Any]]:
+        openai_messages: list[dict[str, Any]] = []
+
+        if system_instruction is not None:
+            openai_messages.append({"role": "system", "content": system_instruction})
+
+        if isinstance(input_data, str):
+            openai_messages.append({"role": "user", "content": input_data})
+        else:
+            for turn in input_data:
+                openai_messages.extend(self._convert_turn_to_openai(turn))
+
+        return openai_messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_turn_to_openai" kind="method">
+          <source line="425"/>
+          <receiver type="BuiltinInteractionsImpl"/>
+          <params>
+            <param name="turn"/>
+          </params>
+          <metrics complexity="7" lines="21"/>
+          <code><![CDATA[    def _convert_turn_to_openai(self, turn: GoogleInputTurn) -> list[dict[str, Any]]:
+        role = "assistant" if turn.role == "model" else turn.role
+
+        # Handle string content (SDK may send content as a plain string)
+        if isinstance(turn.content, str):
+            return [{"role": role, "content": turn.content}]
+
+        # Check for function_call or function_response content
+        has_function_calls = any(isinstance(item, GoogleFunctionCallContent) for item in turn.content)
+        has_function_responses = any(isinstance(item, GoogleFunctionResponseContent) for item in turn.content)
+
+        if has_function_calls and role == "assistant":
+            return [self._convert_model_turn_with_function_calls(turn.content)]
+
+        if has_function_responses:
+            return self._convert_turn_with_function_responses(turn.content)
+
+        # Text-only turn
+        text_parts = [item.text for item in turn.content if isinstance(item, GoogleTextContent)]
+        text = "\n".join(text_parts)
+        return [{"role": role, "content": text}]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_model_turn_with_function_calls" kind="method">
+          <source line="447"/>
+          <receiver type="BuiltinInteractionsImpl"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="6" lines="29"/>
+          <code><![CDATA[    def _convert_model_turn_with_function_calls(
+        self,
+        content: list[GoogleContentItem],
+    ) -> dict[str, Any]:
+        msg: dict[str, Any] = {"role": "assistant"}
+        text_parts: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+
+        for item in content:
+            if isinstance(item, GoogleTextContent):
+                text_parts.append(item.text)
+            elif isinstance(item, GoogleFunctionCallContent):
+                tool_calls.append(
+                    {
+                        "id": item.id or f"call_{uuid.uuid4().hex[:24]}",
+                        "type": "function",
+                        "function": {
+                            "name": item.name,
+                            "arguments": json.dumps(item.args),
+                        },
+                    }
+                )
+
+        if text_parts:
+            msg["content"] = "\n".join(text_parts)
+        if tool_calls:
+            msg["tool_calls"] = tool_calls
+
+        return msg]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_turn_with_function_responses" kind="method">
+          <source line="477"/>
+          <receiver type="BuiltinInteractionsImpl"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="6" lines="27"/>
+          <code><![CDATA[    def _convert_turn_with_function_responses(
+        self,
+        content: list[GoogleContentItem],
+    ) -> list[dict[str, Any]]:
+        messages: list[dict[str, Any]] = []
+        text_parts: list[str] = []
+
+        for item in content:
+            if isinstance(item, GoogleTextContent):
+                text_parts.append(item.text)
+            elif isinstance(item, GoogleFunctionResponseContent):
+                # Flush any accumulated text as a user message
+                if text_parts:
+                    messages.append({"role": "user", "content": "\n".join(text_parts)})
+                    text_parts = []
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": item.call_id or item.id or "",
+                        "content": json.dumps(item.response),
+                    }
+                )
+
+        if text_parts:
+            messages.append({"role": "user", "content": "\n".join(text_parts)})
+
+        return messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/messages/impl.py" language="python">
+        <function name="_migrate_legacy_kv_batches" kind="method">
+          <source line="123"/>
+          <receiver type="BuiltinMessagesImpl"/>
+          <metrics complexity="6" lines="53"/>
+          <code><![CDATA[    async def _migrate_legacy_kv_batches(self) -> None:
+        """Relocate batch metadata written by the pre-authorization implementation.
+
+        Before batches moved to the SQL store, their metadata lived in the KV store
+        under unowned keys, so existing deployments have rows the new storage path
+        cannot see. Re-inserting them on startup keeps previously created batches
+        readable after an upgrade. The legacy rows carry no owner information;
+        inserting them without a request context marks them as server-owned rows
+        (owner_principal=""), which under the default policy preserves exactly the
+        pre-upgrade visibility. The per-row existence check keeps the migration a
+        no-op on later startups, and the insert is conflict-tolerant so several
+        server processes sharing the same storage (e.g. a multi-replica deployment)
+        can run it concurrently without racing on the primary key. The legacy KV
+        entries are left in place so the data remains recoverable.
+        """
+        legacy_values = await self.kvstore.values_in_range(f"{_BATCH_PREFIX}", f"{_BATCH_PREFIX}\xff")
+        migrated = 0
+        for value in legacy_values:
+            try:
+                batch = MessageBatch.model_validate_json(value)
+            except Exception:
+                logger.warning("Skipping unparseable legacy message batch entry during migration")
+                continue
+            # Bootstrap-time check: the migration runs outside any request context, so
+            # it must see rows of every tenant to stay a no-op in multi-tenant mode.
+            existing = await self.sql_store.sql_store.fetch_all(
+                table=_TABLE_MESSAGE_BATCHES, where={"id": batch.id}, limit=1
+            )
+            if existing.data:
+                continue
+            row = _enhance_item_with_access_control(
+                {
+                    "id": batch.id,
+                    "created_at": batch.created_at,
+                    "batch_data": batch.model_dump(),
+                },
+                None,
+                self.sql_store.tenancy_mode,
+                self.sql_store.default_tenant_id,
+            )
+            await self.sql_store.sql_store.insert_do_nothing(table=_TABLE_MESSAGE_BATCHES, data=row)
+            migrated += 1
+        if migrated:
+            if self.sql_store.tenancy_mode == TenancyMode.MULTI:
+                # In multi-tenant mode there is no tenant to attribute the legacy rows
+                # to; they are kept in the table but invisible to tenant-scoped users.
+                logger.warning(
+                    "Migrated legacy message batches without owner or tenant information; "
+                    "they are not visible to tenant-scoped users in multi-tenant mode",
+                    migrated=migrated,
+                )
+            else:
+                logger.info("Migrated legacy message batches from KV store", migrated=migrated)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/responses/builtin/responses/streaming.py" language="python">
+        <function name="convert_input_tool_to_chat_tool" kind="function">
+          <source line="247"/>
+          <params>
+            <param name="input_tool"/>
+          </params>
+          <metrics complexity="4" lines="14"/>
+          <code><![CDATA[def convert_input_tool_to_chat_tool(input_tool: OpenAIResponseInputToolFunction) -> ChatCompletionToolParam:
+    """Convert an OpenAIResponseInputToolFunction to a ChatCompletionToolParam.
+
+    Explicitly maps only the fields that belong inside FunctionDefinition, avoiding
+    leaking OpenAIResponseInputToolFunction.type into the inner function dict.
+    """
+    function_def: FunctionDefinition = {"name": input_tool.name}
+    if input_tool.description is not None:
+        function_def["description"] = input_tool.description
+    if input_tool.parameters is not None:
+        function_def["parameters"] = input_tool.parameters
+    if input_tool.strict is not None:
+        function_def["strict"] = input_tool.strict
+    return ChatCompletionToolParam(type="function", function=function_def)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_tooldef_to_chat_tool" kind="function">
+          <source line="263"/>
+          <params>
+            <param name="tool_def"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/responses/builtin/responses/types.py" language="python">
+        <function name="convert_tool" kind="method">
+          <source line="167"/>
+          <receiver type="ToolContext"/>
+          <params>
+            <param name="tool"/>
+          </params>
+          <metrics complexity="5" lines="14"/>
+          <code><![CDATA[        def convert_tool(tool: OpenAIResponseInputTool) -> OpenAIResponseTool:
+            if isinstance(tool, OpenAIResponseInputToolWebSearch):
+                return tool
+            if isinstance(tool, OpenAIResponseInputToolFileSearch):
+                return tool
+            if isinstance(tool, OpenAIResponseInputToolFunction):
+                return tool
+            if isinstance(tool, OpenAIResponseInputToolMCP):
+                return OpenAIResponseToolMCP(
+                    server_label=tool.server_label,
+                    allowed_tools=tool.allowed_tools,
+                )
+            # Exhaustive check - all tool types should be handled above
+            raise AssertionError(f"Unexpected tool type: {type(tool)}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/inline/responses/builtin/responses/utils.py" language="python">
+        <function name="convert_chat_choice_to_response_message" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="choice"/>
+            <param name="citation_files"/>
+            <param name="message_id"/>
+          </params>
+          <metrics complexity="3" lines="24"/>
+          <code><![CDATA[async def convert_chat_choice_to_response_message(
+    choice: OpenAIChoice,
+    citation_files: dict[str, str] | None = None,
+    *,
+    message_id: str | None = None,
+) -> OpenAIResponseMessage:
+    """Convert an OpenAI Chat Completion choice into an OpenAI Response output message."""
+    output_content = choice.message.content or ""
+
+    annotations, clean_text = extract_citations_from_text(output_content, citation_files or {})
+    logprobs = choice.logprobs.content if choice.logprobs and choice.logprobs.content else []
+
+    return OpenAIResponseMessage(
+        id=message_id or f"msg_{uuid.uuid4()}",
+        content=[
+            OpenAIResponseOutputMessageContentOutputText(
+                text=clean_text,
+                annotations=list(annotations),
+                logprobs=logprobs,
+            )
+        ],
+        status="completed",
+        role="assistant",
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_response_content_to_chat_content" kind="function">
+          <source line="193"/>
+          <params>
+            <param name="content"/>
+            <param name="files_api"/>
+          </params>
+          <metrics complexity="20" lines="94"/>
+          <code><![CDATA[async def convert_response_content_to_chat_content(
+    content: str | Sequence[OpenAIResponseInputMessageContent | OpenAIResponseOutputMessageContent],
+    files_api: Files | None,
+) -> str | list[OpenAIChatCompletionContentPartParam]:
+    """
+    Convert the content parts from an OpenAI Response API request into OpenAI Chat Completion content parts.
+
+    The content schemas of each API look similar, but are not exactly the same.
+
+    :param content: The content to convert
+    :param files_api: Files API for resolving file_id to raw file content (required if content contains files/images)
+    """
+    if isinstance(content, str):
+        return content
+
+    # Type with union to avoid list invariance issues
+    converted_parts: list[OpenAIChatCompletionContentPartParam] = []
+    for content_part in content:
+        if isinstance(content_part, OpenAIResponseInputMessageContentText):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part.text))
+        elif isinstance(content_part, OpenAIResponseOutputMessageContentOutputText):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part.text))
+        elif isinstance(content_part, OpenAIResponseInputMessageContentImage):
+            detail = content_part.detail
+            image_mime_type = None
+            if content_part.image_url:
+                image_url = OpenAIImageURL(url=content_part.image_url, detail=detail)
+                converted_parts.append(OpenAIChatCompletionContentPartImageParam(image_url=image_url))
+            elif content_part.file_id:
+                if files_api is None:
+                    raise ValueError("file_ids are not supported by this implementation of the Stack")
+                image_file_response = await files_api.openai_retrieve_file(
+                    RetrieveFileRequest(file_id=content_part.file_id)
+                )
+                if image_file_response.filename:
+                    image_mime_type, _ = mimetypes.guess_type(image_file_response.filename)
+                raw_image_bytes = await extract_bytes_from_file(content_part.file_id, files_api)
+                ascii_text = generate_base64_ascii_text_from_bytes(raw_image_bytes)
+                image_data_url = construct_data_url(ascii_text, image_mime_type)
+                image_url = OpenAIImageURL(url=image_data_url, detail=detail)
+                converted_parts.append(OpenAIChatCompletionContentPartImageParam(image_url=image_url))
+            else:
+                raise ValueError(
+                    f"Image content must have either 'image_url' or 'file_id'. "
+                    f"Got image_url={content_part.image_url}, file_id={content_part.file_id}"
+                )
+        elif isinstance(content_part, OpenAIResponseInputMessageContentFile):
+            resolved_file_data = None
+            file_data = content_part.file_data
+            file_id = content_part.file_id
+            file_url = content_part.file_url
+            filename = content_part.filename
+            file_mime_type = None
+            if not any([file_data, file_id, file_url]):
+                raise ValueError(
+                    f"File content must have at least one of 'file_data', 'file_id', or 'file_url'. "
+                    f"Got file_data={file_data}, file_id={file_id}, file_url={file_url}"
+                )
+            if file_id:
+                if files_api is None:
+                    raise ValueError("file_ids are not supported by this implementation of the Stack")
+
+                file_response = await files_api.openai_retrieve_file(RetrieveFileRequest(file_id=file_id))
+                if not filename:
+                    filename = file_response.filename
+                file_mime_type, _ = mimetypes.guess_type(file_response.filename)
+                raw_file_bytes = await extract_bytes_from_file(file_id, files_api)
+                ascii_text = generate_base64_ascii_text_from_bytes(raw_file_bytes)
+                resolved_file_data = construct_data_url(ascii_text, file_mime_type)
+            elif file_data:
+                if file_data.startswith("data:"):
+                    resolved_file_data = file_data
+                else:
+                    # Raw base64 data, wrap in data URL format
+                    if filename:
+                        file_mime_type, _ = mimetypes.guess_type(filename)
+                    resolved_file_data = construct_data_url(file_data, file_mime_type)
+            elif file_url:
+                resolved_file_data = file_url
+            converted_parts.append(
+                OpenAIFile(
+                    file=OpenAIFileFile(
+                        file_data=resolved_file_data,
+                        filename=filename,
+                    )
+                )
+            )
+        elif isinstance(content_part, str):
+            converted_parts.append(OpenAIChatCompletionContentPartTextParam(text=content_part))
+        else:
+            raise ValueError(
+                f"OGX OpenAI Responses does not yet support content type '{type(content_part)}' in this context"
+            )
+    return converted_parts]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_response_input_to_chat_messages" kind="function">
+          <source line="289"/>
+          <params>
+            <param name="input"/>
+            <param name="previous_messages"/>
+            <param name="files_api"/>
+          </params>
+          <metrics complexity="34" lines="147"/>
+          <code><![CDATA[async def convert_response_input_to_chat_messages(
+    input: str | list[OpenAIResponseInput],
+    previous_messages: list[OpenAIMessageParam] | None = None,
+    files_api: Files | None = None,
+) -> list[OpenAIMessageParam]:
+    """
+    Convert the input from an OpenAI Response API request into OpenAI Chat Completion messages.
+
+    :param input: The input to convert
+    :param previous_messages: Optional previous messages to check for function_call references
+    :param files_api: Files API for resolving file_id to raw file content (optional, required for file/image content)
+    """
+    messages: list[OpenAIMessageParam] = []
+    if isinstance(input, list):
+        # extract all OpenAIResponseInputFunctionToolCallOutput items
+        # so their corresponding OpenAIToolMessageParam instances can
+        # be added immediately following the corresponding
+        # OpenAIAssistantMessageParam
+        tool_call_results: dict[str, list[OpenAIMessageParam]] = {}
+        for input_item in input:
+            if isinstance(input_item, OpenAIResponseInputFunctionToolCallOutput):
+                tool_call_results[input_item.call_id] = await _build_tool_result_messages(input_item, files_api)
+        had_tool_call_results = bool(tool_call_results)
+
+        for i, input_item in enumerate(input):
+            if isinstance(input_item, OpenAIResponseInputFunctionToolCallOutput):
+                # skip as these have been extracted and inserted in order
+                pass
+            elif isinstance(input_item, OpenAIResponseOutputMessageReasoningItem):
+                # skip — reasoning items are consumed by the next assistant message via look-back
+                pass
+            elif isinstance(input_item, OpenAIResponseOutputMessageFunctionToolCall):
+                # Namespaced calls were emitted by bare name; re-qualify them so
+                # the chat history matches the qualified tool names.
+                history_name = (
+                    qualified_namespace_tool_name(input_item.namespace, input_item.name)
+                    if input_item.namespace
+                    else input_item.name
+                )
+                tool_call = OpenAIChatCompletionToolCall(
+                    index=0,
+                    id=input_item.call_id,
+                    function=OpenAIChatCompletionToolCallFunction(
+                        name=history_name,
+                        arguments=input_item.arguments,
+                    ),
+                )
+                reasoning = _get_preceding_reasoning(input, i)
+                if reasoning:
+                    msg = AssistantMessageWithReasoning(tool_calls=[tool_call], reasoning_content=reasoning)
+                else:
+                    msg = OpenAIAssistantMessageParam(tool_calls=[tool_call])  # type: ignore[assignment]
+                messages.append(msg)
+                if input_item.call_id in tool_call_results:
+                    messages.extend(tool_call_results[input_item.call_id])
+                    del tool_call_results[input_item.call_id]
+            elif isinstance(input_item, OpenAIResponseOutputMessageMCPCall):
+                tool_call = OpenAIChatCompletionToolCall(
+                    index=0,
+                    id=input_item.id,
+                    function=OpenAIChatCompletionToolCallFunction(
+                        name=input_item.name,
+                        arguments=input_item.arguments,
+                    ),
+                )
+                reasoning = _get_preceding_reasoning(input, i)
+                if reasoning:
+                    msg = AssistantMessageWithReasoning(tool_calls=[tool_call], reasoning_content=reasoning)
+                else:
+                    msg = OpenAIAssistantMessageParam(tool_calls=[tool_call])  # type: ignore[assignment]
+                messages.append(msg)
+                # Output can be None, use empty string as fallback
+                output_content = input_item.output if input_item.output is not None else ""
+                messages.append(
+                    OpenAIToolMessageParam(
+                        content=output_content,
+                        tool_call_id=input_item.id,
+                    )
+                )
+            elif isinstance(input_item, OpenAIResponseOutputMessageMCPListTools):
+                # the tool list will be handled separately
+                pass
+            elif isinstance(
+                input_item,
+                OpenAIResponseOutputMessageWebSearchToolCall | OpenAIResponseOutputMessageFileSearchToolCall,
+            ):
+                # these tool calls are tracked internally but not converted to chat messages
+                pass
+            elif isinstance(input_item, OpenAIResponseMCPApprovalRequest) or isinstance(
+                input_item, OpenAIResponseMCPApprovalResponse
+            ):
+                # these are handled by the responses impl itself and not pass through to chat completions
+                pass
+            elif isinstance(input_item, OpenAIResponseCompaction):
+                # Convert compaction summary to an assistant message so the model sees prior context
+                messages.append(OpenAIAssistantMessageParam(content=input_item.encrypted_content))
+            elif isinstance(input_item, OpenAIResponseMessage):
+                # Narrow type to OpenAIResponseMessage which has content and role attributes
+                content = await convert_response_content_to_chat_content(input_item.content, files_api)
+                message_type = await get_message_type_by_role(input_item.role)
+                if message_type is None:
+                    raise ValueError(
+                        f"OGX OpenAI Responses does not yet support message role '{input_item.role}' in this context"
+                    )
+                # Skip user messages that duplicate the last user message in previous_messages,
+                # but only when function_call_outputs are present (the user resent context for them)
+                if previous_messages and input_item.role == "user" and had_tool_call_results:
+                    last_user_msg = None
+                    for prev_msg in reversed(previous_messages):
+                        if isinstance(prev_msg, OpenAIUserMessageParam):
+                            last_user_msg = prev_msg
+                            break
+                    if last_user_msg:
+                        last_user_content = getattr(last_user_msg, "content", None)
+                        if last_user_content == content:
+                            continue  # Skip duplicate user message
+                # Attach preceding reasoning to assistant messages
+                if input_item.role == "assistant":
+                    reasoning = _get_preceding_reasoning(input, i)
+                    if reasoning:
+                        messages.append(AssistantMessageWithReasoning(content=content, reasoning_content=reasoning))  # type: ignore[arg-type]
+                        continue
+                # Dynamic message type call - different message types have different content expectations
+                messages.append(message_type(content=content))  # type: ignore[call-arg,arg-type]
+            else:
+                # Fail loudly on unknown types so future additions to
+                # OpenAIResponseInput don't silently drop data.
+                raise ValueError(f"Unexpected input item type: {type(input_item).__name__}")
+        if len(tool_call_results):
+            # Check if unpaired function_call_outputs reference function_calls from previous messages
+            if previous_messages:
+                previous_call_ids = _extract_tool_call_ids(previous_messages)
+                for call_id in list(tool_call_results.keys()):
+                    if call_id in previous_call_ids:
+                        # Valid: this output references a call from previous messages
+                        # Add the tool message(s) — may include a follow-up user message for images
+                        messages.extend(tool_call_results[call_id])
+                        del tool_call_results[call_id]
+
+            # If still have unpaired outputs, error
+            if len(tool_call_results):
+                raise ValueError(
+                    f"Received function_call_output(s) with call_id(s) {tool_call_results.keys()}, but no corresponding function_call"
+                )
+    else:
+        messages.append(OpenAIUserMessageParam(content=input))
+    return messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_response_text_to_chat_response_format" kind="function">
+          <source line="460"/>
+          <params>
+            <param name="text"/>
+          </params>
+          <metrics complexity="10" lines="35"/>
+          <code><![CDATA[async def convert_response_text_to_chat_response_format(
+    text: OpenAIResponseText,
+) -> OpenAIResponseFormatParam:
+    """
+    Convert an OpenAI Response text parameter into an OpenAI Chat Completion response format.
+    """
+    if not text.format:
+        return OpenAIResponseFormatText(type="text")
+    format_type = text.format.get("type")
+    if not format_type:
+        raise InvalidParameterError("text.format.type", format_type, "Required when text.format is set.")
+    if format_type == "text":
+        return OpenAIResponseFormatText(type="text")
+    if format_type == "json_object":
+        return OpenAIResponseFormatJSONObject()
+    if format_type == "json_schema":
+        schema_name = text.format.get("name")
+        if not schema_name:
+            raise InvalidParameterError(
+                "text.format.name", schema_name, "Required when text.format.type is 'json_schema'."
+            )
+        schema_def = text.format.get("schema")
+        if schema_def is None:
+            raise InvalidParameterError(
+                "text.format.schema", schema_def, "Required when text.format.type is 'json_schema'."
+            )
+        json_schema = OpenAIJSONSchema(name=schema_name, schema_=schema_def)
+        # Only set fields the client explicitly provided; unset fields must
+        # stay out of the provider request (strict omitted = best-effort).
+        if (description := text.format.get("description")) is not None:
+            json_schema.description = description
+        if (strict := text.format.get("strict")) is not None:
+            json_schema.strict = strict
+        return OpenAIResponseFormatJSONSchema(json_schema=json_schema)
+    raise ValueError(f"Unsupported text format: {text.format}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_mcp_tool_choice" kind="function">
+          <source line="816"/>
+          <params>
+            <param name="chat_tool_names"/>
+            <param name="server_label"/>
+            <param name="server_label_to_tools"/>
+            <param name="tool_name"/>
+          </params>
+          <metrics complexity="6" lines="25"/>
+          <code><![CDATA[def convert_mcp_tool_choice(
+    chat_tool_names: list[str],
+    server_label: str | None = None,
+    server_label_to_tools: dict[str, list[str]] | None = None,
+    tool_name: str | None = None,
+) -> dict[str, str | dict[str, str]] | list[dict[str, str | dict[str, str]]] | None:
+    """Convert a responses tool choice of type mcp to a chat completions compatible function tool choice."""
+
+    if tool_name:
+        if tool_name not in chat_tool_names:
+            return None
+        return {"type": "function", "function": {"name": tool_name}}
+
+    elif server_label and server_label_to_tools:
+        # no tool name specified, so we need to enforce an allowed_tools with the function tools derived only from the given server label
+        # Use reverse mapping for lookup by server_label
+        # This already accounts for allowed_tools restrictions applied during _process_mcp_tool
+        tool_names = server_label_to_tools.get(server_label, [])
+        if not tool_names:
+            return None
+        matching_tools: list[dict[str, str | dict[str, str]]] = [
+            {"type": "function", "function": {"name": name}} for name in tool_names
+        ]
+        return matching_tools
+    return []]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" language="python">
+        <function name="_convert_no_chunk" kind="method">
+          <source line="263"/>
+          <receiver type="DoclingServeFileProcessor"/>
+          <params>
+            <param name="content"/>
+            <param name="filename"/>
+            <param name="mime_type"/>
+            <param name="document_id"/>
+            <param name="document_metadata"/>
+          </params>
+          <metrics complexity="2"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_no_chunk_async" kind="method">
+          <source line="312"/>
+          <receiver type="DoclingServeFileProcessor"/>
+          <params>
+            <param name="content"/>
+            <param name="filename"/>
+            <param name="mime_type"/>
+            <param name="document_id"/>
+            <param name="document_metadata"/>
+          </params>
+          <metrics complexity="8" lines="57"/>
+          <code><![CDATA[    async def _convert_no_chunk_async(
+        self,
+        content: bytes,
+        filename: str,
+        mime_type: str,
+        document_id: str,
+        document_metadata: dict[str, Any],
+    ) -> list[Chunk]:
+        """Convert file using async endpoints with AsyncDoclingServiceClient."""
+        source = DocumentStream(name=filename, stream=BytesIO(content))
+        async with AsyncDoclingServiceClient(
+            url=self.config.base_url,
+            api_key=self.config.api_key.get_secret_value() if self.config.api_key else "",
+            job_timeout=300.0,
+        ) as client:
+            job = await client.submit(
+                source=source,
+                options=ConvertDocumentsOptions(to_formats=[OutputFormat.MARKDOWN]),
+            )
+            result = await job.result()
+
+        # Handle both local docling-serve (ConversionResult with .document)
+        # and IBM SaaS (PresignedUrlConvertResponse with .documents and presigned URLs)
+        md_content = ""
+        if hasattr(result, "documents"):
+            # IBM SaaS: PresignedUrlConvertResponse with presigned URLs
+            if result.documents and result.documents[0].artifacts:
+                artifact = result.documents[0].artifacts[0]
+                # Download markdown from presigned URL
+                async with httpx2.AsyncClient() as http_client:
+                    response = await http_client.get(str(artifact.uri))
+                    response.raise_for_status()
+                    md_content = response.text
+        elif hasattr(result, "document"):
+            # Local docling-serve: ConversionResult with direct document
+            md_content = result.document.export_to_markdown() if result.document else ""
+
+        if not md_content or not md_content.strip():
+            return []
+
+        chunk_id = generate_chunk_id(document_id=document_id, chunk_text=md_content)
+        return [
+            Chunk(
+                content=md_content,
+                chunk_id=chunk_id,
+                metadata={
+                    "document_id": document_id,
+                    **document_metadata,
+                },
+                chunk_metadata=ChunkMetadata(
+                    chunk_id=chunk_id,
+                    document_id=document_id,
+                    source=document_metadata.get("filename", ""),
+                    content_token_count=len(md_content.split()),
+                ),
+            )
+        ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_and_chunk" kind="method">
+          <source line="370"/>
+          <receiver type="DoclingServeFileProcessor"/>
+          <params>
+            <param name="content"/>
+            <param name="filename"/>
+            <param name="mime_type"/>
+            <param name="document_id"/>
+            <param name="chunking_strategy"/>
+            <param name="document_metadata"/>
+            <param name="request_options"/>
+          </params>
+          <metrics complexity="4" lines="43"/>
+          <code><![CDATA[    async def _convert_and_chunk(
+        self,
+        content: bytes,
+        filename: str,
+        mime_type: str,
+        document_id: str,
+        chunking_strategy: VectorStoreChunkingStrategy,
+        document_metadata: dict[str, Any],
+        request_options: dict[str, Any] | None,
+    ) -> list[Chunk]:
+        """Convert and chunk a file via Docling Serve's synchronous convert endpoint."""
+        url = f"{self.config.base_url}/v1/convert/file"
+        headers = self._get_headers()
+        chunking_options = self._get_chunking_options(chunking_strategy, request_options)
+        options = {
+            "to_formats": [OutputFormat.CHUNKS.value],
+            "chunking_options": chunking_options.model_dump_json(exclude_none=True),
+            "target_type": "zip",
+        }
+
+        async with httpx2.AsyncClient(timeout=300.0) as client:
+            try:
+                response = await client.post(
+                    url,
+                    files={"files": (filename, content, mime_type)},
+                    data=options,
+                    headers=headers,
+                )
+                response.raise_for_status()
+            except httpx2.HTTPStatusError as e:
+                # Chunk output is unavailable on older Docling Serve releases.
+                if e.response.status_code in (404, 405):
+                    raise InvalidParameterError(
+                        param_name="chunking_strategy",
+                        value=chunking_strategy.model_dump() if chunking_strategy else None,
+                        constraint=(
+                            "Chunk output through the convert endpoint is not supported by this Docling instance. "
+                            "Either remove 'chunking_strategy' from your request or upgrade Docling Serve."
+                        ),
+                    ) from e
+                raise
+
+        return self._chunks_from_archive(response.content, document_id, document_metadata)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_and_chunk_async" kind="method">
+          <source line="414"/>
+          <receiver type="DoclingServeFileProcessor"/>
+          <params>
+            <param name="content"/>
+            <param name="filename"/>
+            <param name="mime_type"/>
+            <param name="document_id"/>
+            <param name="chunking_strategy"/>
+            <param name="document_metadata"/>
+            <param name="request_options"/>
+          </params>
+          <metrics complexity="6" lines="43"/>
+          <code><![CDATA[    async def _convert_and_chunk_async(
+        self,
+        content: bytes,
+        filename: str,
+        mime_type: str,
+        document_id: str,
+        chunking_strategy: VectorStoreChunkingStrategy,
+        document_metadata: dict[str, Any],
+        request_options: dict[str, Any] | None,
+    ) -> list[Chunk]:
+        """Convert and chunk a file via Docling Serve's asynchronous convert endpoint."""
+        source = DocumentStream(name=filename, stream=BytesIO(content))
+        async with AsyncDoclingServiceClient(
+            url=self.config.base_url,
+            api_key=self.config.api_key.get_secret_value() if self.config.api_key else "",
+            job_timeout=300.0,
+        ) as client:
+            try:
+                job = await client.submit(
+                    source=source,
+                    options=ConvertDocumentsOptions(
+                        to_formats=[OutputFormat.CHUNKS],
+                        chunking_options=self._get_chunking_options(chunking_strategy, request_options),
+                    ),
+                    target=ZipTarget(),
+                )
+                response = await job.result()
+            except httpx2.HTTPStatusError as e:
+                # Chunk output is unavailable on older Docling Serve releases.
+                if e.response.status_code in (404, 405):
+                    raise InvalidParameterError(
+                        param_name="chunking_strategy",
+                        value=chunking_strategy.model_dump() if chunking_strategy else None,
+                        constraint=(
+                            "Chunk output through the convert endpoint is not supported by this Docling instance. "
+                            "Either remove 'chunking_strategy' from your request or upgrade Docling Serve."
+                        ),
+                    ) from e
+                raise
+
+        if not isinstance(response, RawServiceResult):
+            raise ValueError("Failed to read Docling chunks: the convert endpoint did not return a ZIP archive")
+        return self._chunks_from_archive(response.content, document_id, document_metadata)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/inference/llama_cpp_server/llama_cpp_server.py" language="python">
+        <function name="convert_result_item" kind="method">
+          <source line="185"/>
+          <receiver type="LlamaCppServerInferenceAdapter"/>
+          <params>
+            <param name="item"/>
+          </params>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[                def convert_result_item(item: dict) -> RerankData:
+                    if "index" not in item or "relevance_score" not in item:
+                        raise RuntimeError(
+                            "llama.cpp rerank API response missing required fields 'index' or 'relevance_score'"
+                        )
+
+                    try:
+                        return RerankData(index=int(item["index"]), relevance_score=float(item["relevance_score"]))
+                    except (TypeError, ValueError) as e:
+                        raise RuntimeError(f"Invalid data types in llama.cpp rerank API response: {e}") from e]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/inference/sglang/sglang.py" language="python">
+        <function name="convert_result_item" kind="method">
+          <source line="224"/>
+          <receiver type="SGLangInferenceAdapter"/>
+          <params>
+            <param name="item"/>
+          </params>
+          <metrics complexity="3" lines="7"/>
+          <code><![CDATA[                def convert_result_item(item: dict) -> RerankData:
+                    if "index" not in item or "score" not in item:
+                        raise RuntimeError("SGLang rerank API response missing required fields 'index' or 'score'")
+                    try:
+                        return RerankData(index=int(item["index"]), relevance_score=float(item["score"]))
+                    except (TypeError, ValueError) as e:
+                        raise RuntimeError(f"Invalid data types in SGLang rerank API response: {e}") from e]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/inference/vertexai/converters.py" language="python">
+        <function name="convert_finish_reason" kind="function">
+          <source line="136"/>
+          <params>
+            <param name="finish_reason"/>
+          </params>
+          <metrics complexity="4" lines="14"/>
+          <code><![CDATA[def convert_finish_reason(
+    finish_reason: str | None,
+) -> OpenAIFinishReason:
+    """Map a Gemini FinishReason string to the OpenAI finish_reason literal."""
+    if finish_reason is None:
+        return "stop"
+    reason_str = str(finish_reason).upper()
+    if reason_str in _GEMINI_CONTENT_FILTER_REASONS:
+        return "content_filter"
+
+    if reason_str in {("SA" + "FETY"), ("IMAGE_" + "SA" + "FETY")}:
+        return "content_filter"
+
+    return _GEMINI_TO_OPENAI_FINISH_REASON.get(reason_str, "stop")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_response_format" kind="function">
+          <source line="152"/>
+          <params>
+            <param name="response_format"/>
+          </params>
+          <metrics complexity="7" lines="25"/>
+          <code><![CDATA[def convert_response_format(
+    response_format: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Convert an OpenAI ``response_format`` parameter to google-genai config kwargs.
+
+    Returns a dict that can be merged into ``GenerateContentConfig`` kwargs.
+    Supports ``json_object`` → ``response_mime_type='application/json'``
+    and ``json_schema`` → ``response_mime_type='application/json'`` + ``response_schema``.
+    """
+    if response_format is None:
+        return {}
+
+    fmt_type = response_format.get("type")
+    if fmt_type == "json_object":
+        return {"response_mime_type": "application/json"}
+    if fmt_type == "json_schema":
+        result: dict[str, Any] = {"response_mime_type": "application/json"}
+        json_schema = response_format.get("json_schema")
+        if json_schema and isinstance(json_schema, dict):
+            schema = json_schema.get("schema")
+            if schema:
+                result["response_schema"] = schema
+        return result
+    # "text" or unknown → no special config
+    return {}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_image_url_part" kind="function">
+          <source line="198"/>
+          <params>
+            <param name="part"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[def _convert_image_url_part(part: dict[str, Any]) -> dict[str, Any] | None:
+    """Convert an OpenAI image_url content part to a Gemini inline_data part.
+
+    Returns None for unsupported URL schemes (for example: file://, ftp://, gs://).
+    """
+    image_url = part.get("image_url", {})
+    url = image_url.get("url", "") if isinstance(image_url, dict) else getattr(image_url, "url", "")
+
+    match = re.match(r"data:image/(\w+);base64,(.+)", url)
+    if match:
+        fmt, image_data = match.groups()
+        content = base64.b64decode(image_data)
+        return {"inline_data": {"data": content, "mime_type": f"image/{fmt}"}}
+
+    if url.startswith(("http://", "https://")):
+        logger.warning("HTTP image URL reached converter without pre-download; skipping")
+        return None
+
+    logger.warning("Unsupported image URL scheme in user message, skipping", url=url[:50])
+    return None]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_user_message" kind="function">
+          <source line="220"/>
+          <params>
+            <param name="msg"/>
+          </params>
+          <metrics complexity="7" lines="25"/>
+          <code><![CDATA[def _convert_user_message(msg: dict[str, Any]) -> dict[str, Any]:
+    """Convert an OpenAI user message to a Gemini Content dict."""
+    content = msg.get("content", "")
+    if isinstance(content, str):
+        parts = [{"text": content}]
+    else:
+        parts = []
+        for part in content:
+            part_dict = _to_dict(part)
+            part_type = part_dict.get("type")
+            if part_type == "text":
+                text = part_dict.get("text", "")
+                if text:
+                    parts.append({"text": text})
+            elif part_type == "image_url":
+                inline = _convert_image_url_part(part_dict)
+                if inline is not None:
+                    parts.append(inline)
+            else:
+                logger.warning(
+                    "Unsupported content part type in user message; skipping",
+                    part_type=part_type,
+                )
+
+    return {"role": "user", "parts": parts}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_assistant_message" kind="function">
+          <source line="299"/>
+          <params>
+            <param name="msg"/>
+            <param name="signature_by_call_id"/>
+          </params>
+          <metrics complexity="11" lines="49"/>
+          <code><![CDATA[def _convert_assistant_message(
+    msg: dict[str, Any],
+    signature_by_call_id: Mapping[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """Convert an OpenAI assistant message to a Gemini Content dict.
+
+    Returns ``None`` when the message has no text content and no tool calls.
+    """
+    parts: list[dict[str, Any]] = []
+
+    # Preserve prior reasoning in multi-turn conversations with thinking-enabled
+    # Gemini models by emitting reasoning_content as a native thought part.
+    reasoning_content = msg.get("reasoning_content")
+    if reasoning_content:
+        if not isinstance(reasoning_content, str):
+            raise TypeError(
+                f"Failed to convert assistant message: reasoning_content must be a string, got {type(reasoning_content).__name__}"
+            )
+        parts.append({"thought": True, "text": reasoning_content})
+
+    text = _extract_text_content(msg.get("content"))
+    if text:
+        parts.append({"text": text})
+
+    tool_calls = msg.get("tool_calls") or []
+    for index, tc in enumerate(tool_calls):
+        tc = _to_dict(tc)
+        func = tc.get("function", {})
+        function_call: dict[str, Any] = {
+            "name": func.get("name", ""),
+            "args": _parse_tool_call_arguments(func.get("arguments", "{}")),
+        }
+        part: dict[str, Any] = {"function_call": function_call}
+        call_id = tc.get("id") if isinstance(tc, dict) else None
+        # Only re-attach persisted signatures. Omit on miss (default): Gemini 2.x
+        # must not receive skip_thought_signature_validator; Gemini 3 gets real
+        # signatures from the store when the model emitted them.
+        if isinstance(call_id, str) and signature_by_call_id:
+            thought_signature = signature_by_call_id.get(call_id)
+            if thought_signature:
+                part["thought_signature"] = thought_signature
+            elif index == 0:
+                logger.debug(
+                    "Missing thought_signature for first function call; omitting",
+                    call_id=call_id,
+                )
+        parts.append(part)
+
+    return {"role": "model", "parts": parts} if parts else None]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_tool_message" kind="function">
+          <source line="350"/>
+          <params>
+            <param name="msg"/>
+            <param name="all_messages"/>
+          </params>
+          <metrics complexity="3" lines="16"/>
+          <code><![CDATA[def _convert_tool_message(msg: dict[str, Any], all_messages: list[Any]) -> dict[str, Any]:
+    """Convert an OpenAI tool-result message to a Gemini Content dict."""
+    tool_call_id = msg.get("tool_call_id", "")
+    tool_content = _extract_text_content(msg.get("content"))
+    try:
+        response_data = json.loads(tool_content)
+    except (json.JSONDecodeError, TypeError):
+        response_data = {"result": tool_content}
+    if not isinstance(response_data, dict):
+        response_data = {"result": response_data}
+
+    func_name = _find_function_name_for_tool_call_id(all_messages, tool_call_id)
+    return {
+        "role": "user",
+        "parts": [{"function_response": {"name": func_name, "response": response_data}}],
+    }]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_messages_to_gemini" kind="function">
+          <source line="368"/>
+          <params>
+            <param name="messages"/>
+            <param name="signature_by_call_id"/>
+          </params>
+          <metrics complexity="9" lines="38"/>
+          <code><![CDATA[def convert_openai_messages_to_gemini(
+    messages: list[Any],
+    signature_by_call_id: Mapping[str, str] | None = None,
+) -> tuple[str | None, list[dict[str, Any]]]:
+    """Convert OpenAI-format messages to Gemini Content dicts.
+
+    Returns ``(system_instruction, contents)`` where:
+    - ``system_instruction`` is extracted from system/developer messages (or ``None``).
+    - ``contents`` is a list of Gemini ``Content``-like dicts with ``role`` and ``parts``.
+
+    Gemini uses ``"user"`` and ``"model"`` roles (no ``"assistant"``).
+    Tool results use ``"user"`` role with ``function_response`` parts.
+    """
+    system_parts: list[str] = []
+    contents: list[dict[str, Any]] = []
+
+    for raw_msg in messages:
+        msg = _to_dict(raw_msg)
+        role = msg.get("role", "")
+
+        if role in ("system", "developer"):
+            text = _extract_text_content(msg.get("content"))
+            if text:
+                system_parts.append(text)
+        elif role == "user":
+            contents.append(_convert_user_message(msg))
+        elif role == "assistant":
+            converted = _convert_assistant_message(
+                msg,
+                signature_by_call_id,
+            )
+            if converted:
+                contents.append(converted)
+        elif role == "tool":
+            contents.append(_convert_tool_message(msg, messages))
+
+    system_instruction = "\n".join(system_parts) if system_parts else None
+    return system_instruction, contents]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_openai_tools_to_gemini" kind="function">
+          <source line="423"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="6" lines="36"/>
+          <code><![CDATA[def convert_openai_tools_to_gemini(
+    tools: list[dict[str, Any]] | None,
+) -> list[dict[str, Any]] | None:
+    """Convert OpenAI tools array to Gemini Tool format.
+
+    OpenAI format::
+
+        [{"type": "function", "function": {"name": ..., "description": ..., "parameters": {...}}}]
+
+    Gemini format::
+
+        [{"function_declarations": [{"name": ..., "description": ..., "parameters": {...}}]}]
+
+    Returns ``None`` if no tools are provided.
+    """
+    if not tools:
+        return None
+
+    function_declarations: list[dict[str, Any]] = []
+    for tool in tools:
+        if tool.get("type") != "function":
+            continue
+        func = tool.get("function", {})
+        decl: dict[str, Any] = {
+            "name": func.get("name", ""),
+            "description": func.get("description", ""),
+        }
+        params = func.get("parameters")
+        if params:
+            decl["parameters_json_schema"] = params
+        function_declarations.append(decl)
+
+    if not function_declarations:
+        return None
+
+    return [{"function_declarations": function_declarations}]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_deprecated_functions_to_tools" kind="function">
+          <source line="461"/>
+          <params>
+            <param name="functions"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_deprecated_function_call_to_tool_choice" kind="function">
+          <source line="472"/>
+          <params>
+            <param name="function_call"/>
+          </params>
+          <metrics complexity="4" lines="15"/>
+          <code><![CDATA[def convert_deprecated_function_call_to_tool_choice(
+    function_call: str | dict[str, Any],
+) -> str | dict[str, Any]:
+    """Convert deprecated OpenAI ``function_call`` parameter to the modern ``tool_choice`` format.
+
+    Mapping:
+    - ``"auto"`` → ``"auto"``
+    - ``"none"`` → ``"none"``
+    - ``{"name": "fn_name"}`` → ``{"type": "function", "function": {"name": "fn_name"}}``
+    """
+    if isinstance(function_call, str):
+        return function_call  # "auto" or "none" pass through unchanged
+    if isinstance(function_call, dict) and "name" in function_call:
+        return {"type": "function", "function": {"name": function_call["name"]}}
+    return function_call  # fallback: return as-is]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_gemini_response_to_openai" kind="function">
+          <source line="655"/>
+          <params>
+            <param name="response"/>
+            <param name="model"/>
+            <param name="signatures_out"/>
+          </params>
+          <metrics complexity="6" lines="50"/>
+          <code><![CDATA[def convert_gemini_response_to_openai(
+    response: genai_types.GenerateContentResponse,
+    model: str,
+    signatures_out: MutableMapping[str, str] | None = None,
+) -> OpenAIChatCompletion:
+    """Map a google-genai ``GenerateContentResponse`` to ``OpenAIChatCompletion``."""
+    completion_id = generate_completion_id()
+    created = int(time.time())
+
+    choices: list[OpenAIChoice] = []
+    for cd in _process_candidates(response, signatures_out):
+        # NOTE: reasoning_content is only available on streaming deltas (OpenAIChoiceDelta).
+        # Non-streaming responses include thinking text in content because
+        # OpenAIChatCompletionResponseMessage has no reasoning_content field.
+        content_parts = []
+        if cd.reasoning_content:
+            content_parts.append(cd.reasoning_content)
+        if cd.text:
+            content_parts.append(cd.text)
+        content = "".join(content_parts) if content_parts else None
+
+        choices.append(
+            OpenAIChoice(
+                message=OpenAIChatCompletionResponseMessage(
+                    role="assistant",
+                    content=content,
+                    tool_calls=cd.tool_calls or None,
+                ),
+                finish_reason=_resolve_finish_reason(cd.finish_reason_raw, bool(cd.tool_calls)),
+                index=cd.index,
+                logprobs=cd.logprobs,
+            )
+        )
+
+    if not choices:
+        choices.append(
+            OpenAIChoice(
+                message=OpenAIChatCompletionResponseMessage(role="assistant", content=None),
+                finish_reason="content_filter",
+                index=0,
+            )
+        )
+
+    return OpenAIChatCompletion(
+        id=completion_id,
+        choices=choices,
+        created=created,
+        model=model,
+        usage=extract_usage(response),
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_gemini_stream_chunk_to_openai" kind="function">
+          <source line="750"/>
+          <params>
+            <param name="chunk"/>
+            <param name="model"/>
+            <param name="completion_id"/>
+            <param name="is_first_chunk"/>
+            <param name="signatures_out"/>
+          </params>
+          <metrics complexity="3" lines="42"/>
+          <code><![CDATA[def convert_gemini_stream_chunk_to_openai(
+    chunk: genai_types.GenerateContentResponse,
+    model: str,
+    completion_id: str,
+    is_first_chunk: bool,
+    signatures_out: MutableMapping[str, str] | None = None,
+) -> OpenAIChatCompletionChunk:
+    """Map a Gemini streaming chunk to ``OpenAIChatCompletionChunk``."""
+    created = int(time.time())
+    role: Literal["assistant"] | None = "assistant" if is_first_chunk else None
+
+    choices: list[OpenAIChunkChoice] = [
+        OpenAIChunkChoice(
+            delta=OpenAIChoiceDelta(
+                role=role,
+                content=cd.text,
+                tool_calls=cd.tool_calls or None,  # type: ignore[arg-type]
+                reasoning_content=cd.reasoning_content,
+            ),
+            finish_reason=_resolve_stream_finish_reason(cd.finish_reason_raw, bool(cd.tool_calls)),
+            index=cd.index,
+            logprobs=cd.logprobs,
+        )
+        for cd in _process_candidates(chunk, signatures_out)
+    ]
+
+    if not choices:
+        choices.append(
+            OpenAIChunkChoice(
+                delta=OpenAIChoiceDelta(role=role, content=None),
+                finish_reason=None,
+                index=0,
+            )
+        )
+
+    return OpenAIChatCompletionChunk(
+        id=completion_id,
+        choices=choices,
+        created=created,
+        model=model,
+        usage=extract_usage(chunk),
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_gemini_stream_chunk_to_openai_completion" kind="function">
+          <source line="794"/>
+          <params>
+            <param name="chunk"/>
+            <param name="model"/>
+            <param name="completion_id"/>
+            <param name="index_offset"/>
+          </params>
+          <metrics complexity="6" lines="38"/>
+          <code><![CDATA[def convert_gemini_stream_chunk_to_openai_completion(
+    chunk: genai_types.GenerateContentResponse,
+    model: str,
+    completion_id: str,
+    index_offset: int = 0,
+) -> OpenAICompletion:
+    """Map a Gemini streaming chunk to ``OpenAICompletion`` (text completions)."""
+    candidates = getattr(chunk, "candidates", None) or []
+
+    choices: list[OpenAICompletionChoice] = []
+    for i, candidate in enumerate(candidates):
+        text = ""
+        if candidate.content and candidate.content.parts:
+            text = getattr(candidate.content.parts[0], "text", "") or ""
+        finish_reason_val = getattr(candidate, "finish_reason", None)
+        finish_reason = _resolve_stream_finish_reason(finish_reason_val, has_tool_calls=False)
+        # finish_reason can be None mid-stream; OpenAICompletionChoice requires a value.
+        # Use "stop" as default for mid-stream chunks since the field is required.
+        if finish_reason is None:
+            finish_reason = "stop"
+        choices.append(
+            OpenAICompletionChoice(
+                text=text,
+                finish_reason=finish_reason,
+                index=i + index_offset,
+                logprobs=_extract_logprobs(candidate),
+            )
+        )
+
+    if not choices:
+        choices.append(OpenAICompletionChoice(text="", finish_reason="stop", index=index_offset))
+
+    return OpenAICompletion(
+        id=completion_id,
+        choices=choices,
+        created=int(time.time()),
+        model=model,
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_completion_prompt_to_contents" kind="function">
+          <source line="834"/>
+          <params>
+            <param name="prompt"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_gemini_response_to_openai_completion" kind="function">
+          <source line="839"/>
+          <params>
+            <param name="response"/>
+            <param name="model"/>
+            <param name="prompt"/>
+          </params>
+          <metrics complexity="5" lines="32"/>
+          <code><![CDATA[def convert_gemini_response_to_openai_completion(
+    response: genai_types.GenerateContentResponse,
+    model: str,
+    prompt: str,
+) -> OpenAICompletion:
+    """Map a google-genai ``GenerateContentResponse`` to ``OpenAICompletion`` (text completions)."""
+    candidates = getattr(response, "candidates", None) or []
+
+    choices: list[OpenAICompletionChoice] = []
+    if candidates:
+        for i, candidate in enumerate(candidates):
+            text = (
+                getattr(candidate.content.parts[0], "text", "") if candidate.content and candidate.content.parts else ""
+            )
+            finish_reason = _resolve_finish_reason(candidate.finish_reason, has_tool_calls=False)
+            choices.append(
+                OpenAICompletionChoice(
+                    text=text,
+                    finish_reason=finish_reason,
+                    index=i,
+                    logprobs=_extract_logprobs(candidate),
+                )
+            )
+    else:
+        choices.append(OpenAICompletionChoice(text="", finish_reason="content_filter", index=0))
+
+    return OpenAICompletion(
+        id=generate_completion_id(),
+        choices=choices,
+        created=int(time.time()),
+        model=model,
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/inference/vertexai/vertexai.py" language="python">
+        <function name="_convert_service_tier" kind="method">
+          <source line="550"/>
+          <receiver type="VertexAIInferenceAdapter"/>
+          <params>
+            <param name="service_tier"/>
+          </params>
+          <metrics complexity="3" lines="29"/>
+          <code><![CDATA[    def _convert_service_tier(service_tier: str | None) -> str | None:
+        """Map OpenAI service_tier to a Gemini ServiceTier string.
+
+        The google-genai SDK accepts case-insensitive strings on
+        ``GenerateContentConfig.service_tier``.  OpenAI and Gemini use
+        different vocabulary for the same concept:
+
+        - ``"auto"``     → ``None``        (omit; let the API decide)
+        - ``"default"``  → ``None``        (omit; Vertex AI rejects ``"standard"``)
+        - ``"flex"``     → ``"flex"``
+        - ``"priority"`` → ``"priority"``
+
+        Accepts ``ServiceTier`` (a ``StrEnum``) or plain strings.
+        """
+        if service_tier is None:
+            return None
+
+        _map: dict[str, str | None] = {
+            "auto": None,
+            "default": None,
+            "flex": "flex",
+            "priority": "priority",
+        }
+
+        if service_tier not in _map:
+            logger.warning("Unknown service_tier value, ignoring", service_tier=repr(service_tier))
+            return None
+
+        return _map[service_tier]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/inference/vllm/vllm.py" language="python">
+        <function name="_convert_developer_messages" kind="function">
+          <source line="65"/>
+          <params>
+            <param name="messages"/>
+          </params>
+          <metrics complexity="5" lines="12"/>
+          <code><![CDATA[def _convert_developer_messages(messages: list[Any]) -> list[Any]:
+    converted_messages: list[Any] = []
+    for message in messages:
+        if isinstance(message, OpenAIDeveloperMessageParam):
+            converted_messages.append(OpenAISystemMessageParam(content=message.content, name=message.name))
+        elif isinstance(message, dict) and message.get("role") == "developer":
+            converted_message = message.copy()
+            converted_message["role"] = "system"
+            converted_messages.append(converted_message)
+        else:
+            converted_messages.append(message)
+    return converted_messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_result_item" kind="method">
+          <source line="302"/>
+          <receiver type="VLLMInferenceAdapter"/>
+          <params>
+            <param name="item"/>
+          </params>
+          <metrics complexity="3"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/vector_io/elasticsearch/elasticsearch.py" language="python">
+        <function name="_convert_to_linear_params" kind="method">
+          <source line="74"/>
+          <receiver type="ElasticsearchIndex"/>
+          <params>
+            <param name="reranker_params"/>
+          </params>
+          <metrics complexity="6" lines="34"/>
+          <code><![CDATA[    def _convert_to_linear_params(self, reranker_params: dict[str, Any]) -> dict[str, Any] | None:
+        weights = reranker_params.get("weights")
+        alpha = reranker_params.get("alpha")
+        if weights is not None:
+            vector_weight = weights.get("vector")
+            keyword_weight = weights.get("keyword")
+            if vector_weight is None or keyword_weight is None:
+                log.warning("Elasticsearch linear retriever requires 'vector' and 'keyword' weights; ignoring weights.")
+                return None
+            total = vector_weight + keyword_weight
+            if total == 0:
+                log.warning(
+                    "Elasticsearch linear retriever weights for 'vector' and 'keyword' sum to 0; ignoring weights."
+                )
+                return None
+            if abs(total - 1.0) > 0.001:
+                log.warning(
+                    "Elasticsearch linear retriever uses normalized vector/keyword weights; "
+                    "renormalizing provided weights."
+                )
+                vector_weight /= total
+                keyword_weight /= total
+        elif alpha is not None:
+            vector_weight = alpha
+            keyword_weight = 1 - alpha
+        else:
+            return None
+
+        return {
+            "retrievers": {
+                "standard": {"weight": keyword_weight},
+                "knn": {"weight": vector_weight},
+            }
+        }]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/remote/vector_io/qdrant/qdrant.py" language="python">
+        <function name="convert_id" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="_id"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/utils/inference/anthropic_translation.py" language="python">
+        <function name="convert_messages_to_openai" kind="function">
+          <source line="91"/>
+          <params>
+            <param name="system"/>
+            <param name="messages"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[def convert_messages_to_openai(
+    system: str | list[AnthropicTextBlock] | None,
+    messages: list[AnthropicMessage],
+) -> list[dict[str, Any]]:
+    openai_messages: list[dict[str, Any]] = []
+
+    if system is not None:
+        if isinstance(system, str):
+            system_text = system
+        else:
+            system_text = "\n".join(block.text for block in system)
+        openai_messages.append({"role": "system", "content": system_text})
+
+    for msg in messages:
+        openai_messages.extend(convert_single_message(msg))
+
+    return openai_messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_single_message" kind="function">
+          <source line="110"/>
+          <params>
+            <param name="msg"/>
+          </params>
+          <metrics complexity="17" lines="61"/>
+          <code><![CDATA[def convert_single_message(msg: AnthropicMessage) -> list[dict[str, Any]]:
+    """Convert a single Anthropic message to one or more OpenAI messages.
+
+    A single Anthropic user message with tool_result blocks may need to be
+    split into multiple OpenAI messages (tool messages).
+    """
+    if isinstance(msg.content, str):
+        return [{"role": msg.role, "content": msg.content}]
+
+    if msg.role == "assistant":
+        return [convert_assistant_message(msg.content)]
+
+    if msg.role == "system":
+        system_text = "\n".join(block.text for block in msg.content if isinstance(block, AnthropicTextBlock))
+        return [{"role": "system", "content": system_text}]
+
+    # User message: may contain text and/or tool_result blocks. Anthropic only
+    # recommends putting tool_result blocks first, so they can appear after the
+    # user's own text. OpenAI is stricter: a tool message must follow the
+    # assistant message that requested the call, or another tool message. So the
+    # tool messages are emitted first here whatever order the blocks arrived in,
+    # and the rest of the turn follows as one user message.
+    tool_messages: list[dict[str, Any]] = []
+    content_parts: list[dict[str, Any]] = []
+
+    for block in msg.content:
+        if isinstance(block, AnthropicToolResultBlock):
+            tool_content = block.content
+            if isinstance(tool_content, list):
+                text_pieces = []
+                for b in tool_content:
+                    if isinstance(b, AnthropicTextBlock):
+                        text_pieces.append(b.text)
+                    elif isinstance(b, AnthropicImageBlock):
+                        # OpenAI tool messages only support text content, so image
+                        # blocks from tool results are promoted to the user message.
+                        content_parts.append(
+                            {"type": "image_url", "image_url": {"url": _image_source_to_url(b.source)}}
+                        )
+                tool_content = "\n".join(text_pieces)
+            tool_messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": block.tool_use_id,
+                    "content": tool_content,
+                }
+            )
+        elif isinstance(block, AnthropicTextBlock):
+            content_parts.append({"type": "text", "text": block.text})
+        elif isinstance(block, AnthropicImageBlock):
+            content_parts.append({"type": "image_url", "image_url": {"url": _image_source_to_url(block.source)}})
+
+    result: list[dict[str, Any]] = tool_messages
+    if content_parts:
+        if len(content_parts) == 1 and content_parts[0].get("type") == "text":
+            user_content: str | list[dict[str, Any]] = content_parts[0]["text"]
+        else:
+            user_content = content_parts
+        result.append({"role": "user", "content": user_content})
+
+    return result if result else [{"role": "user", "content": ""}]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_assistant_message" kind="function">
+          <source line="173"/>
+          <params>
+            <param name="content"/>
+          </params>
+          <metrics complexity="6" lines="27"/>
+          <code><![CDATA[def convert_assistant_message(content: list[AnthropicContentBlock]) -> dict[str, Any]:
+    """Convert an assistant message with content blocks to OpenAI format."""
+    text_parts: list[str] = []
+    tool_calls: list[dict[str, Any]] = []
+
+    for block in content:
+        if isinstance(block, AnthropicTextBlock):
+            text_parts.append(block.text)
+        elif isinstance(block, AnthropicToolUseBlock):
+            tool_calls.append(
+                {
+                    "id": block.id,
+                    "type": "function",
+                    "function": {
+                        "name": block.name,
+                        "arguments": json.dumps(block.input),
+                    },
+                }
+            )
+
+    msg: dict[str, Any] = {"role": "assistant"}
+    if text_parts:
+        msg["content"] = "\n".join(text_parts)
+    if tool_calls:
+        msg["tool_calls"] = tool_calls
+
+    return msg]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_tools_to_openai" kind="function">
+          <source line="202"/>
+          <params>
+            <param name="tools"/>
+          </params>
+          <metrics complexity="3"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_tool_choice_to_openai" kind="function">
+          <source line="221"/>
+          <params>
+            <param name="tool_choice"/>
+          </params>
+          <metrics complexity="5" lines="10"/>
+          <code><![CDATA[def convert_tool_choice_to_openai(tool_choice: Any) -> Any:
+    if isinstance(tool_choice, _ToolChoiceTool):
+        return {"type": "function", "function": {"name": tool_choice.name}}
+
+    tc_type = tool_choice.type if hasattr(tool_choice, "type") else str(tool_choice)
+    if tc_type == "any":
+        return "required"
+    if tc_type == "none":
+        return "none"
+    return "auto"]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/utils/inference/openai_compat.py" language="python">
+        <function name="convert_tooldef_to_openai_tool" kind="function">
+          <source line="133"/>
+          <params>
+            <param name="tool_name"/>
+            <param name="description"/>
+            <param name="input_schema"/>
+          </params>
+          <metrics complexity="3"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx/providers/utils/memory/openai_vector_store_mixin.py" language="python">
+        <function name="_migrate_kvstore_to_sql" kind="method">
+          <source line="247"/>
+          <receiver type="OpenAIVectorStoreMixin"/>
+          <metrics complexity="10" lines="139"/>
+          <code><![CDATA[    async def _migrate_kvstore_to_sql(self) -> None:
+        """Migrate vector store metadata from KVStore to SQL on first run after upgrade.
+
+        When a deployment upgrades from KVStore-only storage to SQL-backed metadata_store,
+        this method copies all existing vector store data into the new SQL tables. Migration
+        completion is tracked with a KV marker key, and row-level upserts make retries safe
+        after crashes or restarts.
+
+        Migrated records are inserted with owner_principal="" and access_attributes=None
+        (the "unowned" marker), making them accessible to all authenticated users. This is
+        correct because pre-multi-tenancy data had no ownership concept.
+
+        Works with any KVStore/SqlStore backend (SQLite, Postgres, etc.) since it only uses
+        the protocol interfaces.
+        """
+        assert self.metadata_store is not None
+        assert self.kvstore is not None
+
+        migration_complete = await self.kvstore.get(OPENAI_VECTOR_STORES_SQL_MIGRATION_KEY)
+        if migration_complete == "1":
+            return
+
+        sql_store = self.metadata_store.sql_store
+
+        stores_data = await self.kvstore.values_in_range(
+            OPENAI_VECTOR_STORES_PREFIX, f"{OPENAI_VECTOR_STORES_PREFIX}\xff"
+        )
+        if not stores_data:
+            await self.kvstore.set(key=OPENAI_VECTOR_STORES_SQL_MIGRATION_KEY, value="1")
+            return
+        tenant_data, tenant_update_columns = self._migration_tenant_data()
+
+        migrated_stores = 0
+        migrated_files = 0
+        migrated_chunks = 0
+        migrated_batches = 0
+
+        logger.info(
+            "Starting KVStore to SQL migration for vector store metadata",
+            store_count=len(stores_data),
+        )
+
+        for raw in stores_data:
+            info = json.loads(raw)
+            store_id = info["id"]
+            await sql_store.upsert(
+                table=TABLE_VECTOR_STORES,
+                data={
+                    "id": store_id,
+                    "store_data": info,
+                    "owner_principal": "",
+                    "access_attributes": None,
+                    **tenant_data,
+                },
+                conflict_columns=["id"],
+                update_columns=["store_data", *tenant_update_columns],
+            )
+            migrated_stores += 1
+
+            file_keys = await self.kvstore.keys_in_range(
+                f"{OPENAI_VECTOR_STORES_FILES_PREFIX}{store_id}:",
+                f"{OPENAI_VECTOR_STORES_FILES_PREFIX}{store_id}:\xff",
+            )
+            for file_key in file_keys:
+                suffix = file_key[len(OPENAI_VECTOR_STORES_FILES_PREFIX) :]
+                file_id = suffix.split(":", 1)[1] if ":" in suffix else suffix
+                raw_file = await self.kvstore.get(file_key)
+                if not raw_file:
+                    continue
+                file_info = json.loads(raw_file)
+                await sql_store.upsert(
+                    table=TABLE_VECTOR_STORE_FILES,
+                    data={
+                        "id": f"{store_id}:{file_id}",
+                        "store_id": store_id,
+                        "file_id": file_id,
+                        "file_data": file_info,
+                        "owner_principal": "",
+                        "access_attributes": None,
+                        **tenant_data,
+                    },
+                    conflict_columns=["id"],
+                    update_columns=["store_id", "file_id", "file_data", *tenant_update_columns],
+                )
+                migrated_files += 1
+
+                chunk_prefix = f"{OPENAI_VECTOR_STORES_FILES_CONTENTS_PREFIX}{store_id}:{file_id}:"
+                chunk_values = await self.kvstore.values_in_range(chunk_prefix, f"{chunk_prefix}\xff")
+                for idx, raw_chunk in enumerate(chunk_values):
+                    chunk = json.loads(raw_chunk)
+                    await sql_store.upsert(
+                        table=TABLE_VECTOR_STORE_FILE_CONTENTS,
+                        data={
+                            "id": f"{store_id}:{file_id}:{idx}",
+                            "store_id": store_id,
+                            "file_id": file_id,
+                            "chunk_index": idx,
+                            "chunk_data": chunk,
+                            "owner_principal": "",
+                            "access_attributes": None,
+                            **tenant_data,
+                        },
+                        conflict_columns=["id"],
+                        update_columns=["store_id", "file_id", "chunk_index", "chunk_data", *tenant_update_columns],
+                    )
+                    migrated_chunks += 1
+
+        batch_data = await self.kvstore.values_in_range(
+            OPENAI_VECTOR_STORES_FILE_BATCHES_PREFIX, f"{OPENAI_VECTOR_STORES_FILE_BATCHES_PREFIX}\xff"
+        )
+        for raw_batch in batch_data:
+            batch_info = json.loads(raw_batch)
+            batch_id = batch_info["id"]
+            await sql_store.upsert(
+                table=TABLE_VECTOR_STORE_FILE_BATCHES,
+                data={
+                    "id": batch_id,
+                    "store_id": batch_info.get("vector_store_id", ""),
+                    "batch_data": batch_info,
+                    "expires_at": batch_info.get("expires_at", 0),
+                    "owner_principal": "",
+                    "access_attributes": None,
+                    **tenant_data,
+                },
+                conflict_columns=["id"],
+                update_columns=["store_id", "batch_data", "expires_at", *tenant_update_columns],
+            )
+            migrated_batches += 1
+
+        if migrated_stores or migrated_files or migrated_chunks or migrated_batches:
+            logger.info(
+                "KVStore to SQL migration complete",
+                stores=migrated_stores,
+                files=migrated_files,
+                chunks=migrated_chunks,
+                batches=migrated_batches,
+            )
+
+        await self.kvstore.set(key=OPENAI_VECTOR_STORES_SQL_MIGRATION_KEY, value="1")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx_ui/app/logs/responses/[id]/page.tsx" language="typescript">
+        <function name="convertResponseObject" kind="function">
+          <source line="27"/>
+          <params>
+            <param name="responseData" type="ResponseObject"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/ogx_ui/components/responses/responses-table.tsx" language="typescript">
+        <function name="convertResponseListData" kind="function">
+          <source line="28"/>
+          <params>
+            <param name="responseData" type="ResponseListResponse"/>
+          </params>
+          <metrics complexity="1"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convert_tool" file="src/ogx/providers/inline/responses/builtin/responses/types.py" line="192" resolved="false"/>
+        <to function="convert_tool" file="src/ogx/providers/inline/responses/builtin/responses/types.py" line="167"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="631" resolved="false"/>
+        <to function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="193"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_input_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="181" resolved="false"/>
+        <to function="_convert_input_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="407"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="367" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_id" file="src/ogx/providers/remote/vector_io/qdrant/qdrant.py" line="104" resolved="false"/>
+        <to function="convert_id" file="src/ogx/providers/remote/vector_io/qdrant/qdrant.py" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_deprecated_function_call_to_tool_choice" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="764" resolved="false"/>
+        <to function="convert_deprecated_function_call_to_tool_choice" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="472"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_body" file="src/ogx/core/library_client.py" line="955" resolved="false"/>
+        <to function="_convert_body" file="src/ogx/core/library_client.py" line="1077"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="576" resolved="false"/>
+        <to function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="564"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="387" resolved="false"/>
+        <to function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="193"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_to_linear_params" file="src/ogx/providers/remote/vector_io/elasticsearch/elasticsearch.py" line="351" resolved="false"/>
+        <to function="_convert_to_linear_params" file="src/ogx/providers/remote/vector_io/elasticsearch/elasticsearch.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_gemini_stream_chunk_to_openai" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="641" resolved="false"/>
+        <to function="convert_gemini_stream_chunk_to_openai" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="750"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_messages_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="285" resolved="false"/>
+        <to function="convert_messages_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="91"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_openai_messages_to_gemini" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="783" resolved="false"/>
+        <to function="convert_openai_messages_to_gemini" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="368"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_result_item" file="src/ogx/providers/remote/inference/llama_cpp_server/llama_cpp_server.py" line="201" resolved="false"/>
+        <to function="convert_result_item" file="src/ogx/providers/remote/inference/llama_cpp_server/llama_cpp_server.py" line="185"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_result_item" file="src/ogx/providers/remote/inference/vllm/vllm.py" line="318" resolved="false"/>
+        <to function="convert_result_item" file="src/ogx/providers/remote/inference/vllm/vllm.py" line="302"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_input_tool_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="1826" resolved="false"/>
+        <to function="convert_input_tool_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="247"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_string_to_proper_type" file="src/ogx/core/stack.py" line="604" resolved="false"/>
+        <to function="_convert_string_to_proper_type" file="src/ogx/core/stack.py" line="612"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_text_to_chat_response_format" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="1352" resolved="false"/>
+        <to function="convert_response_text_to_chat_response_format" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="460"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._migrate_legacy_kv_batches" file="src/ogx/providers/inline/messages/impl.py" line="121" resolved="false"/>
+        <to function="_migrate_legacy_kv_batches" file="src/ogx/providers/inline/messages/impl.py" line="123"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="1634" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_mcp_tool_choice" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="2268" resolved="false"/>
+        <to function="convert_mcp_tool_choice" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="816"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="985" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_gemini_stream_chunk_to_openai_completion" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="698" resolved="false"/>
+        <to function="convert_gemini_stream_chunk_to_openai_completion" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="794"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_assistant_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="395" resolved="false"/>
+        <to function="_convert_assistant_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="299"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_openai_message_param" file="src/ogx/providers/inline/batches/reference/batches.py" line="707" resolved="false"/>
+        <to function="convert_to_openai_message_param" file="src/ogx/providers/inline/batches/reference/batches.py" line="104"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_no_chunk" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="248" resolved="false"/>
+        <to function="_convert_no_chunk" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="263"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_model_turn_with_function_calls" file="src/ogx/providers/inline/interactions/impl.py" line="437" resolved="false"/>
+        <to function="_convert_model_turn_with_function_calls" file="src/ogx/providers/inline/interactions/impl.py" line="447"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_mcp_tool_choice" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="2216" resolved="false"/>
+        <to function="convert_mcp_tool_choice" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="816"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="1530" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="175" resolved="false"/>
+        <to function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="148"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_tooldef_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="1949" resolved="false"/>
+        <to function="convert_tooldef_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="263"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_finish_reason" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="643" resolved="false"/>
+        <to function="convert_finish_reason" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="136"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="1154" resolved="false"/>
+        <to function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="966" resolved="false"/>
+        <to function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="420"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_orphan_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="232" resolved="false"/>
+        <to function="_migrate_orphan_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="157"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_tool_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="402" resolved="false"/>
+        <to function="_convert_tool_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="350"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_image_url_part" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="235" resolved="false"/>
+        <to function="_convert_image_url_part" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="198"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="src/ogx/core/client.py" line="157" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="962" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_input_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="178" resolved="false"/>
+        <to function="_convert_input_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="407"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="570" resolved="false"/>
+        <to function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="564"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="83" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_items" file="src/ogx/cli/migrate/praxis/items.py" line="144" resolved="false"/>
+        <to function="_migrate_items" file="src/ogx/cli/migrate/praxis/items.py" line="75"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="1535" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_service_tier" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="610" resolved="false"/>
+        <to function="_convert_service_tier" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="550"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_and_chunk" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="238" resolved="false"/>
+        <to function="_convert_and_chunk" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="370"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_and_chunk_async" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="208" resolved="false"/>
+        <to function="_convert_and_chunk_async" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="414"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_no_chunk_async" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="218" resolved="false"/>
+        <to function="_convert_no_chunk_async" file="src/ogx/providers/remote/file_processor/docling_serve/docling_serve.py" line="312"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_assistant_message" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="120" resolved="false"/>
+        <to function="convert_assistant_message" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="173"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_path_to_regex" file="src/ogx/core/server/routes.py" line="130" resolved="false"/>
+        <to function="_convert_path_to_regex" file="src/ogx/core/server/routes.py" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_responses" file="src/ogx/cli/migrate/praxis/responses.py" line="80" resolved="false"/>
+        <to function="_migrate_responses" file="src/ogx/cli/migrate/praxis/responses.py" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_single_message" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="105" resolved="false"/>
+        <to function="convert_single_message" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="110"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_tool_choice_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="287" resolved="false"/>
+        <to function="convert_tool_choice_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="221"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_developer_messages" file="src/ogx/providers/remote/inference/vllm/vllm.py" line="162" resolved="false"/>
+        <to function="_convert_developer_messages" file="src/ogx/providers/remote/inference/vllm/vllm.py" line="65"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="280" resolved="false"/>
+        <to function="_migrate_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="194"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="404" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_chat_choice_to_response_message" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="834" resolved="false"/>
+        <to function="convert_chat_choice_to_response_message" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="150" resolved="false"/>
+        <to function="convert_response_content_to_chat_content" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="193"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="466" resolved="false"/>
+        <to function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="420"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="417" resolved="false"/>
+        <to function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="396"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_gemini_response_to_openai" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="815" resolved="false"/>
+        <to function="convert_gemini_response_to_openai" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="655"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="1322" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_deprecated_functions_to_tools" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="761" resolved="false"/>
+        <to function="convert_deprecated_functions_to_tools" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="461"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_user_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="393" resolved="false"/>
+        <to function="_convert_user_message" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="220"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="463" resolved="false"/>
+        <to function="_convert_anyof_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="420"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_tools_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="377" resolved="false"/>
+        <to function="_convert_tools_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="391"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_known_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="214" resolved="false"/>
+        <to function="_migrate_known_conversations" file="src/ogx/cli/migrate/praxis/conversations.py" line="106"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_turn_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="421" resolved="false"/>
+        <to function="_convert_turn_to_openai" file="src/ogx/providers/inline/interactions/impl.py" line="425"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="1040" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="110" resolved="false"/>
+        <to function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="394" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="156" resolved="false"/>
+        <to function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="148"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="upgrade_from_routing_table" file="src/ogx/core/configure.py" line="154" resolved="false"/>
+        <to function="upgrade_from_routing_table" file="src/ogx/core/configure.py" line="19"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_completion_prompt_to_contents" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="919" resolved="false"/>
+        <to function="convert_completion_prompt_to_contents" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="834"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._build_converter" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="68" resolved="false"/>
+        <to function="_build_converter" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="146" resolved="false"/>
+        <to function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_oneof_const_to_enum" file="client-sdks/openapi/build_hierarchy.py" line="89" resolved="false"/>
+        <to function="convert_oneof_const_to_enum" file="client-sdks/openapi/build_hierarchy.py" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._migrate_kvstore_to_sql" file="src/ogx/providers/utils/memory/openai_vector_store_mixin.py" line="803" resolved="false"/>
+        <to function="_migrate_kvstore_to_sql" file="src/ogx/providers/utils/memory/openai_vector_store_mixin.py" line="247"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="361" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._build_vlm_converter" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="76" resolved="false"/>
+        <to function="_build_vlm_converter" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="85" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_response_format" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="511" resolved="false"/>
+        <to function="convert_response_format" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="152"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_result_item" file="src/ogx/providers/remote/inference/sglang/sglang.py" line="236" resolved="false"/>
+        <to function="convert_result_item" file="src/ogx/providers/remote/inference/sglang/sglang.py" line="224"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="118" resolved="false"/>
+        <to function="convert_to_pydantic" file="src/ogx/core/library_client.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_body" file="src/ogx/core/library_client.py" line="1015" resolved="false"/>
+        <to function="_convert_body" file="src/ogx/core/library_client.py" line="1077"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="parse_and_maybe_upgrade_config" file="src/ogx/core/library_client.py" line="686" resolved="false"/>
+        <to function="parse_and_maybe_upgrade_config" file="src/ogx/core/configure.py" line="143"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="input_data.image.copy().convert" file="src/ogx/providers/inline/file_processor/docling/vlm_engine.py" line="73" resolved="false"/>
+        <to function="convert" file="client-sdks/openapi/templates/python/lib/cli/models/models.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="input_data.image.copy().convert" file="src/ogx/providers/inline/file_processor/docling/vlm_engine.py" line="73" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_prompts_kv_to_sql" file="src/ogx/core/configure.py" line="156" resolved="false"/>
+        <to function="_migrate_prompts_kv_to_sql" file="src/ogx/core/configure.py" line="103"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_input_tool_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="1836" resolved="false"/>
+        <to function="convert_input_tool_to_chat_tool" file="src/ogx/providers/inline/responses/builtin/responses/streaming.py" line="247"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="963" resolved="false"/>
+        <to function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="396"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="398" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.converter.convert" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="187" resolved="false"/>
+        <to function="convert" file="client-sdks/openapi/templates/python/lib/cli/models/models.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.converter.convert" file="src/ogx/providers/inline/file_processor/docling/docling.py" line="187" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_openai_tools_to_gemini" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="787" resolved="false"/>
+        <to function="convert_openai_tools_to_gemini" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="423"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="414" resolved="false"/>
+        <to function="_convert_standalone_const_to_enum" file="scripts/openapi_generator/schema_transforms.py" line="396"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_id" file="src/ogx/providers/remote/vector_io/qdrant/qdrant.py" line="118" resolved="false"/>
+        <to function="convert_id" file="src/ogx/providers/remote/vector_io/qdrant/qdrant.py" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertResponseObject" file="src/ogx_ui/app/logs/responses/[id]/page.tsx" line="70" resolved="false"/>
+        <to function="convertResponseObject" file="src/ogx_ui/app/logs/responses/[id]/page.tsx" line="27"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/openai_responses.py" line="381" resolved="false"/>
+        <to function="convert_response_input_to_chat_messages" file="src/ogx/providers/inline/responses/builtin/responses/utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="src/ogx/core/client.py" line="155" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert" file="src/ogx/core/client.py" line="170" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_gemini_response_to_openai_completion" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="926" resolved="false"/>
+        <to function="convert_gemini_response_to_openai_completion" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="839"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_turn_with_function_responses" file="src/ogx/providers/inline/interactions/impl.py" line="440" resolved="false"/>
+        <to function="_convert_turn_with_function_responses" file="src/ogx/providers/inline/interactions/impl.py" line="477"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="572" resolved="false"/>
+        <to function="convert_pydantic_to_dict" file="scripts/provider_codegen.py" line="564"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="1057" resolved="false"/>
+        <to function="convert_pydantic_to_json_value" file="src/ogx/core/library_client.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_to_linear_params" file="src/ogx/providers/remote/vector_io/elasticsearch/elasticsearch.py" line="334" resolved="false"/>
+        <to function="_convert_to_linear_params" file="src/ogx/providers/remote/vector_io/elasticsearch/elasticsearch.py" line="74"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converters.convert_completion_prompt_to_contents" file="src/ogx/providers/remote/inference/vertexai/vertexai.py" line="894" resolved="false"/>
+        <to function="convert_completion_prompt_to_contents" file="src/ogx/providers/remote/inference/vertexai/converters.py" line="834"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="158" resolved="false"/>
+        <to function="_convert_multiline_strings_to_literal" file="scripts/openapi_generator/_schema_output.py" line="148"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_path_to_regex" file="src/ogx/core/server/routes.py" line="78" resolved="false"/>
+        <to function="_convert_path_to_regex" file="src/ogx/core/server/routes.py" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_tools_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="286" resolved="false"/>
+        <to function="convert_tools_to_openai" file="src/ogx/providers/utils/inference/anthropic_translation.py" line="202"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.converter.convert" file="src/ogx/providers/inline/file_processor/markitdown/markitdown_processor.py" line="121" resolved="false"/>
+        <to function="convert" file="client-sdks/openapi/templates/python/lib/cli/models/models.py" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.converter.convert" file="src/ogx/providers/inline/file_processor/markitdown/markitdown_processor.py" line="121" resolved="false"/>
+        <to function="convert" file="src/ogx/core/client.py" line="153"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

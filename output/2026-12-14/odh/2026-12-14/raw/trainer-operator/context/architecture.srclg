@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="opendatahub-io/trainer-operator">
+      <commit sha="4de61eec63c10b9144fb82e75fe8469eb039b73c"/>
+    </repository>
+    <component>trainer-operator</component>
+    <extracted>2026-12-14T13:04:29Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="internal/controller/trainer_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="189"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*ReconcilerConfig"/>
+          </params>
+          <metrics complexity="4" lines="79"/>
+          <code><![CDATA[func NewReconciler(ctx context.Context, mgr ctrl.Manager, cfg *ReconcilerConfig) (*reconciler.Reconciler, error) {
+	m := &trainerActions{
+		apiReader:        mgr.GetAPIReader(),
+		manifestsPath:    cfg.ManifestsPath,
+		runtimesPath:     cfg.RuntimesPath,
+		imageStreamsPath: cfg.ImageStreamsPath,
+		workDir:          cfg.WorkDir,
+		tlsProfile:       cfg.TLSProfile,
+	}
+
+	nsFn := func(_ context.Context, rr *types.ReconciliationRequest) (string, error) {
+		return resolveNamespace(rr.Instance.(*componentsv1alpha1.Trainer)), nil
+	}
+
+	r, err := reconciler.ReconcilerFor(mgr, &componentsv1alpha1.Trainer{}).
+		Watches(&appsv1.Deployment{},
+			reconciler.WithPredicates(predicates.DefaultDeploymentPredicate)).
+		Watches(&corev1.Service{}).
+		Watches(&corev1.ConfigMap{}).
+		Watches(&admissionv1.ValidatingWebhookConfiguration{}).
+		WatchesGVK(jobSetOperatorGVK,
+			reconciler.WithEventHandler(handlers.ToNamed(TrainerInstanceName)),
+			reconciler.WithPredicates(dependent.New(dependent.WithWatchStatus(true))),
+			reconciler.Dynamic(reconciler.CrdExists(jobSetOperatorGVK))).
+		WithAction(m.checkDependencies).
+		WithAction(m.ensureNamespace).
+		WithAction(m.updateReleases).
+		WithAction(m.renderManifests).
+		WithAction(withImmutableFieldRecovery(fwdeploy.NewAction(
+			fwdeploy.WithCache(),
+			fwdeploy.WithFieldOwner("trainer-module-controller"),
+			fwdeploy.WithApplyOrder(),
+		))).
+		WithAction(fwdeployments.NewAction(fwdeployments.InNamespaceFn(nsFn))).
+		WithAction(m.stripRuntimeFinalizers).
+		// GC deletes stale resources from previous versions that are no longer
+		// rendered. OnlyCollectOwned is false because cluster-scoped resources
+		// (e.g. ClusterTrainingRuntimes) can't have owner references to the
+		// namespace-scoped Trainer CR. Training runtimes are marked unremovable
+		// here — they're cleaned up explicitly in the finalizer via the dynamic
+		// client to handle the upstream trainer controller's resource-in-use
+		// finalizer.
+		WithAction(fwgc.NewAction(nsFn,
+			fwgc.WithOnlyCollectOwned(false),
+			fwgc.WithUnremovables(clusterTrainingRuntimeGVK, trainingRuntimeGVK))).
+		WithFinalizer(m.cleanup).
+		WithConditions(conditions.Dependent(fwapi.ConditionType("DeploymentsAvailable"), conditions.HealthyWhenTrue)).
+		WithReconcilerOpts(reconciler.WithFinalizerName(finalizerName)).
+		Build(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Watch the platform config ConfigMap for version changes. The
+	// platform ConfigMap does not carry the trainer label because it is
+	// owned by the platform operator; ConfigMaps are excluded from the
+	// main cache's label filter so this ConfigMap is visible.
+	if watchErr := r.Controller.Watch(
+		source.Kind[client.Object](mgr.GetCache(), &corev1.ConfigMap{},
+			handlers.ToNamed(TrainerInstanceName),
+			predicate.NewPredicateFuncs(func(obj client.Object) bool {
+				return obj.GetName() == platformConfigMapName
+			}),
+		),
+	); watchErr != nil {
+		return nil, fmt.Errorf("watching platform config: %w", watchErr)
+	}
+
+	rel, readErr := readBootstrapRelease(cfg.ManifestsPath)
+	if readErr != nil {
+		logf.FromContext(ctx).V(1).Info("no bootstrap release; deferring to platform ConfigMap", "error", readErr)
+	} else {
+		r.Release = rel
+	}
+
+	m.reconciler = r
+
+	return r, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/trainer_controller_test.go" language="go">
+        <function name="newTestReconciler" kind="function">
+          <source line="568"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="29"/>
+          <code><![CDATA[func newTestReconciler(t *testing.T) *reconciler.Reconciler {
+	t.Helper()
+
+	m := newTestActions()
+	// NewReconciler defaults already wire Ready + ProvisioningSucceeded.
+	// Do not register DeploymentsAvailable here — the test pipeline omits
+	// deployments.NewAction, so that condition would never be set and
+	// CleanupStaleConditions would mark it as an error.
+	r, err := reconciler.NewReconciler(testMgr, "trainer", &componentsv1alpha1.Trainer{},
+		reconciler.WithFinalizerName(finalizerName),
+	)
+	if err != nil {
+		t.Fatalf("failed to create reconciler: %v", err)
+	}
+
+	r.Client = k8sClient
+	m.reconciler = r
+
+	r.Actions = []actions.Fn{
+		m.checkDependencies,
+		m.ensureNamespace,
+		m.updateReleases,
+		m.renderManifests,
+		m.stripRuntimeFinalizers,
+	}
+	r.Finalizer = []actions.Fn{m.cleanup}
+
+	return r
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="Trainer">
+        <source file="config/crd/bases/components.platform.opendatahub.io_trainers.yaml" line="0"/>
+        <api-group>components.platform.opendatahub.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Cluster</scope>
+        <field-count>30</field-count>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/base/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=kubeflow-trainer-controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/base/manager/manager_config_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/rhoai/manager_config_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <relationship kind="Watches">
+        <from file="internal/controller/trainer_controller.go:207"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/trainer_controller.go:206"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/trainer_controller.go:208"/>
+        <to resource="admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/trainer_controller.go:204"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,579 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/maasmodelref_controller_test.go" language="go">
+        <function name="ReconcileRoute" kind="function">
+          <source line="70"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="logr.Logger"/>
+            <param name="_" type="*maasv1alpha1.MaaSModelRef"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (f *fakeHandler) ReconcileRoute(_ context.Context, _ logr.Logger, _ *maasv1alpha1.MaaSModelRef) error {
+	return f.routeErr
+}]]></code>
+        </function>
+        <function name="newTestReconciler" kind="function">
+          <source line="208"/>
+          <metrics complexity="1" lines="19"/>
+          <code><![CDATA[func newTestReconciler(objects ...client.Object) (*MaaSModelRefReconciler, client.Client) {
+	allObjects := append([]client.Object{defaultTestAITenant()}, objects...)
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(allObjects...).
+		WithStatusSubresource(&maasv1alpha1.MaaSModelRef{}, &gatewayapiv1.HTTPRoute{}).
+		WithIndex(&maasv1alpha1.MaaSModelRef{}, modelRefNameIndex, modelRefNameIndexer).
+		WithIndex(&maasv1alpha1.MaaSModelRef{}, tenantAssociationIndex, tenantAssociationIndexer).
+		WithIndex(&maasv1alpha1.MaaSModelRef{}, gatewayAssociationIndex, gatewayAssociationIndexer).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, modelRefIndexKey, subscriptionModelRefIndexer).
+		Build()
+	return &MaaSModelRefReconciler{
+		Client:            c,
+		Scheme:            scheme,
+		GatewayName:       testGatewayName,
+		GatewayNamespace:  testGatewayNamespace,
+		AITenantNamespace: testAITenantNamespace,
+	}, c
+}]]></code>
+        </function>
+        <function name="ReconcileRoute" kind="function">
+          <source line="2222"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="logr.Logger"/>
+            <param name="model" type="*maasv1alpha1.MaaSModelRef"/>
+          </params>
+          <metrics complexity="1" lines="12"/>
+          <code><![CDATA[func (h *routeIdentityFakeHandler) ReconcileRoute(
+	_ context.Context,
+	_ logr.Logger,
+	model *maasv1alpha1.MaaSModelRef,
+) error {
+	model.Status.HTTPRouteName = h.routeName
+	model.Status.HTTPRouteNamespace = h.routeNamespace
+	model.Status.HTTPRouteGatewayName = h.gatewayName
+	model.Status.HTTPRouteGatewayNamespace = h.gatewayNamespace
+	model.Status.HTTPRouteHostnames = h.hostnames
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileRoute" kind="function">
+          <source line="2235"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="logr.Logger"/>
+            <param name="model" type="*maasv1alpha1.MaaSModelRef"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func (h *tenantResolvingFakeHandler) ReconcileRoute(
+	_ context.Context, _ logr.Logger, model *maasv1alpha1.MaaSModelRef,
+) error {
+	model.Status.ResolvedTenantRef = h.tenant
+	return nil
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_gatewayName" kind="function">
+          <source line="2527"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="14"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_gatewayName(t *testing.T) {
+	t.Run("empty_when_unset", func(t *testing.T) {
+		r := &MaaSModelRefReconciler{}
+		if got := r.gatewayName(); got != "" {
+			t.Errorf("gatewayName() = %q, want %q", got, "")
+		}
+	})
+	t.Run("custom_when_set", func(t *testing.T) {
+		r := &MaaSModelRefReconciler{GatewayName: "my-gateway"}
+		if got := r.gatewayName(); got != "my-gateway" {
+			t.Errorf("gatewayName() = %q, want %q", got, "my-gateway")
+		}
+	})
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_gatewayNamespace" kind="function">
+          <source line="2613"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="14"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_gatewayNamespace(t *testing.T) {
+	t.Run("empty_when_unset", func(t *testing.T) {
+		r := &MaaSModelRefReconciler{}
+		if got := r.gatewayNamespace(); got != "" {
+			t.Errorf("gatewayNamespace() = %q, want %q", got, "")
+		}
+	})
+	t.Run("custom_when_set", func(t *testing.T) {
+		r := &MaaSModelRefReconciler{GatewayNamespace: "my-ns"}
+		if got := r.gatewayNamespace(); got != "my-ns" {
+			t.Errorf("gatewayNamespace() = %q, want %q", got, "my-ns")
+		}
+	})
+}]]></code>
+        </function>
+        <function name="TestMaaSModelReconciler_LLMISvcReadyTransition_ModelBecomesReady" kind="function">
+          <source line="2631"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="62"/>
+          <code><![CDATA[func TestMaaSModelReconciler_LLMISvcReadyTransition_ModelBecomesReady(t *testing.T) {
+	ctx := context.Background()
+	const (
+		modelName   = "test-model"
+		llmisvcName = "test-llmisvc"
+		ns          = "default"
+	)
+
+	route := newLLMISvcRoute(llmisvcName, ns)
+	llmisvc := newLLMISvc(llmisvcName, ns, corev1.ConditionFalse)
+	model := newMaaSModelRef(modelName, ns, "LLMInferenceService", llmisvcName)
+	sub := newMaaSSubscription("sub1", "admin-ns", "team-a", modelName, 100)
+	sub.Spec.ModelRefs[0].Namespace = ns
+	auth := newMaaSAuthPolicy("auth1", "admin-ns", "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: ns})
+	r, c := newTestReconciler(model, route, llmisvc, sub, auth)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: modelName, Namespace: ns}}
+
+	// --- Phase 1: reconcile while llmisvc is not-ready -> model enters Unhealthy (governed but runtime not ready) ---
+
+	if _, err := r.Reconcile(ctx, req); err != nil {
+		t.Fatalf("Reconcile (llmisvc not-ready): %v", err)
+	}
+	got := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+		t.Fatalf("Get after first reconcile: %v", err)
+	}
+	if got.Status.Phase != "Unhealthy" {
+		t.Fatalf("after first reconcile: Phase = %q, want Unhealthy (governed but runtime not ready)", got.Status.Phase)
+	}
+	assertReadyCondition(t, got.Status.Conditions, metav1.ConditionFalse, "BackendNotReady")
+
+	// --- Phase 2: KServe marks the llmisvc ready -> model should become Ready ---
+
+	currentLLMISvc := &kservev1alpha2.LLMInferenceService{}
+	if err := c.Get(ctx, types.NamespacedName{Name: llmisvcName, Namespace: ns}, currentLLMISvc); err != nil {
+		t.Fatalf("Get llmisvc: %v", err)
+	}
+	currentLLMISvc.Status.Conditions = duckv1.Conditions{{Type: apis.ConditionReady, Status: corev1.ConditionTrue}}
+	if err := c.Update(ctx, currentLLMISvc); err != nil {
+		t.Fatalf("Update llmisvc to ready: %v", err)
+	}
+
+	requests := r.mapLLMISvcToMaaSModelRefs(ctx, currentLLMISvc)
+	if len(requests) == 0 {
+		t.Fatal("mapLLMISvcToMaaSModels returned no requests; the MaaSModelRef referencing this LLMInferenceService should have been enqueued")
+	}
+	for _, watchReq := range requests {
+		if _, err := r.Reconcile(ctx, watchReq); err != nil {
+			t.Fatalf("Reconcile (triggered by LLMInferenceService watch): %v", err)
+		}
+	}
+
+	final := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, final); err != nil {
+		t.Fatalf("Get MaaSModelRef after llmisvc became ready: %v", err)
+	}
+	if final.Status.Phase != "Ready" {
+		t.Errorf("after llmisvc became ready: Phase = %q, want Ready", final.Status.Phase)
+	}
+	assertReadyCondition(t, final.Status.Conditions, metav1.ConditionTrue, "Reconciled")
+}]]></code>
+        </function>
+        <function name="TestMaaSModelReconciler_LLMISvcReadyToNotReady_ModelBecomesUnhealthy" kind="function">
+          <source line="2697"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="64"/>
+          <code><![CDATA[func TestMaaSModelReconciler_LLMISvcReadyToNotReady_ModelBecomesUnhealthy(t *testing.T) {
+	ctx := context.Background()
+	const (
+		modelName   = "test-model"
+		llmisvcName = "test-llmisvc"
+		ns          = "default"
+	)
+
+	route := newLLMISvcRoute(llmisvcName, ns)
+	llmisvc := newLLMISvc(llmisvcName, ns, corev1.ConditionTrue)
+	model := newMaaSModelRef(modelName, ns, "LLMInferenceService", llmisvcName)
+	sub := newMaaSSubscription("sub1", "admin-ns", "team-a", modelName, 100)
+	sub.Spec.ModelRefs[0].Namespace = ns
+	auth := newMaaSAuthPolicy("auth1", "admin-ns", "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: ns})
+	r, c := newTestReconciler(model, route, llmisvc, sub, auth)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: modelName, Namespace: ns}}
+
+	// --- Phase 1: reconcile while llmisvc is ready -> model enters Ready ---
+
+	if _, err := r.Reconcile(ctx, req); err != nil {
+		t.Fatalf("Reconcile (llmisvc ready): %v", err)
+	}
+	got := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+		t.Fatalf("Get after first reconcile: %v", err)
+	}
+	if got.Status.Phase != "Ready" {
+		t.Fatalf("after first reconcile: Phase = %q, want Ready", got.Status.Phase)
+	}
+	assertReadyCondition(t, got.Status.Conditions, metav1.ConditionTrue, "Reconciled")
+
+	// --- Phase 2: KServe marks the llmisvc not-ready -> model should become Unhealthy (governed but runtime failed) ---
+
+	currentLLMISvc := &kservev1alpha2.LLMInferenceService{}
+	if err := c.Get(ctx, types.NamespacedName{Name: llmisvcName, Namespace: ns}, currentLLMISvc); err != nil {
+		t.Fatalf("Get llmisvc: %v", err)
+	}
+	currentLLMISvc.Status.Conditions = duckv1.Conditions{{Type: apis.ConditionReady, Status: corev1.ConditionFalse}}
+	if err := c.Update(ctx, currentLLMISvc); err != nil {
+		t.Fatalf("Update llmisvc to not-ready: %v", err)
+	}
+
+	requests := r.mapLLMISvcToMaaSModelRefs(ctx, currentLLMISvc)
+	if len(requests) == 0 {
+		t.Fatal("mapLLMISvcToMaaSModels returned no requests; the MaaSModelRef referencing this LLMInferenceService should have been enqueued")
+	}
+	for _, watchReq := range requests {
+		if _, err := r.Reconcile(ctx, watchReq); err != nil {
+			t.Fatalf("Reconcile (triggered by LLMInferenceService watch): %v", err)
+		}
+	}
+
+	final := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, final); err != nil {
+		t.Fatalf("Get MaaSModelRef after llmisvc became not-ready: %v", err)
+	}
+	if final.Status.Phase != "Unhealthy" {
+		t.Errorf("after llmisvc became not-ready: Phase = %q, want Unhealthy (governed but runtime failed)", final.Status.Phase)
+	}
+	assertCondition(t, final.Status.Conditions, "GovernanceAttached", metav1.ConditionTrue, "GovernancePaired")
+	assertCondition(t, final.Status.Conditions, "RuntimeReady", metav1.ConditionFalse, "RuntimeHealthFailure")
+	assertReadyCondition(t, final.Status.Conditions, metav1.ConditionFalse, "BackendNotReady")
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_HTTPRouteRaceCondition" kind="function">
+          <source line="3366"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="9" lines="59"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_HTTPRouteRaceCondition(t *testing.T) {
+	ctx := context.Background()
+	const (
+		modelName   = "test-model"
+		llmisvcName = "test-llmisvc"
+		ns          = "default"
+	)
+
+	// Start with MaaSModelRef and ready LLMInferenceService, but NO HTTPRoute
+	llmisvc := newLLMISvc(llmisvcName, ns, corev1.ConditionTrue)
+	model := newMaaSModelRef(modelName, ns, "LLMInferenceService", llmisvcName)
+	sub := newMaaSSubscription("sub1", "admin-ns", "team-a", modelName, 100)
+	sub.Spec.ModelRefs[0].Namespace = ns
+	auth := newMaaSAuthPolicy("auth1", "admin-ns", "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: ns})
+	r, c := newTestReconciler(model, llmisvc, sub, auth)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: modelName, Namespace: ns}}
+
+	// --- Phase 1: Reconcile without HTTPRoute -> should enter Pending, no timer ---
+	// The HTTPRoute watch re-enqueues this model when the route appears; no polling needed.
+
+	result, err := r.Reconcile(ctx, req)
+	if err != nil {
+		t.Fatalf("Reconcile (no HTTPRoute): %v", err)
+	}
+	if result.RequeueAfter != 0 {
+		t.Errorf("expected no timed re-check while HTTPRoute is missing (watch handles it), got: %v", result)
+	}
+
+	got := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+		t.Fatalf("Get after first reconcile: %v", err)
+	}
+	if got.Status.Phase != "Pending" {
+		t.Errorf("Phase after first reconcile = %q, want Pending (HTTPRoute doesn't exist yet)", got.Status.Phase)
+	}
+	assertReadyCondition(t, got.Status.Conditions, metav1.ConditionFalse, "BackendNotReady")
+
+	// --- Phase 2: KServe creates HTTPRoute -> model should become Ready on re-reconcile ---
+
+	route := newLLMISvcRoute(llmisvcName, ns)
+	if err := c.Create(ctx, route); err != nil {
+		t.Fatalf("Create HTTPRoute: %v", err)
+	}
+
+	// Reconcile again (triggered by HTTPRoute watch)
+	if _, err := r.Reconcile(ctx, req); err != nil {
+		t.Fatalf("Reconcile (with HTTPRoute): %v", err)
+	}
+
+	final := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, final); err != nil {
+		t.Fatalf("Get after HTTPRoute created: %v", err)
+	}
+	if final.Status.Phase != "Ready" {
+		t.Errorf("Phase after HTTPRoute created = %q, want Ready", final.Status.Phase)
+	}
+	assertReadyCondition(t, final.Status.Conditions, metav1.ConditionTrue, "Reconciled")
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_RequeuesWhileBackendNotReady" kind="function">
+          <source line="3433"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="58"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_RequeuesWhileBackendNotReady(t *testing.T) {
+	ctx := context.Background()
+	const (
+		modelName   = "test-model"
+		llmisvcName = "test-llmisvc"
+		ns          = "default"
+	)
+
+	llmisvc := newLLMISvc(llmisvcName, ns, corev1.ConditionFalse)
+	model := newMaaSModelRef(modelName, ns, "LLMInferenceService", llmisvcName)
+	sub := newMaaSSubscription("sub1", "admin-ns", "team-a", modelName, 100)
+	sub.Spec.ModelRefs[0].Namespace = ns
+	auth := newMaaSAuthPolicy("auth1", "admin-ns", "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: ns})
+	r, c := newTestReconciler(model, llmisvc, sub, auth, newLLMISvcRoute(llmisvcName, ns))
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: modelName, Namespace: ns}}
+
+	result, err := r.Reconcile(ctx, req)
+	if err != nil {
+		t.Fatalf("Reconcile (backend not ready): %v", err)
+	}
+	if result.RequeueAfter != backendNotReadyRequeueInterval {
+		t.Errorf("RequeueAfter = %v, want %v while the backend is not ready", result.RequeueAfter, backendNotReadyRequeueInterval)
+	}
+	notReady := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, notReady); err != nil {
+		t.Fatalf("Get after not-ready reconcile: %v", err)
+	}
+	if notReady.Status.Phase != "Unhealthy" {
+		t.Errorf("Phase = %q, want Unhealthy", notReady.Status.Phase)
+	}
+
+	// The backend becomes ready; the next reconcile must land on Ready and stop the timer.
+	backend := &kservev1alpha2.LLMInferenceService{}
+	if err := c.Get(ctx, client.ObjectKey{Name: llmisvcName, Namespace: ns}, backend); err != nil {
+		t.Fatalf("Get LLMInferenceService: %v", err)
+	}
+	backend.Status.Conditions = duckv1.Conditions{{Type: apis.ConditionReady, Status: corev1.ConditionTrue}}
+	if err := c.Update(ctx, backend); err != nil {
+		t.Fatalf("Update LLMInferenceService: %v", err)
+	}
+
+	result, err = r.Reconcile(ctx, req)
+	if err != nil {
+		t.Fatalf("Reconcile (backend ready): %v", err)
+	}
+	if result.RequeueAfter != 0 {
+		t.Errorf("RequeueAfter = %v, want 0 once the model is Ready", result.RequeueAfter)
+	}
+	ready := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, ready); err != nil {
+		t.Fatalf("Get after ready reconcile: %v", err)
+	}
+	if ready.Status.Phase != "Ready" {
+		t.Errorf("Phase = %q, want Ready", ready.Status.Phase)
+	}
+	assertReadyCondition(t, ready.Status.Conditions, metav1.ConditionTrue, "Reconciled")
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_DuplicateReconciliation" kind="function">
+          <source line="3494"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="7" lines="60"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_DuplicateReconciliation(t *testing.T) {
+	const testKind = "_test_dup_recon_kind"
+
+	backendHandlerFactories[testKind] = func(_ *MaaSModelRefReconciler) BackendHandler {
+		return &fakeHandler{endpoint: "https://model.example.com", ready: true}
+	}
+	defer delete(backendHandlerFactories, testKind)
+
+	model := &maasv1alpha1.MaaSModelRef{
+		ObjectMeta: metav1.ObjectMeta{Name: "dup-model", Namespace: "default"},
+		Spec: maasv1alpha1.MaaSModelSpec{
+			ModelRef: maasv1alpha1.ModelReference{Kind: testKind, Name: "backend"},
+		},
+	}
+	sub := newMaaSSubscription("sub1", "admin-ns", "team-a", "dup-model", 100)
+	sub.Spec.ModelRefs[0].Namespace = "default"
+	auth := newMaaSAuthPolicy("auth1", "admin-ns", "team-a",
+		maasv1alpha1.ModelRef{Name: "dup-model", Namespace: "default"})
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithObjects(defaultTestAITenant(), model, sub, auth).
+		WithStatusSubresource(model).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, modelRefIndexKey, subscriptionModelRefIndexer).
+		Build()
+
+	r := &MaaSModelRefReconciler{Client: c, Scheme: scheme, GatewayName: testGatewayName, GatewayNamespace: testGatewayNamespace, AITenantNamespace: testAITenantNamespace}
+	ctx := context.Background()
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: "dup-model", Namespace: "default"}}
+
+	// First reconcile: writes status (Ready phase).
+	if _, err := r.Reconcile(ctx, req); err != nil {
+		t.Fatalf("Reconcile #1: %v", err)
+	}
+
+	got := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+		t.Fatalf("Get after reconcile #1: %v", err)
+	}
+	if got.Status.Phase != "Ready" {
+		t.Fatalf("Phase after reconcile #1 = %q, want Ready", got.Status.Phase)
+	}
+	rvAfterFirst := got.ResourceVersion
+
+	// Second reconcile: nothing changed, status write should be skipped.
+	if _, err := r.Reconcile(ctx, req); err != nil {
+		t.Fatalf("Reconcile #2: %v", err)
+	}
+
+	if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+		t.Fatalf("Get after reconcile #2: %v", err)
+	}
+	rvAfterSecond := got.ResourceVersion
+
+	if rvAfterFirst != rvAfterSecond {
+		t.Errorf("redundant status update: ResourceVersion changed from %s to %s; "+
+			"second reconcile should skip the status write when nothing changed",
+			rvAfterFirst, rvAfterSecond)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSModelReconciler_DeleteGeneratedPolicies_ManagedAnnotation" kind="function">
+          <source line="3574"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="7" lines="74"/>
+          <code><![CDATA[func TestMaaSModelReconciler_DeleteGeneratedPolicies_ManagedAnnotation(t *testing.T) {
+	const (
+		modelName  = "llm"
+		namespace  = "default"
+		policyName = "test-policy"
+	)
+
+	resources := []struct {
+		kind    string
+		group   string
+		version string
+	}{
+		{kind: "AuthPolicy", group: "kuadrant.io", version: "v1"},
+		{kind: "TokenRateLimitPolicy", group: "kuadrant.io", version: "v1alpha1"},
+	}
+
+	cases := []struct {
+		name        string
+		annotations map[string]string
+		wantDeleted bool
+	}{
+		{
+			name:        "annotation absent: controller deletes",
+			annotations: map[string]string{},
+			wantDeleted: true,
+		},
+		{
+			name:        "opendatahub.io/managed=true: controller deletes",
+			annotations: map[string]string{ManagedByODHOperator: "true"},
+			wantDeleted: true,
+		},
+		{
+			name:        "opendatahub.io/managed=false: controller must not delete",
+			annotations: map[string]string{ManagedByODHOperator: "false"},
+			wantDeleted: false,
+		},
+	}
+
+	for _, res := range resources {
+		t.Run(res.kind, func(t *testing.T) {
+			gvk := schema.GroupVersionKind{Group: res.group, Version: res.version, Kind: res.kind}
+			for _, tc := range cases {
+				t.Run(tc.name, func(t *testing.T) {
+					existing := newPreexistingGeneratedPolicy(gvk, policyName, namespace, modelName, tc.annotations)
+
+					c := fake.NewClientBuilder().
+						WithScheme(scheme).
+						WithRESTMapper(testRESTMapper()).
+						WithObjects(existing).
+						Build()
+
+					r := &MaaSModelRefReconciler{Client: c, Scheme: scheme, GatewayName: testGatewayName, GatewayNamespace: testGatewayNamespace}
+					if err := r.deleteGeneratedPoliciesByLabel(context.Background(), logr.Discard(), namespace, modelName, res.kind, res.group, res.version); err != nil {
+						t.Fatalf("deleteGeneratedPoliciesByLabel: unexpected error: %v", err)
+					}
+
+					got := &unstructured.Unstructured{}
+					got.SetGroupVersionKind(gvk)
+					err := c.Get(context.Background(), types.NamespacedName{Name: policyName, Namespace: namespace}, got)
+
+					if tc.wantDeleted {
+						if !apierrors.IsNotFound(err) {
+							t.Errorf("expected %s %q to be deleted, but it still exists", res.kind, policyName)
+						}
+					} else {
+						if err != nil {
+							t.Errorf("expected %s %q to survive deletion (managed=false opt-out), but got: %v", res.kind, policyName, err)
+						}
+					}
+				})
+			}
+		})
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSModelRefReconciler_NoSpec" kind="function">
+          <source line="4140"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="5" lines="26"/>
+          <code><![CDATA[func TestMaaSModelRefReconciler_NoSpec(t *testing.T) {
+	model := &maasv1alpha1.MaaSModelRef{
+		ObjectMeta: metav1.ObjectMeta{Name: "no-spec", Namespace: "default"},
+	}
+
+	r, c := newTestReconciler(model)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: model.Name, Namespace: model.Namespace}}
+	if _, err := r.Reconcile(context.Background(), req); err != nil {
+		t.Fatalf("Reconcile: unexpected error: %v", err)
+	}
+
+	got := &maasv1alpha1.MaaSModelRef{}
+	if err := c.Get(context.Background(), req.NamespacedName, got); err != nil {
+		t.Fatalf("Get model: %v", err)
+	}
+
+	if len(got.Finalizers) > 0 {
+		t.Errorf("expected no finalizers, got %v", got.Finalizers)
+	}
+
+	if got.Status.Phase != "Invalid" {
+		t.Errorf("phase = %q, want %q", got.Status.Phase, "Invalid")
+	}
+
+	assertReadyCondition(t, got.Status.Conditions, metav1.ConditionFalse, "InvalidSpec")
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

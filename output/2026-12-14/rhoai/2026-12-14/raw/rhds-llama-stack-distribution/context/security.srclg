@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/rhds-llama-stack-distribution">
+      <commit sha="53fb2c2f9dbd960835ae7583bd4ab48694ac19b9"/>
+    </repository>
+    <component>rhds-llama-stack-distribution</component>
+    <extracted>2026-12-14T13:09:18Z</extracted>
+    <layer name="security"/>
+  </head>
+  <body>
+    <layer name="security">
+      <finding id="SEC-EVAL-001-001" domain="security" severity="high" rule="SEC-EVAL-001">
+        <source file=".github/workflows/pre-commit.yml"/>
+        <title>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="ext-GHA_MISSING_PERMISSIONS-001" domain="extraction" severity="high" rule="GHA_MISSING_PERMISSIONS">
+        <source file=".github/workflows/pre-commit.yml"/>
+        <title>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="CGA-010-001" domain="security" severity="medium" rule="CGA-010">
+        <source file="distribution/build.py" line="168"/>
+        <title>Security-sensitive function get_dependencies has high cyclomatic complexity (17), increasing review difficulty</title>
+        <description>Security-sensitive function get_dependencies has high cyclomatic complexity (17), increasing review difficulty</description>
+      </finding>
+      <file path="distribution/build.py" language="python">
+        <function name="get_dependencies" kind="function">
+          <source line="168"/>
+          <metrics complexity="17" lines="117"/>
+          <code><![CDATA[def get_dependencies():
+    """Execute the llama stack build command and capture dependencies."""
+    cmd = "llama stack list-deps distribution/config.yaml"
+    try:
+        result = subprocess.run(
+            cmd, shell=True, capture_output=True, text=True, check=True
+        )
+        # Categorize and sort different types of pip install commands
+        standard_deps = []
+        torch_deps = []
+        no_deps = []
+        no_cache = []
+
+        for line in result.stdout.splitlines():
+            line = line.strip()
+            if not line:  # Skip empty lines
+                continue
+
+            # New format: just packages, possibly with flags
+            cmd_parts = ["RUN", "uv", "pip", "install"]
+            packages_str = line
+
+            # Parse packages and flags from the line
+            # Use shlex.split to properly handle quoted package names
+            parts_list = shlex.split(packages_str)
+            packages = []
+            flags = []
+            extra_index_url = None
+
+            i = 0
+            while i < len(parts_list):
+                if parts_list[i] == "--extra-index-url" and i + 1 < len(parts_list):
+                    extra_index_url = parts_list[i + 1]
+                    flags.extend([parts_list[i], parts_list[i + 1]])
+                    i += 2
+                elif parts_list[i] == "--index-url" and i + 1 < len(parts_list):
+                    flags.extend([parts_list[i], parts_list[i + 1]])
+                    i += 2
+                elif parts_list[i] in ["--no-deps", "--no-cache"]:
+                    flags.append(parts_list[i])
+                    i += 1
+                else:
+                    packages.append(parts_list[i])
+                    i += 1
+
+            # Sort and deduplicate packages
+            packages = sorted(set(packages))
+
+            # Add quotes to packages with > or < to prevent bash redirection
+            packages = [
+                f"'{package}'" if (">" in package or "<" in package) else package
+                for package in packages
+            ]
+
+            # Modify pymilvus package to include milvus-lite extra
+            packages = [
+                package.replace("pymilvus", "pymilvus[milvus-lite]")
+                if "pymilvus" in package and "[milvus-lite]" not in package
+                else package
+                for package in packages
+            ]
+
+            # Convert namespace packages like llama_stack_provider_ragas.extra==0.5.1
+            # to extras syntax llama_stack_provider_ragas[extra]==0.5.1
+            # Only match .extra immediately before a version specifier (not in version numbers)
+            #
+            # We are not sending a patch to llama-stack upstream because not everyone python
+            # sub-module is a package, we just handle this here instead for our own packages.
+            # Even though pip will just show a warning if the extra does not exist
+            packages = [
+                re.sub(
+                    r"\.([a-zA-Z_][a-zA-Z0-9_]*)(==|>=|<=|>|<|~=|!=)",
+                    r"[\1]\2",
+                    package,
+                )
+                for package in packages
+            ]
+            packages = sorted(set(packages))
+
+            # Build the command based on flags
+            if extra_index_url or "--index-url" in flags:
+                # Torch dependencies with extra index URL
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                torch_deps.append(full_cmd)
+            elif "--no-deps" in flags:
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                no_deps.append(full_cmd)
+            elif "--no-cache" in flags:
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                no_cache.append(full_cmd)
+            else:
+                # Standard dependencies with multi-line formatting
+                formatted_packages = " \\\n    ".join(packages)
+                full_cmd = f"{' '.join(cmd_parts)} \\\n    {formatted_packages}"
+                standard_deps.append(full_cmd)
+
+        # Combine all dependencies in specific order
+        all_deps = []
+
+        # Add pinned dependencies FIRST to ensure version compatibility
+        if PINNED_DEPENDENCIES:
+            pinned_packages = " \\\n    ".join(PINNED_DEPENDENCIES)
+            pinned_cmd = f"RUN uv pip install --upgrade \\\n    {pinned_packages}"
+            all_deps.append(pinned_cmd)
+
+        all_deps.extend(sorted(standard_deps))  # Regular pip installs
+        all_deps.extend(sorted(torch_deps))  # PyTorch specific installs
+        all_deps.extend(sorted(no_deps))  # No-deps installs
+        all_deps.extend(sorted(no_cache))  # No-cache installs
+
+        result = "\n".join(all_deps)
+        return result
+    except subprocess.CalledProcessError as e:
+        print(f"Error executing command: {e}")
+        print(f"Command output: {e.output}")
+        print(f"Command stderr: {e.stderr}")
+        sys.exit(1)]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="get_dependencies" file="distribution/build.py" line="334" resolved="false"/>
+        <to function="get_dependencies" file="distribution/build.py" line="168"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
