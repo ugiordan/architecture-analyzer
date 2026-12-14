@@ -10,7 +10,7 @@ guardrails-regex-detector is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/guardrails-regex-detector](https://github.com/red-hat-data-services/guardrails-regex-detector) |
 | Commit | [5c6116749e66a3496f7a5ac7427219f294df7ec3](https://github.com/red-hat-data-services/guardrails-regex-detector/commit/5c6116749e66a3496f7a5ac7427219f294df7ec3) |
-| Extracted | 2026-12-14T13:09:09Z |
+| Extracted | 2026-12-14T13:33:20Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

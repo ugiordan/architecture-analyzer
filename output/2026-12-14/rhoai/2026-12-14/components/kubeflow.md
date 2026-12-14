@@ -21,7 +21,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/kubeflow](https://github.com/red-hat-data-services/kubeflow) |
 | Commit | [2cf6fce4a978bbf81ce95a0e0a651afd0e88f617](https://github.com/red-hat-data-services/kubeflow/commit/2cf6fce4a978bbf81ce95a0e0a651afd0e88f617) |
-| Extracted | 2026-12-14T13:03:31Z |
+| Extracted | 2026-12-14T13:26:45Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

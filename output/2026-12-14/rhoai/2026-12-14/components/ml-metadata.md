@@ -12,7 +12,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/ml-metadata](https://github.com/red-hat-data-services/ml-metadata) |
 | Commit | [66e4779fc4d1dd3e901b938a6b20bcbfc0c659cd](https://github.com/red-hat-data-services/ml-metadata/commit/66e4779fc4d1dd3e901b938a6b20bcbfc0c659cd) |
-| Extracted | 2026-12-14T13:09:26Z |
+| Extracted | 2026-12-14T13:33:31Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

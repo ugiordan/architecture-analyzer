@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/workload-variant-autoscaler](https://github.com/opendatahub-io/workload-variant-autoscaler) |
 | Commit | [32fa863c73641afbd8ff9d6eb8244ec68b67c04b](https://github.com/opendatahub-io/workload-variant-autoscaler/commit/32fa863c73641afbd8ff9d6eb8244ec68b67c04b) |
-| Extracted | 2026-12-14T13:06:36Z |
+| Extracted | 2026-12-14T13:32:11Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

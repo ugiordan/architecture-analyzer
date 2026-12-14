@@ -6,7 +6,7 @@
       <commit sha="b4fe31109bc1bfab9152f8a8adafb73a7e39fdc8"/>
     </repository>
     <component>feast</component>
-    <extracted>2026-12-14T13:07:16Z</extracted>
+    <extracted>2026-12-14T13:31:24Z</extracted>
     <layer name="security"/>
     <languages>
       <language name="go"/>
@@ -7786,15 +7786,15 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="642" resolved="false"/>
-        <to function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="130"/>
+        <from function="self.feature_store._get_provider().online_write_batch" file="sdk/python/feast/infra/compute_engines/kubernetes/main.py" line="58" resolved="false"/>
+        <to function="online_write_batch" file="sdk/python/feast/infra/online_stores/hazelcast_online_store/hazelcast_online_store.py" line="144"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.get_online_features" file="sdk/python/feast/ui_server.py" line="232" resolved="false"/>
-        <to function="get_online_features" file="sdk/python/feast/feature_server.py" line="683"/>
+        <from function="self.feature_store._get_provider().online_write_batch" file="sdk/python/feast/infra/compute_engines/kubernetes/main.py" line="58" resolved="false"/>
+        <to function="online_write_batch" file="sdk/python/feast/infra/online_stores/pinecone_online_store/pinecone.py" line="196"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.get_feature_service" file="sdk/python/feast/templates/gcp/feature_repo/test_workflow.py" line="162" resolved="false"/>
+        <from function="store.get_feature_service" file="sdk/python/feast/templates/local/feature_repo/test_workflow.py" line="120" resolved="false"/>
         <to function="get_feature_service" file="sdk/python/feast/api/registry/rest/feature_services.py" line="119"/>
       </relationship>
       <relationship kind="calls">
@@ -7802,115 +7802,499 @@
         <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.get_online_features" file="sdk/python/feast/templates/milvus/feature_repo/test_workflow.py" line="121" resolved="false"/>
-        <to function="get_online_features" file="sdk/python/feast/feature_server.py" line="683"/>
+        <from function="store.materialize" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="64" resolved="false"/>
+        <to function="materialize" file="sdk/python/feast/feature_server.py" line="1037"/>
       </relationship>
       <relationship kind="calls">
-        <from function="relationships_map.update" file="sdk/python/feast/api/registry/rest/feature_views.py" line="148" resolved="false"/>
-        <to function="update" file="sdk/python/feast/infra/compute_engines/aws_lambda/lambda_engine.py" line="95"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="relationships_map.update" file="sdk/python/feast/api/registry/rest/feature_views.py" line="148" resolved="false"/>
-        <to function="update" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="346"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.emit_on_demand_feature_view_lineage" file="sdk/python/feast/openlineage/emitter.py" line="226" resolved="false"/>
-        <to function="emit_on_demand_feature_view_lineage" file="sdk/python/feast/openlineage/emitter.py" line="411"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.get_feature_service" file="sdk/python/feast/templates/local/feature_repo/test_workflow.py" line="120" resolved="false"/>
+        <from function="self._store.get_feature_service" file="sdk/python/feast/mlflow_integration/model_resolver.py" line="97" resolved="false"/>
         <to function="get_feature_service" file="sdk/python/feast/api/registry/rest/feature_services.py" line="119"/>
       </relationship>
       <relationship kind="calls">
-        <from function="registry.delete_data_source" file="sdk/python/feast/diff/registry_diff.py" line="380" resolved="false"/>
-        <to function="delete_data_source" file="sdk/python/feast/api/registry/rest/data_sources.py" line="347"/>
+        <from function="store.registry.get_project" file="sdk/python/feast/api/registry/rest/data_catalog_integration.py" line="108" resolved="false"/>
+        <to function="get_project" file="sdk/python/feast/api/registry/rest/projects.py" line="21"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.list_saved_datasets" file="sdk/python/feast/cli/cli_utils.py" line="61" resolved="false"/>
-        <to function="list_saved_datasets" file="sdk/python/feast/api/registry/rest/saved_datasets.py" line="316"/>
+        <from function="store.push" file="sdk/python/feast/templates/aws/feature_repo/test_workflow.py" line="62" resolved="false"/>
+        <to function="push" file="sdk/python/feast/feature_server.py" line="890"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ListPermissions" file="infra/feast-operator/internal/controller/registry/client_test.go" line="97" resolved="false"/>
+        <from function="self._store.registry.list_entities" file="sdk/python/feast/monitoring/monitoring_service.py" line="951" resolved="false"/>
+        <to function="list_entities" file="sdk/python/feast/api/registry/rest/entities.py" line="40"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="list_data_sources" file="sdk/python/feast/api/registry/rest/rest_utils.py" line="479" resolved="false"/>
+        <to function="list_data_sources" file="sdk/python/feast/api/registry/rest/data_sources.py" line="129"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="scripts/dockerfile_copy_sources.py" line="105" resolved="false"/>
+        <to function="main" file="scripts/localcloud-test.py" line="190"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="store.list_permissions" file="sdk/python/feast/cli/permissions.py" line="179" resolved="false"/>
+        <to function="list_permissions" file="sdk/python/feast/api/registry/rest/permissions.py" line="164"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_pvc_test.go" line="338" resolved="false"/>
+        <to function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_test_utils_test.go" line="17"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="feast.validateDataRegistryNamespace" file="infra/feast-operator/internal/controller/services/services.go" line="205" resolved="false"/>
+        <to function="validateDataRegistryNamespace" file="infra/feast-operator/internal/controller/services/data_registry.go" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._validate_feature_service" file="sdk/python/feast/mlflow_integration/model_resolver.py" line="84" resolved="false"/>
+        <to function="_validate_feature_service" file="sdk/python/feast/mlflow_integration/model_resolver.py" line="95"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ListPermissions" file="infra/feast-operator/internal/controller/registry/client_test.go" line="209" resolved="false"/>
         <to function="ListPermissions" file="infra/feast-operator/internal/controller/registry/client.go" line="59"/>
       </relationship>
       <relationship kind="calls">
-        <from function="stubFeast.CleanupDataRegistryClusterRoles" file="infra/feast-operator/internal/controller/services/data_registry_test.go" line="852" resolved="false"/>
-        <to function="CleanupDataRegistryClusterRoles" file="infra/feast-operator/internal/controller/services/data_registry.go" line="775"/>
+        <from function="self.registry.delete_saved_dataset" file="sdk/python/feast/feature_store.py" line="1893" resolved="false"/>
+        <to function="delete_saved_dataset" file="sdk/python/feast/api/registry/rest/saved_datasets.py" line="511"/>
       </relationship>
       <relationship kind="calls">
-        <from function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="640" resolved="false"/>
-        <to function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="130"/>
+        <from function="feast.RemoveFromNamespaceRegistry" file="infra/feast-operator/internal/controller/featurestore_controller.go" line="413" resolved="false"/>
+        <to function="RemoveFromNamespaceRegistry" file="infra/feast-operator/internal/controller/services/namespace_registry.go" line="345"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.getClientConfigYAMLForProject" file="infra/feast-operator/internal/controller/notebook_configmap_controller_test.go" line="607" resolved="false"/>
-        <to function="getClientConfigYAMLForProject" file="infra/feast-operator/internal/controller/notebook_configmap_controller.go" line="243"/>
+        <from function="feast.Handler.DeleteOwnedFeastObj" file="infra/feast-operator/internal/controller/services/data_registry.go" line="252" resolved="false"/>
+        <to function="DeleteOwnedFeastObj" file="infra/feast-operator/internal/controller/handler/handler.go" line="10"/>
       </relationship>
       <relationship kind="calls">
-        <from function="feast.refreshFeatureStore" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="614" resolved="false"/>
-        <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
+        <from function="block_until_done" file="sdk/python/feast/infra/offline_stores/bigquery.py" line="668" resolved="false"/>
+        <to function="block_until_done" file="sdk/python/feast/infra/offline_stores/bigquery.py" line="1435"/>
       </relationship>
       <relationship kind="calls">
-        <from function="get_compute_engine_router" file="sdk/python/feast/api/registry/rest/__init__.py" line="57" resolved="false"/>
-        <to function="get_compute_engine_router" file="sdk/python/feast/api/registry/rest/compute_engines.py" line="167"/>
+        <from function="self.proxied_registry.get_any_feature_view" file="sdk/python/feast/registry_server.py" line="619" resolved="false"/>
+        <to function="get_any_feature_view" file="sdk/python/feast/api/registry/rest/feature_views.py" line="153"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/node.py" line="51" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/plan.py" line="49" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/feature_resolver.py" line="22" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="296" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="371" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="478" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="538" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="608" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="671" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="708" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="749" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="49" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="83" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="188" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="233" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="250" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="285" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="303" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="424" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="64" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="125" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="237" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="347" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="615" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="698" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="822" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="882" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="977" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="189" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="237" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="415" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="481" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="527" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="565" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="634" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="668" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="86" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="185" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="253" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="340" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="420" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="581" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="633" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/compute_engines/trino/utils.py" line="228"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
         <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="658" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="feast.AddToOpenLineageDiscovery" file="infra/feast-operator/internal/controller/featurestore_controller.go" line="355" resolved="false"/>
-        <to function="AddToOpenLineageDiscovery" file="infra/feast-operator/internal/controller/services/openlineage_discovery.go" line="275"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="357"/>
+        <to function="execute" file="sdk/python/feast/infra/offline_stores/contrib/trino_offline_store/trino_queries.py" line="104" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="data_source.get_table_column_names_and_types" file="sdk/python/feast/inference.py" line="79" resolved="false"/>
-        <to function="get_table_column_names_and_types" file="sdk/python/feast/infra/offline_stores/contrib/athena_offline_store/athena_source.py" line="195"/>
+        <from function="store.registry.list_feature_services" file="sdk/python/feast/api/registry/rest/monitoring_authz.py" line="132" resolved="false"/>
+        <to function="list_feature_services" file="sdk/python/feast/api/registry/rest/feature_services.py" line="56"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ListPermissions" file="infra/feast-operator/internal/controller/registry/client_test.go" line="216" resolved="false"/>
-        <to function="ListPermissions" file="infra/feast-operator/internal/controller/registry/client.go" line="59"/>
+        <from function="load_ray_dataset_from_source" file="sdk/python/feast/infra/offline_stores/contrib/ray_offline_store/ray.py" line="2087" resolved="false"/>
+        <to function="load_ray_dataset_from_source" file="sdk/python/feast/infra/offline_stores/contrib/ray_offline_store/ray_offline_store_reader.py" line="9"/>
       </relationship>
       <relationship kind="calls">
-        <from function="all_join_keys.update" file="sdk/python/feast/feature_store.py" line="2475" resolved="false"/>
-        <to function="update" file="sdk/python/feast/infra/compute_engines/aws_lambda/lambda_engine.py" line="95"/>
+        <from function="feast.refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="59" resolved="false"/>
+        <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
       </relationship>
       <relationship kind="calls">
-        <from function="all_join_keys.update" file="sdk/python/feast/feature_store.py" line="2475" resolved="false"/>
-        <to function="update" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="346"/>
+        <from function="feast.deleteDataRegistryAuthDelegatorBinding" file="infra/feast-operator/internal/controller/services/data_registry.go" line="986" resolved="false"/>
+        <to function="deleteDataRegistryAuthDelegatorBinding" file="infra/feast-operator/internal/controller/services/data_registry.go" line="997"/>
       </relationship>
       <relationship kind="calls">
-        <from function="registry.get_saved_dataset" file="sdk/python/feast/api/data_catalog/catalog_utils.py" line="599" resolved="false"/>
-        <to function="get_saved_dataset" file="sdk/python/feast/api/registry/rest/saved_datasets.py" line="258"/>
+        <from function="store.materialize_incremental" file="sdk/python/feast/feature_server.py" line="1123" resolved="false"/>
+        <to function="materialize_incremental" file="sdk/python/feast/feature_server.py" line="1097"/>
       </relationship>
       <relationship kind="calls">
-        <from function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="696" resolved="false"/>
+        <from function="copy_uploaded_data_to_table" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="240" resolved="false"/>
+        <to function="copy_uploaded_data_to_table" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._registry.list_projects" file="sdk/python/feast/permissions/security_manager.py" line="102" resolved="false"/>
+        <to function="list_projects" file="sdk/python/feast/api/registry/rest/projects.py" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="registry.get_project" file="sdk/python/feast/api/data_catalog/catalog_utils.py" line="158" resolved="false"/>
+        <to function="get_project" file="sdk/python/feast/api/registry/rest/projects.py" line="21"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="list_saved_datasets" file="sdk/python/feast/api/registry/rest/rest_utils.py" line="533" resolved="false"/>
+        <to function="list_saved_datasets" file="sdk/python/feast/api/registry/rest/saved_datasets.py" line="316"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="registry.apply_feature_service" file="sdk/python/feast/diff/registry_diff.py" line="417" resolved="false"/>
+        <to function="apply_feature_service" file="sdk/python/feast/api/registry/rest/feature_services.py" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="store.push" file="sdk/python/feast/templates/gcp/feature_repo/test_workflow.py" line="64" resolved="false"/>
+        <to function="push" file="sdk/python/feast/feature_server.py" line="890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="store.get_feature_service" file="sdk/python/feast/templates/hbase/feature_repo/test_workflow.py" line="112" resolved="false"/>
+        <to function="get_feature_service" file="sdk/python/feast/api/registry/rest/feature_services.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="old.CleanupDataRegistryClusterRoles" file="infra/feast-operator/internal/controller/services/data_registry_rbac_lifecycle_test.go" line="83" resolved="false"/>
+        <to function="CleanupDataRegistryClusterRoles" file="infra/feast-operator/internal/controller/services/data_registry.go" line="775"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._update_item_with_expression_async" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="1291" resolved="false"/>
+        <to function="_update_item_with_expression_async" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="1442"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="feast.cleanupLegacyDataRegistryEditorRole" file="infra/feast-operator/internal/controller/services/data_registry.go" line="728" resolved="false"/>
+        <to function="cleanupLegacyDataRegistryEditorRole" file="infra/feast-operator/internal/controller/services/data_registry.go" line="745"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/node.py" line="51" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/plan.py" line="49" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/feature_resolver.py" line="22" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="296" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="371" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="478" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="538" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="608" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="671" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="708" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="749" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="49" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="83" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="188" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="233" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="250" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="285" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="303" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="424" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="64" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="125" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="237" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="347" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="615" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="698" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="822" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="882" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="977" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="189" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="237" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="415" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="481" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="527" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="565" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="634" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="668" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="86" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="185" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="253" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="340" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="420" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="581" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="633" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="658" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="645"/>
+        <to function="execute" file="sdk/python/feast/infra/offline_stores/contrib/trino_offline_store/trino_queries.py" line="104" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_ephemeral_test.go" line="315" resolved="false"/>
+        <to function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_test_utils_test.go" line="17"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="642" resolved="false"/>
         <to function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="130"/>
       </relationship>
       <relationship kind="calls">
@@ -7918,472 +8302,88 @@
         <to function="get_project" file="sdk/python/feast/api/registry/rest/projects.py" line="21"/>
       </relationship>
       <relationship kind="calls">
-        <from function="feast.refreshFeatureStore" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="208" resolved="false"/>
-        <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/elasticsearch_online_store/elasticsearch.py" line="454"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/milvus_online_store/milvus.py" line="838"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" line="290"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/pinecone_online_store/pinecone.py" line="429"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/postgres_online_store/postgres.py" line="975"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/qdrant_online_store/qdrant.py" line="458"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/remote.py" line="451"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/scylladb_online_store/scylladb.py" line="647"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="store.retrieve_online_documents_v2" file="sdk/python/feast/templates/rag/feature_repo/test_workflow.py" line="124" resolved="false"/>
-        <to function="retrieve_online_documents_v2" file="sdk/python/feast/infra/online_stores/sqlite.py" line="660"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(ROOT / phase[&quot;cwd&quot;]).resolve" file="scripts/localcloud-test.py" line="381" resolved="false"/>
-        <to function="resolve" file="sdk/python/feast/mlflow_integration/model_resolver.py" line="32"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/node.py" line="51" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/plan.py" line="49" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/feature_resolver.py" line="22" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="296" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="371" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="478" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="538" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="608" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="671" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="708" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="749" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="49" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="83" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="188" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="233" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="250" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="285" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="303" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="424" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="64" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="125" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="237" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="347" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="615" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="698" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="822" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="882" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="977" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="189" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="237" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="415" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="481" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="527" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="565" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="634" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="668" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="86" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="185" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="253" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="340" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="420" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="581" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="633" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="658" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="675"/>
-        <to function="execute" file="sdk/python/feast/infra/offline_stores/contrib/trino_offline_store/trino_queries.py" line="104" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="882" resolved="false"/>
-        <to function="getNetworkPolicy" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="130"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="needed_request_data.update" file="sdk/python/feast/utils.py" line="1316" resolved="false"/>
-        <to function="update" file="sdk/python/feast/infra/compute_engines/aws_lambda/lambda_engine.py" line="95"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="needed_request_data.update" file="sdk/python/feast/utils.py" line="1316" resolved="false"/>
+        <from function="entity_ids_by_table[read.table_name].update" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="953" resolved="false"/>
         <to function="update" file="sdk/python/feast/infra/online_stores/dynamodb.py" line="346"/>
       </relationship>
       <relationship kind="calls">
-        <from function="list_entities" file="sdk/python/feast/api/registry/rest/rest_utils.py" line="466" resolved="false"/>
-        <to function="list_entities" file="sdk/python/feast/api/registry/rest/entities.py" line="40"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="feast.RemoveFromNamespaceRegistry" file="infra/feast-operator/internal/controller/featurestore_controller.go" line="335" resolved="false"/>
-        <to function="RemoveFromNamespaceRegistry" file="infra/feast-operator/internal/controller/services/namespace_registry.go" line="345"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/node.py" line="51" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/plan.py" line="49" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/feature_resolver.py" line="22" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="296" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="371" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="478" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="538" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="608" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="671" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="708" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="749" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="49" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="83" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="188" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="233" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="250" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="285" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="303" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="424" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="64" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="125" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="237" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="347" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="615" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="698" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="822" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="882" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/ray/nodes.py" line="977" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="189" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="237" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="415" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="481" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="527" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="565" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="634" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/spark/nodes.py" line="668" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="86" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="185" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="253" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="340" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="420" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="581" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="633" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/compute_engines/trino/nodes.py" line="658" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cursor.execute" file="sdk/python/feast/infra/utils/snowflake/snowflake_utils.py" line="481"/>
-        <to function="execute" file="sdk/python/feast/infra/offline_stores/contrib/trino_offline_store/trino_queries.py" line="104" resolved="false"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="feast.Handler.DeleteOwnedFeastObj" file="infra/feast-operator/internal/controller/services/batch_engine_rbac.go" line="260" resolved="false"/>
+        <from function="feast.Handler.DeleteOwnedFeastObj" file="infra/feast-operator/internal/controller/services/services.go" line="427" resolved="false"/>
         <to function="DeleteOwnedFeastObj" file="infra/feast-operator/internal/controller/handler/handler.go" line="10"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.registry.get_any_feature_view" file="sdk/python/feast/cli/feature_views.py" line="144" resolved="false"/>
-        <to function="get_any_feature_view" file="sdk/python/feast/api/registry/rest/feature_views.py" line="153"/>
+        <from function="registry.apply_feature_view" file="sdk/python/feast/diff/registry_diff.py" line="428" resolved="false"/>
+        <to function="apply_feature_view" file="sdk/python/feast/api/registry/rest/feature_views.py" line="345"/>
       </relationship>
       <relationship kind="calls">
-        <from function="fs.teardown" file="sdk/python/feast/templates/athena/feature_repo/test_workflow.py" line="95" resolved="false"/>
-        <to function="teardown" file="sdk/python/feast/infra/registry/gcs.py" line="55"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/node.py" line="51" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="store.get_online_features" file="sdk/python/feast/templates/spark/feature_repo/test_workflow.py" line="115" resolved="false"/>
-        <to function="get_online_features" file="sdk/python/feast/feature_server.py" line="683"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/dag/plan.py" line="49" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_test.go" line="822" resolved="false"/>
-        <to function="assertEnvFrom" file="infra/feast-operator/internal/controller/featurestore_controller_test_utils_test.go" line="17"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/feature_resolver.py" line="22" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self._store.registry.list_entities" file="sdk/python/feast/monitoring/monitoring_service.py" line="951" resolved="false"/>
-        <to function="list_entities" file="sdk/python/feast/api/registry/rest/entities.py" line="40"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="296" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="feast.refreshFeatureStore" file="infra/feast-operator/internal/controller/services/network_policy_test.go" line="840" resolved="false"/>
-        <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="371" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.write_to_online_store" file="sdk/python/feast/feature_store.py" line="2568" resolved="false"/>
-        <to function="write_to_online_store" file="sdk/python/feast/feature_server.py" line="998"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="478" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="feast.refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="556" resolved="false"/>
-        <to function="refreshFeatureStore" file="infra/feast-operator/internal/controller/services/services_test.go" line="33"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="538" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self._registry.list_permissions" file="sdk/python/feast/permissions/security_manager.py" line="86" resolved="false"/>
-        <to function="list_permissions" file="sdk/python/feast/api/registry/rest/permissions.py" line="164"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="608" resolved="false"/>
       </relationship>
       <relationship kind="calls">
-        <from function="svc.get_feature_metrics" file="sdk/python/feast/api/registry/rest/monitoring.py" line="421" resolved="false"/>
-        <to function="get_feature_metrics" file="sdk/python/feast/api/registry/rest/monitoring.py" line="404"/>
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="671" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="708" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/flink/nodes.py" line="749" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="49" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="83" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="188" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="233" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="250" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="285" resolved="false"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="session.execute" file="sdk/python/feast/infra/online_stores/cassandra_online_store/cassandra_online_store.py" line="795"/>
+        <to function="execute" file="sdk/python/feast/infra/compute_engines/local/nodes.py" line="303" resolved="false"/>
       </relationship>
     </layer>
   </body>

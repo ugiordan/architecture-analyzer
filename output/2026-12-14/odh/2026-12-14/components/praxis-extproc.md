@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/praxis-extproc](https://github.com/opendatahub-io/praxis-extproc) |
 | Commit | [fbaa3fb37ec07d8715a5c7999f8433c7a286e994](https://github.com/opendatahub-io/praxis-extproc/commit/fbaa3fb37ec07d8715a5c7999f8433c7a286e994) |
-| Extracted | 2026-12-14T13:07:46Z |
+| Extracted | 2026-12-14T13:32:51Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

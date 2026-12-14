@@ -26,7 +26,7 @@
 | Repository | [red-hat-data-services/odh-model-controller](https://github.com/red-hat-data-services/odh-model-controller) |
 | Aliases | ODH Model Controller, omc |
 | Commit | [f1619fe081fa378d03cbfe68903138daf19e66d2](https://github.com/red-hat-data-services/odh-model-controller/commit/f1619fe081fa378d03cbfe68903138daf19e66d2) |
-| Extracted | 2026-12-14T13:05:00Z |
+| Extracted | 2026-12-14T13:29:52Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -112,7 +112,7 @@
 **odh-model-controller / manager**
 
 - Ports: 9443/TCP (webhook-server)
-- Env: `KSERVE_STATE=managed`, `MODELREGISTRY_STATE=removed`, `NIM_STATE=managed`, `GOMEMLIMIT=1800MiB`
+- Env: `GOMEMLIMIT=1800MiB`, `KSERVE_STATE=managed`, `MODELREGISTRY_STATE=removed`, `NIM_STATE=managed`
 
 
 

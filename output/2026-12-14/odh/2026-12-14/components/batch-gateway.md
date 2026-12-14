@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/batch-gateway](https://github.com/opendatahub-io/batch-gateway) |
 | Commit | [90b8a3a0be8053753b1e9a7a78c1fb88cdac3fc9](https://github.com/opendatahub-io/batch-gateway/commit/90b8a3a0be8053753b1e9a7a78c1fb88cdac3fc9) |
-| Extracted | 2026-12-14T13:06:50Z |
+| Extracted | 2026-12-14T13:32:12Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -24,7 +24,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/models-as-a-service](https://github.com/opendatahub-io/models-as-a-service) |
 | Commit | [d16850b46b4c2ba829ade7c7fefd562bf5f83e16](https://github.com/opendatahub-io/models-as-a-service/commit/d16850b46b4c2ba829ade7c7fefd562bf5f83e16) |
-| Extracted | 2026-12-14T13:01:57Z |
+| Extracted | 2026-12-14T13:26:27Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -342,7 +342,7 @@
 
 | Name | Type | Evidence |
 |------|------|----------|
-| PostgreSQL | database | uri:postgresql:// |
+| PostgreSQL | database | uri:postgres:// |
 | OpenTelemetry Collector | observability | env:OTEL_TRACES_EXPORTER |
 | kubernetes | service | dns:kubernetes.default.svc |
 | maas-api | service | dns:maas-api.redhat-ai-gateway-infra.svc.cluster.local |

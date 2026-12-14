@@ -6,7 +6,7 @@
       <commit sha="f1619fe081fa378d03cbfe68903138daf19e66d2"/>
     </repository>
     <component>odh-model-controller</component>
-    <extracted>2026-12-14T13:07:55Z</extracted>
+    <extracted>2026-12-14T13:32:16Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -3279,10 +3279,6 @@
         <to resource="serving/v1alpha1/ServingRuntime"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:133"/>
-        <to resource="/v1/Secret"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:132"/>
         <to resource="/v1/ConfigMap"/>
       </relationship>
@@ -3291,16 +3287,20 @@
         <to resource="template/v1/Template"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1035"/>
-        <to resource="networking/v1alpha3/EnvoyFilter"/>
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:133"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1038"/>
+        <to resource="api/v1/AuthPolicy"/>
       </relationship>
       <relationship kind="Owns">
         <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1041"/>
         <to resource="monitoring/v1/PodMonitor"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1038"/>
-        <to resource="api/v1/AuthPolicy"/>
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1035"/>
+        <to resource="networking/v1alpha3/EnvoyFilter"/>
       </relationship>
       <relationship kind="Owns">
         <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:105"/>
@@ -3323,12 +3323,24 @@
         <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:211"/>
-        <to resource="monitoring/v1/ServiceMonitor"/>
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:209"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:213"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:203"/>
+        <to resource="/v1/Namespace"/>
       </relationship>
       <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:207"/>
         <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:206"/>
+        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:202"/>
@@ -3343,48 +3355,40 @@
         <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:213"/>
-        <to resource="rbac.authorization.k8s.io/v1/Role"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:209"/>
-        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:210"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:212"/>
-        <to resource="monitoring/v1/PodMonitor"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:276"/>
-        <to resource="keda/v1alpha1/TriggerAuthentication"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:205"/>
         <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:206"/>
-        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:208"/>
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:203"/>
-        <to resource="/v1/Namespace"/>
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:210"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:276"/>
+        <to resource="keda/v1alpha1/TriggerAuthentication"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:212"/>
+        <to resource="monitoring/v1/PodMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:211"/>
+        <to resource="monitoring/v1/ServiceMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:161"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:162"/>
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:161"/>
-        <to resource="/v1/ServiceAccount"/>
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:164"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:163"/>
@@ -3393,10 +3397,6 @@
       <relationship kind="Owns">
         <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:202"/>
         <to resource="keda/v1alpha1/TriggerAuthentication"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:164"/>
-        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:420"/>
@@ -3411,16 +3411,16 @@
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1045"/>
-        <to resource="serving/v1alpha2/LLMInferenceService"/>
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1078"/>
+        <to resource="/v1/Namespace"/>
       </relationship>
       <relationship kind="Watches">
         <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1063"/>
         <to resource="serving/v1alpha2/LLMInferenceServiceConfig"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1078"/>
-        <to resource="/v1/Namespace"/>
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1045"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
       </relationship>
       <relationship kind="Watches">
         <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:110"/>
@@ -3439,28 +3439,28 @@
         <to resource="/v1/Namespace"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:216"/>
-        <to resource="serving/v1alpha1/ServingRuntime"/>
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:267"/>
+        <to resource="serving/v1alpha1/InferenceGraph"/>
       </relationship>
       <relationship kind="Watches">
         <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:246"/>
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:267"/>
-        <to resource="serving/v1alpha1/InferenceGraph"/>
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:216"/>
+        <to resource="serving/v1alpha1/ServingRuntime"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:190"/>
-        <to resource="api/v1beta1/Kuadrant"/>
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:196"/>
+        <to resource="api/v1beta1/Authorino"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:172"/>
         <to resource="api/v1/AuthPolicy"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:196"/>
-        <to resource="api/v1beta1/Authorino"/>
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:190"/>
+        <to resource="api/v1beta1/Kuadrant"/>
       </relationship>
       <relationship kind="Watches">
         <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:452"/>

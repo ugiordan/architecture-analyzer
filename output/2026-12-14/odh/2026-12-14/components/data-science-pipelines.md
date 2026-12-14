@@ -26,7 +26,7 @@
 | Repository | [opendatahub-io/data-science-pipelines](https://github.com/opendatahub-io/data-science-pipelines) |
 | Aliases | DSP, dsp |
 | Commit | [bb0b8738870206ff6a099e3ccd7f5b803d72d46a](https://github.com/opendatahub-io/data-science-pipelines/commit/bb0b8738870206ff6a099e3ccd7f5b803d72d46a) |
-| Extracted | 2026-12-14T13:02:10Z |
+| Extracted | 2026-12-14T13:26:37Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

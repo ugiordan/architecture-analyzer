@@ -12,7 +12,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/kube-rbac-proxy](https://github.com/red-hat-data-services/kube-rbac-proxy) |
 | Commit | [746f1bfdb05be079096ce96d034b00decd621ac8](https://github.com/red-hat-data-services/kube-rbac-proxy/commit/746f1bfdb05be079096ce96d034b00decd621ac8) |
-| Extracted | 2026-12-14T13:06:10Z |
+| Extracted | 2026-12-14T13:30:13Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

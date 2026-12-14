@@ -6,7 +6,7 @@
       <commit sha="c74ec57b8d670988d37c86515c0e90c31269a9ea"/>
     </repository>
     <component>vllm-cpu</component>
-    <extracted>2026-12-14T13:09:59Z</extracted>
+    <extracted>2026-12-14T13:34:25Z</extracted>
     <layer name="security"/>
     <languages>
       <language name="python"/>
@@ -7717,180 +7717,88 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="engine_client(raw_request).reset_encoder_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="64" resolved="false"/>
-        <to function="reset_encoder_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="58"/>
+        <from function="self.health_error.load" file="rust/src/engine-core-client/src/client/imp.rs" line="185" resolved="false"/>
+        <to function="load" file="rust/src/tokenizer/src/tiktoken.rs" line="340"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ast.parse" file="vllm/tool_parsers/olmo3_tool_parser.py" line="110" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+        <from function="key.encode" file="vllm/multimodal/hasher.py" line="150" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="torch.distributed.get_world_size" file="vllm/distributed/weight_transfer/ipc_engine.py" line="357" resolved="false"/>
-        <to function="get_world_size" file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="168"/>
+        <from function="self.finish_requests" file="vllm/v1/core/sched/scheduler.py" line="1977" resolved="false"/>
+        <to function="finish_requests" file="vllm/v1/core/sched/scheduler.py" line="1988"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.input_processor.process_inputs" file="vllm/v1/engine/async_llm.py" line="468" resolved="false"/>
+        <from function="self.input_processor.process_inputs" file="vllm/v1/engine/async_llm.py" line="349" resolved="false"/>
         <to function="process_inputs" file="vllm/v1/engine/input_processor.py" line="242"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.engine_core.abort_requests" file="vllm/v1/engine/core_client.py" line="303" resolved="false"/>
-        <to function="abort_requests" file="vllm/v1/engine/output_processor.py" line="450"/>
+        <from function="time.sleep" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="1633" resolved="false"/>
+        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
       </relationship>
       <relationship kind="calls">
-        <from function="tokenizer.encode" file="vllm/benchmarks/datasets/datasets.py" line="3477" resolved="false"/>
+        <from function="generate_new_kernels" file="csrc/libtorch_stable/moe/marlin_moe_wna16/generate_kernels.py" line="315" resolved="false"/>
+        <to function="generate_new_kernels" file="csrc/libtorch_stable/moe/marlin_moe_wna16/generate_kernels.py" line="173"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.load_data" file="vllm/benchmarks/datasets/datasets.py" line="1458" resolved="false"/>
+        <to function="load_data" file="vllm/benchmarks/datasets/datasets.py" line="2625"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="json.dumps(json_data).encode" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_metadata_server.py" line="457" resolved="false"/>
         <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="978" resolved="false"/>
-        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="442"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="978" resolved="false"/>
-        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="978" resolved="false"/>
-        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py" line="683"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="978" resolved="false"/>
-        <to function="update_state_after_alloc" file="vllm/v1/simple_kv_offload/manager.py" line="282"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="tools/pre_commit/check_forbidden_imports.py" line="153" resolved="false"/>
-        <to function="main" file="tools/pre_commit/check_init_lazy_imports.py" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="engine_client(raw_request).is_sleeping" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="47" resolved="false"/>
-        <to function="is_sleeping" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="46"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.input_processor.process_inputs" file="vllm/v1/engine/async_llm.py" line="447" resolved="false"/>
-        <to function="process_inputs" file="vllm/v1/engine/input_processor.py" line="242"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/utils/torch_utils.py" line="845" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="benchmark" file="vllm/benchmarks/serve.py" line="2081" resolved="false"/>
-        <to function="benchmark" file="vllm/benchmarks/serve.py" line="763"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.render_completion" file="vllm/entrypoints/serve/render/serving.py" line="418" resolved="false"/>
-        <to function="render_completion" file="vllm/entrypoints/serve/render/api_router.py" line="71"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="download_weights_from_hf" file="vllm/model_executor/model_loader/runai_streamer_loader.py" line="87" resolved="false"/>
-        <to function="download_weights_from_hf" file="vllm/model_executor/model_loader/weight_utils.py" line="431"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="RandomMultiModalDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2387" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="RandomMultiModalDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2387" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="RandomMultiModalDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2387" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/model_executor/layers/mamba/ops/ssd_combined.py" line="20" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/v1/executor/ray_executor.py" line="503" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.beam_search" file="vllm/benchmarks/throughput.py" line="171" resolved="false"/>
-        <to function="beam_search" file="vllm/entrypoints/generate/beam_search/offline.py" line="58"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.beam_search" file="vllm/benchmarks/throughput.py" line="171" resolved="false"/>
-        <to function="beam_search" file="vllm/entrypoints/generate/beam_search/online.py" line="28"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="str(url).encode" file="vllm/transformers_utils/runai_utils.py" line="65" resolved="false"/>
+        <from function="combined_string.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="1012" resolved="false"/>
         <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.cpu_block_pool.reset_prefix_cache" file="vllm/v1/simple_kv_offload/manager.py" line="914" resolved="false"/>
-        <to function="reset_prefix_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="21"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="msgspec.msgpack.encode" file="vllm/v1/engine/coordinator.py" line="441" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._create_speech_to_text" file="vllm/entrypoints/speech_to_text/transcription/serving.py" line="66" resolved="false"/>
-        <to function="_create_speech_to_text" file="vllm/entrypoints/speech_to_text/base/serving.py" line="413"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="download_weights_from_hf" file="vllm/model_executor/model_loader/sharded_state_loader.py" line="99" resolved="false"/>
-        <to function="download_weights_from_hf" file="vllm/model_executor/model_loader/weight_utils.py" line="431"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.model_executor.collective_rpc" file="vllm/distributed/elastic_ep/elastic_state.py" line="470" resolved="false"/>
-        <to function="collective_rpc" file="vllm/entrypoints/serve/dev/rpc/api_router.py" line="24"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pytest.main" file="benchmarks/benchmark_pin_memory.py" line="358" resolved="false"/>
-        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.serve_tokens_full_generator" file="vllm/entrypoints/serve/disagg/serving.py" line="236" resolved="false"/>
-        <to function="serve_tokens_full_generator" file="vllm/entrypoints/serve/disagg/serving.py" line="240"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.stop_profile" file="benchmarks/benchmark_hidden_state_extraction.py" line="111" resolved="false"/>
-        <to function="stop_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="30"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="engine_client(raw_request).start_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="24" resolved="false"/>
-        <to function="start_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="22"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.model_executor.collective_rpc" file="vllm/distributed/elastic_ep/elastic_state.py" line="543" resolved="false"/>
-        <to function="collective_rpc" file="vllm/entrypoints/serve/dev/rpc/api_router.py" line="24"/>
       </relationship>
       <relationship kind="calls">
         <from function="handler.retrieve_responses" file="vllm/entrypoints/openai/responses/api_router.py" line="92" resolved="false"/>
         <to function="retrieve_responses" file="vllm/entrypoints/openai/responses/api_router.py" line="82"/>
       </relationship>
       <relationship kind="calls">
-        <from function="super().parse" file="vllm/parser/mistral.py" line="50" resolved="false"/>
+        <from function="benchmark" file="benchmarks/benchmark_serving_structured_output.py" line="840" resolved="false"/>
+        <to function="benchmark" file="benchmarks/benchmark_serving_structured_output.py" line="461"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/v1/executor/ray_executor.py" line="502" resolved="false"/>
         <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="parser.parse" file="vllm/entrypoints/openai/chat_completion/serving.py" line="876" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+        <from function="self.scheduler.finish_requests" file="vllm/v1/engine/core.py" line="415" resolved="false"/>
+        <to function="finish_requests" file="vllm/v1/core/sched/scheduler.py" line="1988"/>
       </relationship>
       <relationship kind="calls">
-        <from function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/default_loader.py" line="287" resolved="false"/>
-        <to function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/weight_utils.py" line="820"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="msgspec.msgpack.encode" file="vllm/v1/engine/utils.py" line="1313" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/model_executor/layers/mamba/ops/mamba_ssm.py" line="29" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="sre_parse.parse" file="vllm/v1/structured_output/backend_outlines.py" line="312" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ast.parse" file="vllm/tool_parsers/pythonic_tool_parser.py" line="136" resolved="false"/>
+        <from function="version.parse" file="vllm/model_executor/layers/mamba/ops/ssd_combined.py" line="20" resolved="false"/>
         <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
         <from function="_parse_vllm_env_txt" file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="529" resolved="false"/>
         <to function="_parse_vllm_env_txt" file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="458"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(json.dumps(ret) + &quot;\n&quot;).encode" file="vllm/entrypoints/api_server.py" line="77" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tune_flydsl_moe_w4a16" file="benchmarks/kernels/benchmark_flydsl_moe_w4a16.py" line="277" resolved="false"/>
+        <to function="tune_flydsl_moe_w4a16" file="benchmarks/kernels/benchmark_flydsl_moe_w4a16.py" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="time.sleep" file="vllm/connections.py" line="147" resolved="false"/>
+        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tokenizer.encode" file="vllm/benchmarks/datasets/datasets.py" line="3403" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_structured_output" file="rust/src/server/src/grpc/convert.rs" line="157" resolved="false"/>
+        <to function="convert_structured_output" file="rust/src/server/src/grpc/convert.rs" line="220"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ast.parse" file="tools/pre_commit/generate_attention_backend_docs.py" line="444" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
         <from function="parse_cuda_priority_lists" file="tools/pre_commit/generate_attention_backend_docs.py" line="1712" resolved="false"/>
@@ -7901,420 +7809,512 @@
         <to function="main" file="tools/pre_commit/check_init_lazy_imports.py" line="44"/>
       </relationship>
       <relationship kind="calls">
-        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
+        <from function="dataloader.sample" file="vllm/benchmarks/datasets/datasets.py" line="2329" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dataloader.sample" file="vllm/benchmarks/datasets/datasets.py" line="2329" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dataloader.sample" file="vllm/benchmarks/datasets/datasets.py" line="2329" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.responses_full_generator" file="vllm/entrypoints/openai/responses/serving.py" line="1564" resolved="false"/>
+        <to function="responses_full_generator" file="vllm/entrypoints/openai/responses/serving.py" line="790"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine_client(raw_request).reset_encoder_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="64" resolved="false"/>
+        <to function="reset_encoder_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="58"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="156" resolved="false"/>
         <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
       </relationship>
       <relationship kind="calls">
-        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="156" resolved="false"/>
         <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
       </relationship>
       <relationship kind="calls">
-        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="156" resolved="false"/>
         <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
       </relationship>
       <relationship kind="calls">
-        <from function="obj.encode" file="vllm/multimodal/hasher.py" line="57" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1112" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.add_request" file="vllm/v1/engine/async_llm.py" line="559" resolved="false"/>
-        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/v1/engine/detokenizer.py" line="24" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="vllm/benchmarks/throughput.py" line="386" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="vllm/benchmarks/throughput.py" line="386" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="vllm/benchmarks/throughput.py" line="386" resolved="false"/>
-        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/base_worker.py" line="1181" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="tools/pre_commit/check_spdx_header.py" line="151" resolved="false"/>
-        <to function="main" file="tools/pre_commit/check_init_lazy_imports.py" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1649" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="fn.__qualname__.encode" file="vllm/compilation/decorators.py" line="260" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.load_data" file="vllm/benchmarks/datasets/datasets.py" line="3223" resolved="false"/>
-        <to function="load_data" file="vllm/benchmarks/datasets/datasets.py" line="2625"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="renderer.render_chat" file="vllm/entrypoints/pooling/embed/io_processor.py" line="435" resolved="false"/>
-        <to function="render_chat" file="vllm/entrypoints/serve/render/serving.py" line="322"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="benchmarks/multi_turn/benchmark_serving_multi_turn.py" line="1766" resolved="false"/>
-        <to function="main" file="benchmarks/multi_turn/benchmark_serving_multi_turn.py" line="1311"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.get_tokenizer().encode" file="vllm/renderers/base.py" line="151" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="encoder.encode" file="vllm/v1/engine/core.py" line="1637" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="173" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="173" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="173" resolved="false"/>
-        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="torch.distributed.get_world_size" file="vllm/distributed/weight_transfer/ipc_engine.py" line="331" resolved="false"/>
+        <from function="torch.distributed.get_world_size" file="vllm/distributed/parallel_state.py" line="2133" resolved="false"/>
         <to function="get_world_size" file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="168"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="_run_vllm_requests" file="vllm/benchmarks/throughput.py" line="82" resolved="false"/>
-        <to function="_run_vllm_requests" file="vllm/benchmarks/throughput.py" line="93"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="async_llm.reset_mm_cache" file="vllm/entrypoints/openai/api_server.py" line="148" resolved="false"/>
-        <to function="reset_mm_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="47"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="benchmarks/benchmark_serving_structured_output.py" line="1085" resolved="false"/>
-        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="asyncio.sleep" file="benchmarks/multi_turn/benchmark_serving_multi_turn.py" line="584" resolved="false"/>
-        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/benchmark_serving_structured_output.py" line="492" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/benchmark_serving_structured_output.py" line="492" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/benchmark_serving_structured_output.py" line="492" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/distributed/device_communicators/pynccl_allocator.py" line="141" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._extract_tool_calls" file="vllm/parser/abstract_parser.py" line="737" resolved="false"/>
-        <to function="_extract_tool_calls" file="vllm/parser/abstract_parser.py" line="378"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="super().adjust_request" file="vllm/tool_parsers/functiongemma_tool_parser.py" line="81" resolved="false"/>
-        <to function="adjust_request" file="vllm/tool_parsers/mistral_tool_parser.py" line="144"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="meta.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py" line="1405" resolved="false"/>
-        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="meta.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py" line="1405" resolved="false"/>
-        <to function="add_request" file="vllm/v1/worker/gpu_input_batch.py" line="336"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="meta.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py" line="1405" resolved="false"/>
-        <to function="add_request" file="vllm/v1/worker/tpu_input_batch.py" line="173"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.connector.get_num_new_matched_tokens" file="vllm/v1/core/sched/scheduler.py" line="725" resolved="false"/>
-        <to function="get_num_new_matched_tokens" file="vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py" line="1141"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.connector.get_num_new_matched_tokens" file="vllm/v1/core/sched/scheduler.py" line="725" resolved="false"/>
-        <to function="get_num_new_matched_tokens" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="34"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="super().allocate_new_blocks" file="vllm/v1/core/single_type_kv_cache_manager.py" line="1187" resolved="false"/>
-        <to function="allocate_new_blocks" file="vllm/v1/core/single_type_kv_cache_manager.py" line="1178"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache.py" line="51" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache.py" line="51" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache.py" line="51" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
-        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
-        <to function="add_request" file="vllm/v1/worker/gpu_input_batch.py" line="336"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
-        <to function="add_request" file="vllm/v1/worker/tpu_input_batch.py" line="173"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.structured_output_manager.grammar_bitmask" file="vllm/v1/core/sched/scheduler.py" line="1457" resolved="false"/>
-        <to function="grammar_bitmask" file="vllm/v1/structured_output/__init__.py" line="204"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_long_document_qa_throughput.py" line="62" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_long_document_qa_throughput.py" line="62" resolved="false"/>
-        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llm.generate" file="benchmarks/benchmark_long_document_qa_throughput.py" line="62" resolved="false"/>
-        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="parse_flash_attn_features" file="tools/pre_commit/generate_attention_backend_docs.py" line="1715" resolved="false"/>
-        <to function="parse_flash_attn_features" file="tools/pre_commit/generate_attention_backend_docs.py" line="913"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="handler.unload_lora_adapter" file="vllm/entrypoints/serve/lora/api_router.py" line="66" resolved="false"/>
-        <to function="unload_lora_adapter" file="vllm/entrypoints/serve/lora/api_router.py" line="62"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="generate_index_and_metadata" file=".buildkite/scripts/generate-nightly-index.py" line="460" resolved="false"/>
-        <to function="generate_index_and_metadata" file=".buildkite/scripts/generate-nightly-index.py" line="151"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="benchmarks/benchmark_topk_topp.py" line="474" resolved="false"/>
-        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="BurstGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2362" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="BurstGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2362" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="BurstGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2362" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.model_tokenizer.encode" file="vllm/reasoning/gptoss_reasoning_parser.py" line="79" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="combined_string.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="1012" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.server_load.load" file="rust/src/server/src/state.rs" line="204" resolved="false"/>
-        <to function="load" file="rust/src/tokenizer/src/tiktoken.rs" line="340"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="TorchCompileWithNoGuardsWrapper.__call__" file="vllm/compilation/decorators.py" line="678" resolved="false"/>
-        <to function="__call__" file="vllm/compilation/backends.py" line="1015"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._try_schedule_encoder_inputs" file="vllm/v1/core/sched/scheduler.py" line="491" resolved="false"/>
-        <to function="_try_schedule_encoder_inputs" file="vllm/v1/core/sched/scheduler.py" line="1280"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.health_error.load" file="rust/src/engine-core-client/src/client/imp.rs" line="185" resolved="false"/>
-        <to function="load" file="rust/src/tokenizer/src/tiktoken.rs" line="340"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_class(&#10;            dataset_path=args.dataset_path,&#10;            dataset_subset=args.hf_subset,&#10;            dataset_split=args.hf_split,&#10;            random_seed=args.seed,&#10;            no_stream=args.no_stream,&#10;            hf_name=args.hf_name,&#10;            disable_shuffle=args.disable_shuffle,&#10;            trust_remote_code=args.trust_remote_code,&#10;        ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2307" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_class(&#10;            dataset_path=args.dataset_path,&#10;            dataset_subset=args.hf_subset,&#10;            dataset_split=args.hf_split,&#10;            random_seed=args.seed,&#10;            no_stream=args.no_stream,&#10;            hf_name=args.hf_name,&#10;            disable_shuffle=args.disable_shuffle,&#10;            trust_remote_code=args.trust_remote_code,&#10;        ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2307" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="dataset_class(&#10;            dataset_path=args.dataset_path,&#10;            dataset_subset=args.hf_subset,&#10;            dataset_split=args.hf_split,&#10;            random_seed=args.seed,&#10;            no_stream=args.no_stream,&#10;            hf_name=args.hf_name,&#10;            disable_shuffle=args.disable_shuffle,&#10;            trust_remote_code=args.trust_remote_code,&#10;        ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2307" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.abort_requests" file="vllm/v1/engine/core.py" line="1385" resolved="false"/>
-        <to function="abort_requests" file="vllm/v1/engine/output_processor.py" line="450"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ast.parse" file="vllm/tool_parsers/utils.py" line="486" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="torch.distributed.get_world_size" file="vllm/distributed/eplb/eplb_state.py" line="1006" resolved="false"/>
-        <to function="get_world_size" file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="168"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.encoder.encode" file="vllm/v1/engine/core_client.py" line="1112" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.get_response" file="vllm/connections.py" line="305" resolved="false"/>
-        <to function="get_response" file="vllm/connections.py" line="236"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="json.dumps(json_data).encode" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_metadata_server.py" line="457" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="str(factors).encode" file="vllm/compilation/compiler_interface.py" line="459" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
         <from function="self.registry.show_available_models" file="vllm/entrypoints/openai/models/serving.py" line="152" resolved="false"/>
         <to function="show_available_models" file="vllm/entrypoints/openai/models/api_router.py" line="21"/>
       </relationship>
       <relationship kind="calls">
-        <from function="version.parse" file="vllm/utils/torch_utils.py" line="819" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+        <from function="self.responses_full_generator" file="vllm/entrypoints/openai/responses/serving.py" line="612" resolved="false"/>
+        <to function="responses_full_generator" file="vllm/entrypoints/openai/responses/serving.py" line="790"/>
       </relationship>
       <relationship kind="calls">
-        <from function="dataset.sample" file="vllm/benchmarks/datasets/datasets.py" line="2114" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+        <from function="self.engine_core.abort_requests" file="vllm/v1/engine/core_client.py" line="303" resolved="false"/>
+        <to function="abort_requests" file="vllm/v1/engine/output_processor.py" line="450"/>
       </relationship>
       <relationship kind="calls">
-        <from function="dataset.sample" file="vllm/benchmarks/datasets/datasets.py" line="2114" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+        <from function="str(fn.__code__.co_firstlineno).encode" file="vllm/compilation/decorators.py" line="261" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="dataset.sample" file="vllm/benchmarks/datasets/datasets.py" line="2114" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+        <from function="msgspec.msgpack.encode" file="vllm/v1/engine/core.py" line="1113" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ShareGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2350" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+        <from function="tokenizer.encode" file="vllm/entrypoints/pooling/scoring/io_processor.py" line="542" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ShareGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2350" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ShareGPTDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2350" resolved="false"/>
-        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="create_score" file="vllm/entrypoints/pooling/scoring/api_router.py" line="65" resolved="false"/>
-        <to function="create_score" file="vllm/entrypoints/pooling/scoring/api_router.py" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="main" file="benchmarks/benchmark_block_pool.py" line="70" resolved="false"/>
-        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="calculate_metrics" file="benchmarks/benchmark_serving_structured_output.py" line="576" resolved="false"/>
-        <to function="calculate_metrics" file="benchmarks/benchmark_serving_structured_output.py" line="348"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="engine_client(raw_request).reset_prefix_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="40" resolved="false"/>
-        <to function="reset_prefix_cache" file="vllm/entrypoints/serve/dev/cache/api_router.py" line="21"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="version.parse" file="vllm/v1/executor/ray_executor.py" line="502" resolved="false"/>
-        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.engine_client.generate" file="vllm/entrypoints/speech_to_text/base/serving.py" line="536" resolved="false"/>
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
         <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.engine_client.generate" file="vllm/entrypoints/speech_to_text/base/serving.py" line="536" resolved="false"/>
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
         <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.engine_client.generate" file="vllm/entrypoints/speech_to_text/base/serving.py" line="536" resolved="false"/>
+        <from function="engine.generate" file="benchmarks/benchmark_hidden_state_extraction.py" line="223" resolved="false"/>
         <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
       </relationship>
       <relationship kind="calls">
-        <from function="tokenizer.encode" file="vllm/multimodal/processing/processor.py" line="1743" resolved="false"/>
+        <from function="tokenizer.encode" file="vllm/entrypoints/openai/generative_scoring/serving.py" line="416" resolved="false"/>
         <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
       </relationship>
       <relationship kind="calls">
-        <from function="handler.create_generative_scoring" file="vllm/entrypoints/generate/generative_scoring/api_router.py" line="53" resolved="false"/>
-        <to function="create_generative_scoring" file="vllm/entrypoints/generate/generative_scoring/api_router.py" line="39"/>
+        <from function="engine.resume_generation" file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="81" resolved="false"/>
+        <to function="resume_generation" file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="75"/>
       </relationship>
       <relationship kind="calls">
-        <from function="handler.create_generative_scoring" file="vllm/entrypoints/generate/generative_scoring/api_router.py" line="53" resolved="false"/>
-        <to function="create_generative_scoring" file="vllm/entrypoints/generate/generative_scoring/serving.py" line="172"/>
+        <from function="example.generate" file="docs/mkdocs/hooks/generate_examples.py" line="238" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
       </relationship>
       <relationship kind="calls">
-        <from function="asyncio.sleep" file="benchmarks/multi_turn/benchmark_serving_multi_turn.py" line="565" resolved="false"/>
-        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+        <from function="example.generate" file="docs/mkdocs/hooks/generate_examples.py" line="238" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
       </relationship>
       <relationship kind="calls">
-        <from function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/bitsandbytes_loader.py" line="173" resolved="false"/>
-        <to function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/weight_utils.py" line="820"/>
+        <from function="example.generate" file="docs/mkdocs/hooks/generate_examples.py" line="238" resolved="false"/>
+        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self._encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1064" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+        <from function="ast.parse" file="tools/pre_commit/check_init_lazy_imports.py" line="46" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="_run_flashinfer_sparse_mla_decode_autotune" file="vllm/model_executor/warmup/flashinfer_sparse_mla_warmup.py" line="204" resolved="false"/>
-        <to function="_run_flashinfer_sparse_mla_decode_autotune" file="vllm/model_executor/warmup/flashinfer_sparse_mla_warmup.py" line="85"/>
+        <from function="version.parse" file="vllm/model_executor/layers/mamba/ops/mamba_ssm.py" line="29" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
         <from function="ast.parse" file="tools/pre_commit/validate_config.py" line="140" resolved="false"/>
         <to function="parse" file="vllm/parser/harmony.py" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="token.encode" file="vllm/entrypoints/openai/chat_completion/serving.py" line="1167" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.connector_scheduler.update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="167" resolved="false"/>
-        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="442"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="topic.encode" file="vllm/distributed/kv_events.py" line="335" resolved="false"/>
-        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="engine_client(raw_request).sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="26" resolved="false"/>
+        <from function="llm.sleep" file="vllm/benchmarks/throughput.py" line="274" resolved="false"/>
         <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
       </relationship>
       <relationship kind="calls">
-        <from function="tokenizer.encode" file="vllm/sampling_params.py" line="649" resolved="false"/>
+        <from function="llm.start_profile" file="vllm/benchmarks/throughput.py" line="140" resolved="false"/>
+        <to function="start_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/v1/attention/ops/triton_decode_attention.py" line="46" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="sample_requests" file="benchmarks/benchmark_serving_structured_output.py" line="835" resolved="false"/>
+        <to function="sample_requests" file="benchmarks/benchmark_serving_structured_output.py" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/default_loader.py" line="287" resolved="false"/>
+        <to function="safetensors_weights_iterator" file="vllm/model_executor/model_loader/weight_utils.py" line="820"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.beam_search" file="vllm/entrypoints/openai/completion/serving.py" line="197" resolved="false"/>
+        <to function="beam_search" file="vllm/entrypoints/generate/beam_search/offline.py" line="58"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.beam_search" file="vllm/entrypoints/openai/completion/serving.py" line="197" resolved="false"/>
+        <to function="beam_search" file="vllm/entrypoints/generate/beam_search/online.py" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="serialize_guidance_grammar" file="vllm/v1/structured_output/backend_guidance.py" line="295" resolved="false"/>
+        <to function="serialize_guidance_grammar" file="vllm/v1/structured_output/backend_guidance.py" line="219"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="benchmarks/benchmark_hidden_state_extraction.py" line="413" resolved="false"/>
+        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tokenizer.encode" file="vllm/multimodal/processing/processor.py" line="1743" resolved="false"/>
         <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/base_scheduler.py" line="263" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.openai_serving_render.render_completion" file="vllm/entrypoints/openai/completion/serving.py" line="109" resolved="false"/>
+        <to function="render_completion" file="vllm/entrypoints/serve/render/api_router.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="asyncio.sleep" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1002" resolved="false"/>
+        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="download_weights_from_hf" file="vllm/model_executor/model_loader/sharded_state_loader.py" line="99" resolved="false"/>
+        <to function="download_weights_from_hf" file="vllm/model_executor/model_loader/weight_utils.py" line="431"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.stop_profile" file="benchmarks/benchmark_hidden_state_extraction.py" line="262" resolved="false"/>
+        <to function="stop_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="30"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="benchmarks/benchmark_block_pool.py" line="70" resolved="false"/>
+        <to function="main" file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache_flash.py" line="64" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache_flash.py" line="64" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="random.sample" file="benchmarks/kernels/benchmark_reshape_and_cache_flash.py" line="64" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="super().adjust_request" file="vllm/tool_parsers/granite4_tool_parser.py" line="66" resolved="false"/>
+        <to function="adjust_request" file="vllm/tool_parsers/mistral_tool_parser.py" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="parser.parse" file="vllm/entrypoints/openai/chat_completion/batch_serving.py" line="267" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="parse_mla_prefill_backend_file" file="tools/pre_commit/generate_attention_backend_docs.py" line="548" resolved="false"/>
+        <to function="parse_mla_prefill_backend_file" file="tools/pre_commit/generate_attention_backend_docs.py" line="430"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="handler.create_responses" file="vllm/entrypoints/openai/responses/api_router.py" line="65" resolved="false"/>
+        <to function="create_responses" file="vllm/entrypoints/openai/responses/api_router.py" line="60"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_parse_fa4_supported_caps" file="tools/pre_commit/generate_attention_backend_docs.py" line="1030" resolved="false"/>
+        <to function="_parse_fa4_supported_caps" file="tools/pre_commit/generate_attention_backend_docs.py" line="874"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ast.parse" file="tools/pre_commit/generate_attention_backend_docs.py" line="923" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dataset_cls(**common_kwargs).sample" file="vllm/benchmarks/throughput.py" line="690" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="tools/pre_commit/generate_attention_backend_docs.py" line="1863" resolved="false"/>
+        <to function="main" file="tools/pre_commit/check_init_lazy_imports.py" line="44"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine_client(raw_request).start_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="24" resolved="false"/>
+        <to function="start_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src_str.encode" file="vllm/compilation/passes/inductor_pass.py" line="62" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tokenizer.encode" file="vllm/multimodal/processing/processor.py" line="76" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.render_completion" file="vllm/entrypoints/serve/render/serving.py" line="418" resolved="false"/>
+        <to function="render_completion" file="vllm/entrypoints/serve/render/api_router.py" line="71"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ast.parse" file="tools/pre_commit/generate_attention_backend_docs.py" line="1217" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._speech_to_text_stream_generator" file="vllm/entrypoints/speech_to_text/transcription/serving.py" line="87" resolved="false"/>
+        <to function="_speech_to_text_stream_generator" file="vllm/entrypoints/speech_to_text/base/serving.py" line="665"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.add_request" file="vllm/v1/engine/core.py" line="1383" resolved="false"/>
+        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="613" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="442"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="613" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="112"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="613" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py" line="683"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ec_connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="613" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/v1/simple_kv_offload/manager.py" line="282"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="generate_index_and_metadata" file=".buildkite/scripts/generate-nightly-index.py" line="460" resolved="false"/>
+        <to function="generate_index_and_metadata" file=".buildkite/scripts/generate-nightly-index.py" line="151"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="msgspec.msgpack.encode" file="vllm/v1/engine/coordinator.py" line="452" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="sre_parse.parse" file="vllm/v1/structured_output/backend_outlines.py" line="312" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._xfer_blocks" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/push_worker.py" line="547" resolved="false"/>
+        <to function="_xfer_blocks" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/push_worker.py" line="563"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/model_executor/layers/quantization/bitsandbytes.py" line="36" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.model_executor.collective_rpc" file="vllm/distributed/elastic_ep/elastic_state.py" line="481" resolved="false"/>
+        <to function="collective_rpc" file="vllm/entrypoints/serve/dev/rpc/api_router.py" line="24"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/generative_scoring/serving.py" line="276" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/generative_scoring/serving.py" line="276" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/generative_scoring/serving.py" line="276" resolved="false"/>
+        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.openai_serving_render.render_chat" file="vllm/entrypoints/openai/chat_completion/serving.py" line="233" resolved="false"/>
+        <to function="render_chat" file="vllm/entrypoints/serve/render/serving.py" line="322"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="do_rerank" file="vllm/entrypoints/pooling/scoring/api_router.py" line="102" resolved="false"/>
+        <to function="do_rerank" file="vllm/entrypoints/pooling/scoring/api_router.py" line="78"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/openai/completion/serving.py" line="205" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/openai/completion/serving.py" line="205" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/openai/completion/serving.py" line="205" resolved="false"/>
+        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="time.sleep" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="1076" resolved="false"/>
+        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="super().load_data" file="vllm/benchmarks/datasets/datasets.py" line="4059" resolved="false"/>
+        <to function="load_data" file="vllm/benchmarks/datasets/datasets.py" line="2625"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llm.stop_profile" file="vllm/benchmarks/throughput.py" line="394" resolved="false"/>
+        <to function="stop_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="30"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1649" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.get_response" file="vllm/connections.py" line="322" resolved="false"/>
+        <to function="get_response" file="vllm/connections.py" line="236"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_run_vllm_requests" file="vllm/benchmarks/throughput.py" line="82" resolved="false"/>
+        <to function="_run_vllm_requests" file="vllm/benchmarks/throughput.py" line="93"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._connect_to_prefiller_bootstrap" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1782" resolved="false"/>
+        <to function="_connect_to_prefiller_bootstrap" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1712"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._create_responses" file="vllm/entrypoints/openai/responses/serving.py" line="343" resolved="false"/>
+        <to function="_create_responses" file="vllm/entrypoints/openai/responses/serving.py" line="346"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
+        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
+        <to function="add_request" file="vllm/v1/worker/gpu_input_batch.py" line="336"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="metadata.add_request" file="vllm/distributed/kv_transfer/kv_connector/v1/hf3fs/hf3fs_connector.py" line="827" resolved="false"/>
+        <to function="add_request" file="vllm/v1/worker/tpu_input_batch.py" line="173"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/distributed/device_communicators/pynccl_allocator.py" line="141" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="902" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="442"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="902" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="112"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="902" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py" line="683"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.connector.update_state_after_alloc" file="vllm/v1/core/sched/scheduler.py" line="902" resolved="false"/>
+        <to function="update_state_after_alloc" file="vllm/v1/simple_kv_offload/manager.py" line="282"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.encode" file="vllm/entrypoints/pooling/base/serving.py" line="168" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llm.stop_profile" file="benchmarks/benchmark_hidden_state_extraction.py" line="111" resolved="false"/>
+        <to function="stop_profile" file="vllm/entrypoints/serve/profile/api_router.py" line="30"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/v1/attention/ops/triton_decode_attention.py" line="46" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="sample_requests" file="benchmarks/benchmark_prioritization.py" line="131" resolved="false"/>
+        <to function="sample_requests" file="benchmarks/benchmark_serving_structured_output.py" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.encoder.encode" file="vllm/v1/engine/core_client.py" line="865" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="super().adjust_request" file="vllm/tool_parsers/minicpm5xml_tool_parser.py" line="484" resolved="false"/>
+        <to function="adjust_request" file="vllm/tool_parsers/mistral_tool_parser.py" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cls._convert_system_message" file="vllm/entrypoints/anthropic/serving.py" line="209" resolved="false"/>
+        <to function="_convert_system_message" file="vllm/entrypoints/anthropic/serving.py" line="227"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="token_str.encode" file="vllm/entrypoints/openai/engine/serving.py" line="249" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="vllm.__version__.encode" file="vllm/compilation/decorators.py" line="259" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="version.parse" file="vllm/distributed/device_communicators/pynccl_allocator.py" line="141" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="asyncio.sleep" file="vllm/renderers/base.py" line="874" resolved="false"/>
+        <to function="sleep" file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="150" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="150" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llm.generate" file="benchmarks/benchmark_batch_invariance.py" line="150" resolved="false"/>
+        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.encode" file="vllm/entrypoints/serve/utils/server_utils.py" line="58" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.output_processor.add_request" file="vllm/v1/engine/llm_engine.py" line="288" resolved="false"/>
+        <to function="add_request" file="vllm/v1/engine/async_llm.py" line="280"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="write_report_group_first" file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="1323" resolved="false"/>
+        <to function="write_report_group_first" file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="1087"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.serve_tokens_stream_generator" file="vllm/entrypoints/serve/disagg/serving.py" line="228" resolved="false"/>
+        <to function="serve_tokens_stream_generator" file="vllm/entrypoints/serve/disagg/serving.py" line="352"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.data.sample" file="vllm/benchmarks/datasets/datasets.py" line="3149" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.data.sample" file="vllm/benchmarks/datasets/datasets.py" line="3149" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.data.sample" file="vllm/benchmarks/datasets/datasets.py" line="3149" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ast.parse" file="tools/pre_commit/check_boolean_context_manager.py" line="29" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ast.parse" file="vllm/tool_parsers/olmo3_tool_parser.py" line="110" resolved="false"/>
+        <to function="parse" file="vllm/parser/harmony.py" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._encoder.encode" file="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" line="1112" resolved="false"/>
+        <to function="encode" file="vllm/v1/engine/async_llm.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/serve/disagg/serving.py" line="215" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="vllm/benchmarks/mm_processor.py" line="538" resolved="false"/>
+        <to function="main" file="vllm/benchmarks/throughput.py" line="1135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/beam_search/online.py" line="86" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/api_server.py" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/beam_search/online.py" line="86" resolved="false"/>
+        <to function="generate" file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.engine_client.generate" file="vllm/entrypoints/generate/beam_search/online.py" line="86" resolved="false"/>
+        <to function="generate" file="vllm/v1/engine/async_llm.py" line="524"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RandomMultiModalDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2387" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RandomMultiModalDataset(&#10;                random_seed=args.seed,&#10;                dataset_path=args.dataset_path,&#10;                disable_shuffle=args.disable_shuffle,&#10;            ).sample" file="vllm/benchmarks/datasets/datasets.py" line="2387" resolved="false"/>
+        <to function="sample" file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
       </relationship>
     </layer>
   </body>

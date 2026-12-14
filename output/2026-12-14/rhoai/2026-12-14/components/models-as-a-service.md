@@ -24,7 +24,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/models-as-a-service](https://github.com/red-hat-data-services/models-as-a-service) |
 | Commit | [c2537bbd12343de998a230c5dc3578de8db853d4](https://github.com/red-hat-data-services/models-as-a-service/commit/c2537bbd12343de998a230c5dc3578de8db853d4) |
-| Extracted | 2026-12-14T13:04:22Z |
+| Extracted | 2026-12-14T13:27:05Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

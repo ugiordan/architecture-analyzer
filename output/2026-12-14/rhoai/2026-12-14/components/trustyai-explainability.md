@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/trustyai-explainability](https://github.com/red-hat-data-services/trustyai-explainability) |
 | Commit | [5f72516e5990c051ac38866b9644a3810657b3cd](https://github.com/red-hat-data-services/trustyai-explainability/commit/5f72516e5990c051ac38866b9644a3810657b3cd) |
-| Extracted | 2026-12-14T13:09:10Z |
+| Extracted | 2026-12-14T13:33:25Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

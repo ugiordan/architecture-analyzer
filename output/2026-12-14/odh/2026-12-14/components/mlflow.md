@@ -17,7 +17,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/mlflow](https://github.com/opendatahub-io/mlflow) |
 | Commit | [258003f81efe61a669e09f72ada1fdeb2af62857](https://github.com/opendatahub-io/mlflow/commit/258003f81efe61a669e09f72ada1fdeb2af62857) |
-| Extracted | 2026-12-14T13:07:15Z |
+| Extracted | 2026-12-14T13:32:29Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -28,7 +28,7 @@
 | Repository | [red-hat-data-services/modelmesh-serving](https://github.com/red-hat-data-services/modelmesh-serving) |
 | Aliases | ModelMesh |
 | Commit | [a75c15b24e86b63751263155d82975f7932e9704](https://github.com/red-hat-data-services/modelmesh-serving/commit/a75c15b24e86b63751263155d82975f7932e9704) |
-| Extracted | 2026-12-14T13:04:54Z |
+| Extracted | 2026-12-14T13:28:38Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

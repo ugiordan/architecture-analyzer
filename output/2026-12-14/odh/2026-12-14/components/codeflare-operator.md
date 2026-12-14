@@ -22,7 +22,7 @@
 | Repository | [opendatahub-io/codeflare-operator](https://github.com/opendatahub-io/codeflare-operator) |
 | Aliases | CodeFlare operator |
 | Commit | [fb0d403419a114d26adcf65215b6a89e723667d8](https://github.com/opendatahub-io/codeflare-operator/commit/fb0d403419a114d26adcf65215b6a89e723667d8) |
-| Extracted | 2026-12-14T13:02:06Z |
+| Extracted | 2026-12-14T13:29:42Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

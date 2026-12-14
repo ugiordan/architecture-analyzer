@@ -6,7 +6,7 @@
       <commit sha="c7599e1ca7421bf889e37a8c6073ab6405995291"/>
     </repository>
     <component>trustyai-service-operator</component>
-    <extracted>2026-12-14T13:04:31Z</extracted>
+    <extracted>2026-12-14T13:30:34Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -9869,24 +9869,24 @@
         <to resource="tas/v1/TrustyAIService"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:425"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:463"/>
-        <to resource="monitoring/v1/ServiceMonitor"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:424"/>
-        <to resource="apps/v1/Deployment"/>
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:427"/>
+        <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Owns">
         <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:426"/>
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:427"/>
-        <to resource="/v1/ConfigMap"/>
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:424"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:463"/>
+        <to resource="monitoring/v1/ServiceMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:425"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LMEvalJobReconciler" file="controllers/lmes/lmevaljob_controller.go:357"/>
@@ -9901,10 +9901,6 @@
         <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="TrustyAIModuleReconciler" file="trustyai-operator-module/pkg/trustyaimodule/reconciler.go:525"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="TrustyAIModuleReconciler" file="trustyai-operator-module/pkg/trustyaimodule/reconciler.go:519"/>
         <to resource="apps/v1/Deployment"/>
       </relationship>
@@ -9913,11 +9909,19 @@
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="TrustyAIModuleReconciler" file="trustyai-operator-module/pkg/trustyaimodule/reconciler.go:525"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go:403"/>
         <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
         <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go:402"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:458"/>
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Watches">
@@ -9929,20 +9933,16 @@
         <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:438"/>
-        <to resource="/v1/Namespace"/>
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:457"/>
+        <to resource="nemo_guardrails/v1alpha1/NemoGuardrails"/>
       </relationship>
       <relationship kind="Watches">
         <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:432"/>
         <to resource="/v1/Pod"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:458"/>
-        <to resource="apps/v1/Deployment"/>
-      </relationship>
-      <relationship kind="Watches">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:457"/>
-        <to resource="nemo_guardrails/v1alpha1/NemoGuardrails"/>
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:438"/>
+        <to resource="/v1/Namespace"/>
       </relationship>
       <relationship kind="Watches">
         <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go:437"/>

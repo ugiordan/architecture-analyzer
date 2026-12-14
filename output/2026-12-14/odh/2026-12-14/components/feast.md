@@ -23,7 +23,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/feast](https://github.com/opendatahub-io/feast) |
 | Commit | [b4fe31109bc1bfab9152f8a8adafb73a7e39fdc8](https://github.com/opendatahub-io/feast/commit/b4fe31109bc1bfab9152f8a8adafb73a7e39fdc8) |
-| Extracted | 2026-12-14T13:05:06Z |
+| Extracted | 2026-12-14T13:29:51Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

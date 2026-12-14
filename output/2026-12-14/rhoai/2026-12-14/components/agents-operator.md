@@ -23,7 +23,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/agents-operator](https://github.com/red-hat-data-services/agents-operator) |
 | Commit | [ff084c7f06a2e41b498605214ed1ee1845659f77](https://github.com/red-hat-data-services/agents-operator/commit/ff084c7f06a2e41b498605214ed1ee1845659f77) |
-| Extracted | 2026-12-14T13:04:22Z |
+| Extracted | 2026-12-14T13:28:50Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

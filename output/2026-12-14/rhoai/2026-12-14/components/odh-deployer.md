@@ -12,7 +12,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/odh-deployer](https://github.com/red-hat-data-services/odh-deployer) |
 | Commit | [f315a7aad26bf15bfa83855846efb8c6fab98a91](https://github.com/red-hat-data-services/odh-deployer/commit/f315a7aad26bf15bfa83855846efb8c6fab98a91) |
-| Extracted | 2026-12-14T13:09:00Z |
+| Extracted | 2026-12-14T13:33:00Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

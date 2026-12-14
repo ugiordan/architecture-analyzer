@@ -26,7 +26,7 @@
 | Repository | [opendatahub-io/odh-dashboard](https://github.com/opendatahub-io/odh-dashboard) |
 | Aliases | ODH Dashboard |
 | Commit | [f6474ded6658d0de89d9c20c13a3e30868d20dbb](https://github.com/opendatahub-io/odh-dashboard/commit/f6474ded6658d0de89d9c20c13a3e30868d20dbb) |
-| Extracted | 2026-12-14T13:02:04Z |
+| Extracted | 2026-12-14T13:29:27Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -42,8 +42,8 @@
 
 | Method | Path | Description | Source |
 |--------|------|-------------|--------|
-| * | / |  | [`packages/notebooks/upstream/workspaces/backend/api/app.go:152`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/api/app.go#L152) |
 | * | / |  | [`distributions/core-bff/bff/internal/api/routes.go:141`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/distributions/core-bff/bff/internal/api/routes.go#L141) |
+| * | / |  | [`packages/notebooks/upstream/workspaces/backend/api/app.go:152`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/api/app.go#L152) |
 | GET | /api/v1/admin-subscriptions |  | [`packages/maas/bff/openapi.yaml`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/maas/bff/openapi.yaml) |
 | GET | /api/v1/all-groups |  | [`packages/maas/bff/openapi.yaml`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/maas/bff/openapi.yaml) |
 | GET | /api/v1/all-maas-models |  | [`packages/maas/bff/openapi.yaml`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/maas/bff/openapi.yaml) |
@@ -93,8 +93,8 @@
 | POST | /api/v1alpha1/data/test/credentials |  | [`packages/data-connect-hub/bff/internal/api/test_credentials_handler.go:80`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/data-connect-hub/bff/internal/api/test_credentials_handler.go#L80) |
 | GET | /healthcheck |  | [`packages/model-registry/upstream/bff/openapi/swagger.yaml`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/model-registry/upstream/bff/openapi/swagger.yaml) |
 | GET | /healthcheck |  | [`packages/maas/bff/openapi.yaml`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/maas/bff/openapi.yaml) |
-| GET | /healthcheck |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
 | GET | /healthcheck |  | [`packages/model-registry/upstream/bff/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/model-registry/upstream/bff/openapi/swagger.json) |
+| GET | /healthcheck |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
 | GET | /namespaces |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
 | GET | /persistentvolumeclaims/{namespace} |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
 | POST | /persistentvolumeclaims/{namespace} |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/opendatahub-io/odh-dashboard/blob/f6474ded6658d0de89d9c20c13a3e30868d20dbb/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |

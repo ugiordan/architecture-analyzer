@@ -25,7 +25,7 @@
 | Repository | [opendatahub-io/trustyai-service-operator](https://github.com/opendatahub-io/trustyai-service-operator) |
 | Aliases | TrustyAI operator |
 | Commit | [c7599e1ca7421bf889e37a8c6073ab6405995291](https://github.com/opendatahub-io/trustyai-service-operator/commit/c7599e1ca7421bf889e37a8c6073ab6405995291) |
-| Extracted | 2026-12-14T13:02:17Z |
+| Extracted | 2026-12-14T13:28:05Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -70,7 +70,7 @@
 **trustyai-service-operator-controller-manager / manager**
 
 - Ports: 9443/TCP (webhook-server), 8081/TCP (health)
-- Env: `GOMEMLIMIT=630MiB`, `RELATED_IMAGE_ODH_EVAL_HUB_INSPECTAI_IMAGE=quay.io/evalhub/community-inspect:v1.1.0`, `RELATED_IMAGE_ODH_EVAL_HUB_LIGHTEVAL_IMAGE=quay.io/evalhub/community-lighteval:v1.1.0`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_TA_LMES_JOB_IMAGE=quay.io/opendatahub/ta-lmes-job:odh-stable`, `RELATED_IMAGE_ODH_EVAL_HUB_IMAGE=quay.io/evalhub/evalhub:latest`, `RELATED_IMAGE_ODH_TA_LMES_DRIVER_IMAGE=quay.io/opendatahub/ta-lmes-driver:odh-stable`, `RELATED_IMAGE_ODH_TRUSTYAI_GARAK_LLS_PROVIDER_DSP_IMAGE=quay.io/trustyai/trustyai-garak-lls-provider-dsp:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_NEMO_GUARDRAILS_SERVER_IMAGE=quay.io/trustyai/nemo-guardrails-server:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_SERVICE_PY_IMAGE=quay.io/trustyai/trustyai-service-python:latest`
+- Env: `RELATED_IMAGE_ODH_TA_LMES_DRIVER_IMAGE=quay.io/opendatahub/ta-lmes-driver:odh-stable`, `RELATED_IMAGE_ODH_TA_LMES_JOB_IMAGE=quay.io/opendatahub/ta-lmes-job:odh-stable`, `RELATED_IMAGE_ODH_TRUSTYAI_GARAK_LLS_PROVIDER_DSP_IMAGE=quay.io/trustyai/trustyai-garak-lls-provider-dsp:latest`, `GOMEMLIMIT=630MiB`, `RELATED_IMAGE_ODH_EVAL_HUB_LIGHTEVAL_IMAGE=quay.io/evalhub/community-lighteval:v1.1.0`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_TRUSTYAI_NEMO_GUARDRAILS_SERVER_IMAGE=quay.io/trustyai/nemo-guardrails-server:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_SERVICE_PY_IMAGE=quay.io/trustyai/trustyai-service-python:latest`, `RELATED_IMAGE_ODH_EVAL_HUB_IMAGE=quay.io/evalhub/evalhub:latest`, `RELATED_IMAGE_ODH_EVAL_HUB_INSPECTAI_IMAGE=quay.io/evalhub/community-inspect:v1.1.0`
 
 
 

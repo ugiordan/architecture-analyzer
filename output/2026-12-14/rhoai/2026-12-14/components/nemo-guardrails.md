@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/NeMo-Guardrails](https://github.com/red-hat-data-services/NeMo-Guardrails) |
 | Commit | [16de0b56f82ce7dab5105beb26297cd230ddd7e7](https://github.com/red-hat-data-services/NeMo-Guardrails/commit/16de0b56f82ce7dab5105beb26297cd230ddd7e7) |
-| Extracted | 2026-12-14T13:09:04Z |
+| Extracted | 2026-12-14T13:33:17Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

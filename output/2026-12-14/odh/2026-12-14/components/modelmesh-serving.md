@@ -28,7 +28,7 @@
 | Repository | [opendatahub-io/modelmesh-serving](https://github.com/opendatahub-io/modelmesh-serving) |
 | Aliases | ModelMesh |
 | Commit | [1fcf541d867ceb459fbc76aa1e2bef102c4816db](https://github.com/opendatahub-io/modelmesh-serving/commit/1fcf541d867ceb459fbc76aa1e2bef102c4816db) |
-| Extracted | 2026-12-14T13:02:15Z |
+| Extracted | 2026-12-14T13:28:04Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

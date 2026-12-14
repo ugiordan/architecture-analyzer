@@ -13,7 +13,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/caikit-nlp](https://github.com/red-hat-data-services/caikit-nlp) |
 | Commit | [0d714d3a0577adbc9777dc9371f73125179250a3](https://github.com/red-hat-data-services/caikit-nlp/commit/0d714d3a0577adbc9777dc9371f73125179250a3) |
-| Extracted | 2026-12-14T13:09:01Z |
+| Extracted | 2026-12-14T13:33:13Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

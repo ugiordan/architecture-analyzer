@@ -17,7 +17,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/llm-d-kv-cache](https://github.com/red-hat-data-services/llm-d-kv-cache) |
 | Commit | [9fb632396c4dc8d0d16bfa476aea0275d204568c](https://github.com/red-hat-data-services/llm-d-kv-cache/commit/9fb632396c4dc8d0d16bfa476aea0275d204568c) |
-| Extracted | 2026-12-14T13:07:35Z |
+| Extracted | 2026-12-14T13:31:04Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -21,7 +21,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/llm-d-inference-scheduler](https://github.com/opendatahub-io/llm-d-inference-scheduler) |
 | Commit | [54103e34713f535bfafe14a60e7a04748c9984a7](https://github.com/opendatahub-io/llm-d-inference-scheduler/commit/54103e34713f535bfafe14a60e7a04748c9984a7) |
-| Extracted | 2026-12-14T13:06:32Z |
+| Extracted | 2026-12-14T13:31:31Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

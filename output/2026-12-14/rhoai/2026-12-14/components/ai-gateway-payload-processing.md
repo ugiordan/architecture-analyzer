@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/ai-gateway-payload-processing](https://github.com/red-hat-data-services/ai-gateway-payload-processing) |
 | Commit | [a0b4b2f153bf9c355f3d6bdf2df7838f1ce0a859](https://github.com/red-hat-data-services/ai-gateway-payload-processing/commit/a0b4b2f153bf9c355f3d6bdf2df7838f1ce0a859) |
-| Extracted | 2026-12-14T13:09:28Z |
+| Extracted | 2026-12-14T13:33:59Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

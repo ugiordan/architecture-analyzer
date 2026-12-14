@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/modelmesh-runtime-adapter](https://github.com/red-hat-data-services/modelmesh-runtime-adapter) |
 | Commit | [3a44744925852090448a575193bcdffc426800b9](https://github.com/red-hat-data-services/modelmesh-runtime-adapter/commit/3a44744925852090448a575193bcdffc426800b9) |
-| Extracted | 2026-12-14T13:09:17Z |
+| Extracted | 2026-12-14T13:33:33Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/argo-workflows](https://github.com/opendatahub-io/argo-workflows) |
 | Commit | [48627a65b9d1f009e3714ccd3e7247401ed225b5](https://github.com/opendatahub-io/argo-workflows/commit/48627a65b9d1f009e3714ccd3e7247401ed225b5) |
-| Extracted | 2026-12-14T13:07:03Z |
+| Extracted | 2026-12-14T13:32:06Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -111,19 +111,19 @@
 | * | /oauth2/callback |  | [`server/apiserver/argoserver.go:408`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/server/apiserver/argoserver.go#L408) |
 | * | /oauth2/redirect |  | [`server/apiserver/argoserver.go:407`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/server/apiserver/argoserver.go#L407) |
 | POST | /template.execute |  | [`pkg/plugins/executor/swagger.yml`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/plugins/executor/swagger.yml) |
-| * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:833`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L833) |
-| * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:626`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L626) |
-| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:639`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/sensor/sensor.pb.gw.go#L639) |
-| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1456`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflow/workflow.pb.gw.go#L1456) |
-| * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:452`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L452) |
-| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1841`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflow/workflow.pb.gw.go#L1841) |
-| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:826`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/sensor/sensor.pb.gw.go#L826) |
+| * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:584`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/eventsource/eventsource.pb.gw.go#L584) |
 | * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:1043`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L1043) |
 | * | DELETE |  | [`pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go:480`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go#L480) |
-| * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:584`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/eventsource/eventsource.pb.gw.go#L584) |
+| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:639`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/sensor/sensor.pb.gw.go#L639) |
 | * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:748`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/eventsource/eventsource.pb.gw.go#L748) |
-| * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:793`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L793) |
+| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1841`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflow/workflow.pb.gw.go#L1841) |
+| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1456`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflow/workflow.pb.gw.go#L1456) |
+| * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:452`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L452) |
+| * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:833`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L833) |
 | * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:619`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L619) |
+| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:826`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/sensor/sensor.pb.gw.go#L826) |
+| * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:793`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L793) |
+| * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:626`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L626) |
 | * | DELETE |  | [`pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go:676`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go#L676) |
 | * | GET |  | [`pkg/apiclient/info/info.pb.gw.go:303`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/info/info.pb.gw.go#L303) |
 | * | GET |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:2041`](https://github.com/opendatahub-io/argo-workflows/blob/48627a65b9d1f009e3714ccd3e7247401ed225b5/pkg/apiclient/workflow/workflow.pb.gw.go#L2041) |

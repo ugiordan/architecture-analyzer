@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/kube-auth-proxy](https://github.com/opendatahub-io/kube-auth-proxy) |
 | Commit | [f13e051a629edd6072751553354f759af74e027b](https://github.com/opendatahub-io/kube-auth-proxy/commit/f13e051a629edd6072751553354f759af74e027b) |
-| Extracted | 2026-12-14T13:05:02Z |
+| Extracted | 2026-12-14T13:29:45Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

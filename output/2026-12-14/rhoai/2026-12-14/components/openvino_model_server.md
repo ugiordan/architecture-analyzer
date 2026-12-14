@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/openvino_model_server](https://github.com/red-hat-data-services/openvino_model_server) |
 | Commit | [32d53dd8390d05a525f0fc3d94f196499e17e6bb](https://github.com/red-hat-data-services/openvino_model_server/commit/32d53dd8390d05a525f0fc3d94f196499e17e6bb) |
-| Extracted | 2026-12-14T13:09:13Z |
+| Extracted | 2026-12-14T13:33:29Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

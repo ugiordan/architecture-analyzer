@@ -19,7 +19,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/kuberay](https://github.com/opendatahub-io/kuberay) |
 | Commit | [e2b85bf7c3476dfd3224fa5cdaa67f235115eb53](https://github.com/opendatahub-io/kuberay/commit/e2b85bf7c3476dfd3224fa5cdaa67f235115eb53) |
-| Extracted | 2026-12-14T13:08:34Z |
+| Extracted | 2026-12-14T13:33:02Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

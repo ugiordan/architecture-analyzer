@@ -6,7 +6,7 @@
       <commit sha="026a918f1e9f5c67ed8c6322d5bbccdf15ed08a5"/>
     </repository>
     <component>training-operator</component>
-    <extracted>2026-12-14T13:05:23Z</extracted>
+    <extracted>2026-12-14T13:28:06Z</extracted>
     <layer name="security"/>
     <languages>
       <language name="go"/>
@@ -2336,95 +2336,131 @@
         <binding name="training-operator-webhook" subject="ServiceAccount:training-operator" source="manifests/base/rbac/webhook-secret-role-binding.yaml"/>
       </resource>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="451" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="512" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="567" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Get" file="pkg/controller.v1/tensorflow/job_test.go" line="597" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="389" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="251" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.Get" file="pkg/controller.v1/mpi/mpijob_controller.go" line="877" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="150" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="163" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="163" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="288" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client.KubeflowV1().TestJobs(namespace).Watch" file="test_job/client/informers/externalversions/test_job/v1/testjob.go" line="69" resolved="false"/>
+        <from function="c.Watch" file="pkg/controller.v1/xgboost/xgboostjob_controller.go" line="217" resolved="false"/>
         <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
       </relationship>
       <relationship kind="calls">
-        <from function="client.KubeflowV1().XGBoostJobs(namespace).Watch" file="pkg/client/informers/externalversions/kubeflow.org/v1/xgboostjob.go" line="69" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="208" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="218" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/jax/jaxjob_controller.go" line="186" resolved="false"/>
         <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
       </relationship>
       <relationship kind="calls">
-        <from function="client.Create" file="pkg/controller.v1/tensorflow/testutil/service.go" line="79" resolved="false"/>
+        <from function="pgctl.GetPodGroup" file="pkg/controller.v1/common/scheduling.go" line="67" resolved="false"/>
+        <to function="GetPodGroup" file="pkg/controller.v1/control/podgroup_control.go" line="159"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="873" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="542" resolved="false"/>
         <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="257" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="249" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="391" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/pod_test.go" line="407" resolved="false"/>
+        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/job_test.go" line="63" resolved="false"/>
         <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="831" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="263" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="202" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="jc.Get" file="pkg/controller.v1/mpi/mpijob_controller.go" line="311" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="637" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/job_test.go" line="409" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="258" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/pytorch/pytorchjob_controller.go" line="233" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="324" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="271" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="309" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="393" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="628" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v.Client.SchedulingV1beta1().PodGroups(pg.GetNamespace()).Create" file="pkg/controller.v1/control/podgroup_control.go" line="116" resolved="false"/>
         <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="388" resolved="false"/>
+        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="206" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="121" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="411" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="666" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="336" resolved="false"/>
+        <from function="sets.List" file="pkg/webhooks/pytorch/pytorchjob_webhook_test.go" line="335" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="jc.PodLister.Pods(job.GetNamespace()).List" file="pkg/controller.v1/common/pod.go" line="235" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/jax/jaxjob_controller.go" line="211" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="627" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="230" resolved="false"/>
+        <from function="jc.Get" file="pkg/controller.v1/mpi/mpijob_controller.go" line="759" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="853" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="498" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.client.Get" file="pkg/controller.v1/jax/jaxjob_controller.go" line="124" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
@@ -2432,355 +2468,19 @@
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller.go" line="201" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1120" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="375" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="208" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="208" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="135" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="212" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="984" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1099" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/job_test.go" line="274" resolved="false"/>
-        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/xgboost/xgboostjob_controller.go" line="217" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.KubeClientSet.CoreV1().ServiceAccounts(mpiJob.Namespace).Create" file="pkg/controller.v1/mpi/mpijob_controller.go" line="743" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="622" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="541" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="253" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="616" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="713" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="170" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="170" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="678" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="246" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.Get" file="pkg/controller.v1/mpi/mpijob_controller.go" line="133" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="899" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller.go" line="255" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="440" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="718" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="247" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.createNewPod" file="pkg/controller.v1/common/pod.go" line="321" resolved="false"/>
-        <to function="createNewPod" file="pkg/controller.v1/common/pod.go" line="383"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="406" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="502" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/tensorflow/tfjob_controller.go" line="189" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/job_test.go" line="288" resolved="false"/>
-        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="462" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="214" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="711" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="129" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client.Create" file="pkg/controller.v1/tensorflow/status_test.go" line="485" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/job_test.go" line="409" resolved="false"/>
-        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="872" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="241" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="521" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="683" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="784" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.List" file="pkg/controller.v1/pytorch/pytorchjob_controller.go" line="301" resolved="false"/>
-        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.List" file="pkg/controller.v1/tensorflow/tfjob_controller.go" line="286" resolved="false"/>
-        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="477" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/job_test.go" line="63" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="252" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="56" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v.Client.SchedulingV1beta1().PodGroups(namespace).Get" file="pkg/controller.v1/control/podgroup_control.go" line="94" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="218" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="576" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/pytorch/pytorchjob_controller.go" line="223" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v.Client.SchedulingV1beta1().PodGroups(pg.GetNamespace()).Create" file="pkg/controller.v1/control/podgroup_control.go" line="116" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="628" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="187" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="922" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.get_job_pods" file="sdk/python/kubeflow/training/api/training_client.py" line="1307" resolved="false"/>
-        <to function="get_job_pods" file="sdk/python/kubeflow/training/api/training_client.py" line="1086"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="500" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.request" file="sdk/python/kubeflow/training/api_client.py" line="181" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.request" file="sdk/python/kubeflow/training/api_client.py" line="181" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="o.Watch" file="test_job/client/clientset/versioned/fake/clientset_generated.go" line="48" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="182" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="365" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="199" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Get" file="pkg/controller.v1/tensorflow/job_test.go" line="581" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="263" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="400" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="647" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="407" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="908" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="289" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="390" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="395" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="390" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="327" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="bootstrapClient.Get" file="cmd/training-operator.v1/main.go" line="106" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.request" file="sdk/python/kubeflow/training/rest.py" line="275" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.request" file="sdk/python/kubeflow/training/rest.py" line="275" resolved="false"/>
-        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="294" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="127" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="933" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="592" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="202" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="265" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="571" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Create" file="pkg/controller.v1/tensorflow/job_test.go" line="552" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="212" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client.Create" file="pkg/controller.v1/tensorflow/status_test.go" line="522" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1023" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="259" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="207" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
@@ -2788,103 +2488,47 @@
         <to function="GetJobFromInformerCache" file="pkg/controller.v1/jax/jaxjob_controller.go" line="240"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="268" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="514" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="257" resolved="false"/>
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/pod_test.go" line="360" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.apiReader.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller.go" line="266" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="c.Watch" file="pkg/controller.v1/jax/jaxjob_controller.go" line="179" resolved="false"/>
-        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+        <from function="client.KubeflowV1().PaddleJobs(namespace).List" file="pkg/client/informers/externalversions/kubeflow.org/v1/paddlejob.go" line="63" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="221" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="215" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="250" resolved="false"/>
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="207" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="706" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="121" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.Controller.ReconcilePods" file="pkg/controller.v1/common/job.go" line="339" resolved="false"/>
-        <to function="ReconcilePods" file="pkg/controller.v1/common/pod.go" line="269"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="182" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="508" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="241" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="922" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="583" resolved="false"/>
+        <from function="r.client.Get" file="pkg/controller.v1/jax/jaxjob_controller.go" line="242" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="471" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Get" file="pkg/controller.v1/tensorflow/job_test.go" line="558" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="328" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="242" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.KubeClientSet.CoreV1().ConfigMaps(mpiJob.Namespace).Create" file="pkg/controller.v1/mpi/mpijob_controller.go" line="697" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="139" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="269" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="484" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client.Get" file="pkg/controller.v1/tensorflow/status_test.go" line="565" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="175" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="117" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="jc.Get" file="pkg/controller.v1/mpi/mpijob_controller.go" line="759" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="490" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="464" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="392" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="711" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
@@ -2892,12 +2536,376 @@
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="310" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="639" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1107" resolved="false"/>
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="488" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/xgboost/xgboostjob_controller.go" line="207" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/pod_test.go" line="407" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="142" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/suite_test.go" line="127" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="343" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="226" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="498" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="143" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="499" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1076" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="321" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="224" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="616" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1023" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.Create" file="pkg/controller.v1/tensorflow/job_test.go" line="552" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.List" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller.go" line="291" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller.go" line="188" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="163" resolved="false"/>
+        <to function="request" file="sdk/python/kubeflow/training/api_client.py" line="388"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.pool_manager.request" file="sdk/python/kubeflow/training/rest.py" line="163" resolved="false"/>
+        <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="518" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="576" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller.go" line="125" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="967" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="541" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="329" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="288" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="jc.Controller.ReconcilePods" file="pkg/controller.v1/common/job.go" line="339" resolved="false"/>
+        <to function="ReconcilePods" file="pkg/controller.v1/common/pod.go" line="269"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="jc.KubeClientSet.CoreV1().ServiceAccounts(mpiJob.Namespace).Create" file="pkg/controller.v1/mpi/mpijob_controller.go" line="743" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="240" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="256" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/mpi/mpijob_controller.go" line="252" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="342" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="121" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.client.Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="85" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="703" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="502" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.KubeClient.CoreV1().Pods(namespace).Get" file="pkg/controller.v1/control/pod_control.go" line="173" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="195" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="372" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/tensorflow/tfjob_controller.go" line="204" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="171" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/pod_test.go" line="570" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="jc.KubeClientSet.CoreV1().ConfigMaps(mpiJob.Namespace).Create" file="pkg/controller.v1/mpi/mpijob_controller.go" line="697" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="175" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="190" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="966" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="380" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tftestutil.SetPodsStatuses" file="pkg/controller.v1/tensorflow/job_test.go" line="380" resolved="false"/>
+        <to function="SetPodsStatuses" file="pkg/controller.v1/tensorflow/testutil/pod.go" line="75"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.KubeflowV1().TFJobs(namespace).List" file="pkg/client/informers/externalversions/kubeflow.org/v1/tfjob.go" line="63" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="655" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1012" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="329" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/job_test.go" line="274" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="246" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="566" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="400" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="249" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="255" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="219" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="718" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="625" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="442" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.KubeflowV1().MPIJobs(namespace).List" file="pkg/client/informers/externalversions/kubeflow.org/v1/mpijob.go" line="63" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="257" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1113" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="129" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="289" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="553" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="959" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.KubeflowV1().MPIJobs(namespace).Watch" file="pkg/client/informers/externalversions/kubeflow.org/v1/mpijob.go" line="69" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="417" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="464" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="388" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.KubeClient.CoreV1().Services(namespace).Create" file="pkg/controller.v1/control/service_control.go" line="94" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Watch" file="pkg/controller.v1/pytorch/pytorchjob_controller.go" line="214" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="268" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="352" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="377" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="o.Watch" file="test_job/client/clientset/versioned/fake/clientset_generated.go" line="48" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="411" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="setStatusForTest" file="pkg/controller.v1/tensorflow/pod_test.go" line="556" resolved="false"/>
+        <to function="setStatusForTest" file="pkg/controller.v1/tensorflow/status_test.go" line="459"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.KubeflowV1().PyTorchJobs(namespace).Watch" file="pkg/client/informers/externalversions/kubeflow.org/v1/pytorchjob.go" line="69" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="345" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/pod_test.go" line="269" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="406" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Create" file="pkg/controller.v1/tensorflow/pod_test.go" line="288" resolved="false"/>
+        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="322" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="557" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/paddlepaddle/paddlepaddle_controller_test.go" line="477" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/xgboost/xgboostjob_controller_test.go" line="400" resolved="false"/>
+        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.KubeflowV1().PyTorchJobs(namespace).List" file="pkg/client/informers/externalversions/kubeflow.org/v1/pytorchjob.go" line="63" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
       </relationship>
       <relationship kind="calls">
         <from function="self.request" file="sdk/python/kubeflow/training/rest.py" line="265" resolved="false"/>
@@ -2908,32 +2916,24 @@
         <to function="request" file="sdk/python/kubeflow/training/rest.py" line="109"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/jax/jaxjob_controller_test.go" line="219" resolved="false"/>
+        <from function="c.Watch" file="pkg/controller.v1/jax/jaxjob_controller.go" line="201" resolved="false"/>
+        <to function="Watch" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="498" resolved="false"/>
         <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
       </relationship>
       <relationship kind="calls">
-        <from function="pgctl.GetPodGroup" file="pkg/controller.v1/common/scheduling.go" line="36" resolved="false"/>
-        <to function="GetPodGroup" file="pkg/controller.v1/control/podgroup_control.go" line="159"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="1026" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="289" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Get" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="362" resolved="false"/>
-        <to function="Get" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="66"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/mpi/mpijob_controller_test.go" line="715" resolved="false"/>
+        <from function="client.Create" file="pkg/controller.v1/tensorflow/status_test.go" line="560" resolved="false"/>
         <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testK8sClient.Create" file="pkg/controller.v1/pytorch/pytorchjob_controller_test.go" line="202" resolved="false"/>
-        <to function="Create" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="111"/>
+        <from function="testK8sClient.List" file="pkg/controller.v1/tensorflow/tfjob_controller_test.go" line="215" resolved="false"/>
+        <to function="List" file="test_job/client/clientset/versioned/typed/test_job/v1/testjob.go" line="79"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tftestutil.SetPodsStatuses" file="pkg/controller.v1/tensorflow/job_test.go" line="263" resolved="false"/>
+        <to function="SetPodsStatuses" file="pkg/controller.v1/tensorflow/testutil/pod.go" line="75"/>
       </relationship>
     </layer>
   </body>

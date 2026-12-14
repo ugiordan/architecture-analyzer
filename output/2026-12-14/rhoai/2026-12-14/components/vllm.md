@@ -10,7 +10,7 @@ vllm is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/vllm](https://github.com/red-hat-data-services/vllm) |
 | Commit | [38d96d28b60201adde15941c79516212d766147e](https://github.com/red-hat-data-services/vllm/commit/38d96d28b60201adde15941c79516212d766147e) |
-| Extracted | 2026-12-14T13:09:29Z |
+| Extracted | 2026-12-14T13:33:53Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

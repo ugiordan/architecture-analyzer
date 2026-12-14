@@ -6,7 +6,7 @@
       <commit sha="2cf6fce4a978bbf81ce95a0e0a651afd0e88f617"/>
     </repository>
     <component>kubeflow</component>
-    <extracted>2026-12-14T13:03:31Z</extracted>
+    <extracted>2026-12-14T13:26:45Z</extracted>
     <layer name="upgrade"/>
   </head>
   <body>
@@ -770,12 +770,28 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="(&amp;NotebookReconciler{&#10;&#9;&#9;Client:        k8sManager.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;notebook-controller&quot;),&#10;&#9;&#9;Scheme:        k8sManager.GetScheme(),&#10;&#9;&#9;Metrics:       controllermetrics.NewMetrics(k8sManager.GetClient()),&#10;&#9;&#9;EventRecorder: k8sManager.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/controllers/suite_test.go" line="80" resolved="false"/>
+        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;NotebookReconciler{&#10;&#9;&#9;Client:        k8sManager.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;notebook-controller&quot;),&#10;&#9;&#9;Scheme:        k8sManager.GetScheme(),&#10;&#9;&#9;Metrics:       controllermetrics.NewMetrics(k8sManager.GetClient()),&#10;&#9;&#9;EventRecorder: k8sManager.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/controllers/suite_test.go" line="80" resolved="false"/>
+        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
+        <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
       <relationship kind="calls">
         <from function="watcher.SetupWithManager" file="components/notebook-controller/main.go" line="131" resolved="false"/>
@@ -790,15 +806,15 @@
         <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
+        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
+        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
+        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
         <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
       <relationship kind="calls">
@@ -806,40 +822,24 @@
         <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
       <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
       </relationship>
       <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
       </relationship>
       <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="components/odh-notebook-controller/main.go" line="478" resolved="false"/>
+        <from function="(&amp;controllers.CullingReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;&#9;Log:    ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Culler&quot;),&#10;&#9;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="149" resolved="false"/>
         <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
+        <from function="(&amp;NotebookReconciler{&#10;&#9;&#9;Client:        k8sManager.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;notebook-controller&quot;),&#10;&#9;&#9;Scheme:        k8sManager.GetScheme(),&#10;&#9;&#9;Metrics:       controllermetrics.NewMetrics(k8sManager.GetClient()),&#10;&#9;&#9;EventRecorder: k8sManager.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/controllers/suite_test.go" line="80" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
+        <from function="(&amp;NotebookReconciler{&#10;&#9;&#9;Client:        k8sManager.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;notebook-controller&quot;),&#10;&#9;&#9;Scheme:        k8sManager.GetScheme(),&#10;&#9;&#9;Metrics:       controllermetrics.NewMetrics(k8sManager.GetClient()),&#10;&#9;&#9;EventRecorder: k8sManager.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/controllers/suite_test.go" line="80" resolved="false"/>
         <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.NotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;Notebook&quot;),&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Metrics:       controller_metrics.NewMetrics(mgr.GetClient()),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;notebook-controller&quot;),&#10;&#9;}).SetupWithManager" file="components/notebook-controller/main.go" line="137" resolved="false"/>
-        <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
-        <to function="SetupWithManager" file="components/notebook-controller/controllers/culling_controller.go" line="570"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
-        <to function="SetupWithManager" file="components/notebook-controller/controllers/notebook_controller.go" line="778"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.OpenshiftNotebookReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;Namespace:     namespace,&#10;&#9;&#9;Scheme:        mgr.GetScheme(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;EventRecorder: mgr.GetEventRecorderFor(&quot;odh-notebook-controller&quot;),&#10;&#9;&#9;APIReader:     mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEnabled: mlflowEnabled,&#10;&#9;&#9;GatewayURL:    gatewayURL,&#10;&#9;}).SetupWithManager" file="components/odh-notebook-controller/main.go" line="404" resolved="false"/>
-        <to function="SetupWithManager" file="components/odh-notebook-controller/controllers/notebook_controller.go" line="774"/>
       </relationship>
     </layer>
   </body>

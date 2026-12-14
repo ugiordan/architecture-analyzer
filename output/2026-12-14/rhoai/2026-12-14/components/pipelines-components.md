@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/pipelines-components](https://github.com/red-hat-data-services/pipelines-components) |
 | Commit | [253cf408fda16e258123040c7a7a6b51d6e72d40](https://github.com/red-hat-data-services/pipelines-components/commit/253cf408fda16e258123040c7a7a6b51d6e72d40) |
-| Extracted | 2026-12-14T13:09:16Z |
+| Extracted | 2026-12-14T13:33:45Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -6,7 +6,7 @@
       <commit sha="c81f9d4aa41180f258497b224baba7bbb3d46e1c"/>
     </repository>
     <component>ogx-k8s-operator</component>
-    <extracted>2026-12-14T13:06:02Z</extracted>
+    <extracted>2026-12-14T13:30:06Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="go"/>
@@ -1322,44 +1322,12 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="result.securityProfileWatcher(mgr.GetClient(), cancel, logger).SetupWithManager" file="ogx-module/pkg/tls/tls.go" line="187" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="result.securityProfileWatcher(mgr.GetClient(), cancel, logger).SetupWithManager" file="ogx-module/pkg/tls/tls.go" line="187" resolved="false"/>
-        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="main.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="main.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="pkg/tls/tls.go" line="310" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="pkg/tls/tls.go" line="310" resolved="false"/>
-        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.resolveEffectivePVCName" file="controllers/ogxserver_controller.go" line="1318" resolved="false"/>
-        <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
+        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="210" resolved="false"/>
+        <to function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="613"/>
       </relationship>
       <relationship kind="calls">
         <from function="loadCR" file="cmd/configgen/main.go" line="75" resolved="false"/>
         <to function="loadCR" file="cmd/configgen/main.go" line="141"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="setupWebhook" file="main.go" line="191" resolved="false"/>
-        <to function="setupWebhook" file="main.go" line="79"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="387" resolved="false"/>
-        <to function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="613"/>
       </relationship>
       <relationship kind="calls">
         <from function="controllerogx.NewReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;cfg,&#10;&#9;&#9;dynamicClient,&#10;&#9;&#9;discoveryClient,&#10;&#9;).SetupWithManager" file="ogx-module/cmd/ogx-module/main.go" line="117" resolved="false"/>
@@ -1378,24 +1346,56 @@
         <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
       </relationship>
       <relationship kind="calls">
-        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="210" resolved="false"/>
+        <from function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="426" resolved="false"/>
+        <to function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="443"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="387" resolved="false"/>
         <to function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="613"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.resolveEffectivePVCName" file="controllers/ogxserver_controller.go" line="1318" resolved="false"/>
+        <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="result.securityProfileWatcher(mgr.GetClient(), cancel, logger).SetupWithManager" file="ogx-module/pkg/tls/tls.go" line="187" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="result.securityProfileWatcher(mgr.GetClient(), cancel, logger).SetupWithManager" file="ogx-module/pkg/tls/tls.go" line="187" resolved="false"/>
+        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="pkg/tls/tls.go" line="310" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="pkg/tls/tls.go" line="310" resolved="false"/>
+        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validateWithEnvTest" file="cmd/configgen/main.go" line="178" resolved="false"/>
+        <to function="validateWithEnvTest" file="cmd/configgen/main.go" line="200"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="setupWebhook" file="main.go" line="191" resolved="false"/>
+        <to function="setupWebhook" file="main.go" line="79"/>
       </relationship>
       <relationship kind="calls">
         <from function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="90" resolved="false"/>
         <to function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="97"/>
       </relationship>
       <relationship kind="calls">
-        <from function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="426" resolved="false"/>
-        <to function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="443"/>
+        <from function="reconciler.SetupWithManager" file="main.go" line="101" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="843"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="main.go" line="101" resolved="false"/>
+        <to function="SetupWithManager" file="ogx-module/internal/controller/ogx/reconciler.go" line="138"/>
       </relationship>
       <relationship kind="calls">
         <from function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="94" resolved="false"/>
         <to function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="97"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validateWithEnvTest" file="cmd/configgen/main.go" line="178" resolved="false"/>
-        <to function="validateWithEnvTest" file="cmd/configgen/main.go" line="200"/>
       </relationship>
     </layer>
   </body>

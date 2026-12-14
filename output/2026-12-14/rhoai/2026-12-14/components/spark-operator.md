@@ -27,7 +27,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/spark-operator](https://github.com/red-hat-data-services/spark-operator) |
 | Commit | [068807e613a3880e18d7045d969907f8355a1767](https://github.com/red-hat-data-services/spark-operator/commit/068807e613a3880e18d7045d969907f8355a1767) |
-| Extracted | 2026-12-14T13:04:22Z |
+| Extracted | 2026-12-14T13:29:03Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

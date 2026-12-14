@@ -26,7 +26,7 @@
 | Repository | [opendatahub-io/odh-model-controller](https://github.com/opendatahub-io/odh-model-controller) |
 | Aliases | ODH Model Controller, omc |
 | Commit | [b2801b8e25cc49f2d6358d42e3e0ef14d8183003](https://github.com/opendatahub-io/odh-model-controller/commit/b2801b8e25cc49f2d6358d42e3e0ef14d8183003) |
-| Extracted | 2026-12-14T13:02:08Z |
+| Extracted | 2026-12-14T13:26:41Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
@@ -112,7 +112,7 @@
 **odh-model-controller / manager**
 
 - Ports: 9443/TCP (webhook-server)
-- Env: `MODELREGISTRY_STATE=removed`, `NIM_STATE=managed`, `GOMEMLIMIT=1800MiB`, `KSERVE_STATE=managed`
+- Env: `GOMEMLIMIT=1800MiB`, `KSERVE_STATE=managed`, `MODELREGISTRY_STATE=removed`, `NIM_STATE=managed`
 
 
 

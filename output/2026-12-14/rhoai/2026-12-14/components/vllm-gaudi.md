@@ -13,7 +13,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/vllm-gaudi](https://github.com/red-hat-data-services/vllm-gaudi) |
 | Commit | [f99bf2d7895e601db30f4a18eaaaa4f012a07c5f](https://github.com/red-hat-data-services/vllm-gaudi/commit/f99bf2d7895e601db30f4a18eaaaa4f012a07c5f) |
-| Extracted | 2026-12-14T13:09:29Z |
+| Extracted | 2026-12-14T13:33:58Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

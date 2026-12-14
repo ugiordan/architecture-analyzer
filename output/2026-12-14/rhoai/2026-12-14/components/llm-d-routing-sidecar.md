@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/llm-d-routing-sidecar](https://github.com/red-hat-data-services/llm-d-routing-sidecar) |
 | Commit | [5ebaca1ec1c95619e3692a45988ad476532e60c8](https://github.com/red-hat-data-services/llm-d-routing-sidecar/commit/5ebaca1ec1c95619e3692a45988ad476532e60c8) |
-| Extracted | 2026-12-14T13:07:36Z |
+| Extracted | 2026-12-14T13:31:18Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

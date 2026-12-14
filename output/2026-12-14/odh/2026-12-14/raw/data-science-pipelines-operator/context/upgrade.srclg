@@ -6,7 +6,7 @@
       <commit sha="028ea044f5a164e78e492226ba71561c332e7f82"/>
     </repository>
     <component>data-science-pipelines-operator</component>
-    <extracted>2026-12-14T13:04:02Z</extracted>
+    <extracted>2026-12-14T13:29:17Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="go"/>
@@ -192,7 +192,15 @@
         </function>
       </file>
       <relationship kind="calls">
+        <from function="(&amp;controllers.AIPipelinesArgoReconciler{&#10;&#9;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:      mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:            ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelinesArgo&quot;),&#10;&#9;&#9;&#9;Namespace:      dspoNamespace,&#10;&#9;&#9;&#9;CRDWatchCaches: crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="400" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
         <from function="watcher.SetupWithManager" file="main.go" line="445" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controllers.AIPipelinesReconciler{&#10;&#9;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:             mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelines&quot;),&#10;&#9;&#9;&#9;Namespace:             dspoNamespace,&#10;&#9;&#9;&#9;ApplicationsNamespace: strings.TrimSpace(os.Getenv(&quot;APPLICATIONS_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;MonitoringNamespace:   strings.TrimSpace(os.Getenv(&quot;MONITORING_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;CRDWatchCaches:        crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="387" resolved="false"/>
         <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
       </relationship>
       <relationship kind="calls">
@@ -201,14 +209,6 @@
       </relationship>
       <relationship kind="calls">
         <from function="(&amp;DSPAReconciler{&#10;&#9;&#9;Client:        k8sClient,&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;ds-pipelines-controller&quot;),&#10;&#9;&#9;Scheme:        scheme.Scheme,&#10;&#9;&#9;TemplatesPath: &quot;../config/internal/&quot;,&#10;&#9;}).SetupWithManager" file="controllers/suite_test.go" line="144" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.AIPipelinesReconciler{&#10;&#9;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:             mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelines&quot;),&#10;&#9;&#9;&#9;Namespace:             dspoNamespace,&#10;&#9;&#9;&#9;ApplicationsNamespace: strings.TrimSpace(os.Getenv(&quot;APPLICATIONS_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;MonitoringNamespace:   strings.TrimSpace(os.Getenv(&quot;MONITORING_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;CRDWatchCaches:        crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="387" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controllers.AIPipelinesArgoReconciler{&#10;&#9;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:      mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:            ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelinesArgo&quot;),&#10;&#9;&#9;&#9;Namespace:      dspoNamespace,&#10;&#9;&#9;&#9;CRDWatchCaches: crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="400" resolved="false"/>
         <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
       </relationship>
     </layer>

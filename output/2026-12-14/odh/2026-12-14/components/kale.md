@@ -13,7 +13,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/kale](https://github.com/opendatahub-io/kale) |
 | Commit | [8a9c986ae7309c5a2398e4b5d09ed07c2d7d37d7](https://github.com/opendatahub-io/kale/commit/8a9c986ae7309c5a2398e4b5d09ed07c2d7d37d7) |
-| Extracted | 2026-12-14T13:07:33Z |
+| Extracted | 2026-12-14T13:32:39Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/workload-variant-autoscaler](https://github.com/red-hat-data-services/workload-variant-autoscaler) |
 | Commit | [95fe223d1f3e6b31de5471f8f406b90ebf5e0c89](https://github.com/red-hat-data-services/workload-variant-autoscaler/commit/95fe223d1f3e6b31de5471f8f406b90ebf5e0c89) |
-| Extracted | 2026-12-14T13:08:35Z |
+| Extracted | 2026-12-14T13:32:30Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

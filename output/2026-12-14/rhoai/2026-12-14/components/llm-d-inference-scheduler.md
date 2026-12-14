@@ -23,7 +23,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/llm-d-inference-scheduler](https://github.com/red-hat-data-services/llm-d-inference-scheduler) |
 | Commit | [2b0d4673041770dd214d0e36ec13b7475110901e](https://github.com/red-hat-data-services/llm-d-inference-scheduler/commit/2b0d4673041770dd214d0e36ec13b7475110901e) |
-| Extracted | 2026-12-14T13:06:57Z |
+| Extracted | 2026-12-14T13:31:07Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/llama-stack-provider-trustyai-garak](https://github.com/opendatahub-io/llama-stack-provider-trustyai-garak) |
 | Commit | [d2fe8c998feafcc7b40c8f02af2e4403ff1a8632](https://github.com/opendatahub-io/llama-stack-provider-trustyai-garak/commit/d2fe8c998feafcc7b40c8f02af2e4403ff1a8632) |
-| Extracted | 2026-12-14T13:06:54Z |
+| Extracted | 2026-12-14T13:32:36Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

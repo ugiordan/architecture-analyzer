@@ -23,7 +23,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/agents-operator](https://github.com/opendatahub-io/agents-operator) |
 | Commit | [f3227ee249b7edb9cd6988b4514e0b265e7174b0](https://github.com/opendatahub-io/agents-operator/commit/f3227ee249b7edb9cd6988b4514e0b265e7174b0) |
-| Extracted | 2026-12-14T13:01:53Z |
+| Extracted | 2026-12-14T13:26:15Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

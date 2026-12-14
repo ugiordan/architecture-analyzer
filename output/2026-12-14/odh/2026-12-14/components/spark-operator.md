@@ -26,7 +26,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/spark-operator](https://github.com/opendatahub-io/spark-operator) |
 | Commit | [1ca80c029a780e3bb153a014c7f49fd916ec3834](https://github.com/opendatahub-io/spark-operator/commit/1ca80c029a780e3bb153a014c7f49fd916ec3834) |
-| Extracted | 2026-12-14T13:02:01Z |
+| Extracted | 2026-12-14T13:26:23Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 

@@ -6,7 +6,7 @@
       <commit sha="aad6612fe382c04130a0675500087545cb6edc3f"/>
     </repository>
     <component>kserve-autogluon-server</component>
-    <extracted>2026-12-14T13:07:57Z</extracted>
+    <extracted>2026-12-14T13:29:51Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="go"/>
@@ -6117,59 +6117,79 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="tokenizer.convert_tokens_to_ids" file="python/custom_tokenizer/data_processing.py" line="150" resolved="false"/>
-        <to function="convert_tokens_to_ids" file="python/custom_tokenizer/tokenization.py" line="132"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="tokenizer.convert_tokens_to_ids" file="python/custom_tokenizer/data_processing.py" line="150" resolved="false"/>
-        <to function="convert_tokens_to_ids" file="python/custom_tokenizer/tokenization.py" line="166"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="getDefaultMetrics" file="pkg/controller/v1beta1/inferenceservice/rawkube_controller_test.go" line="1951" resolved="false"/>
-        <to function="getDefaultMetrics" file="pkg/controller/v1beta1/inferenceservice/tests_common.go" line="233"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="474" resolved="false"/>
-        <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/component_test.go" line="169" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="208" resolved="false"/>
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="315" resolved="false"/>
         <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
       </relationship>
       <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="208" resolved="false"/>
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="315" resolved="false"/>
         <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="133" resolved="false"/>
-        <to function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="136"/>
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="59" resolved="false"/>
+        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/webhook/admission/servingruntime/servingruntime_webhook.go" line="219" resolved="false"/>
+        <from function="ip.ConvertFrom" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="373" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ip.ConvertFrom" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="373" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="kfslogger.New" file="cmd/agent/main.go" line="435" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.Reconcile" file="pkg/controller/v1alpha1/inferencegraph/raw_ig.go" line="175" resolved="false"/>
-        <to function="Reconcile" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="133"/>
+        <from function="p.reconcileRawDeployment" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="204" resolved="false"/>
+        <to function="reconcileRawDeployment" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="726"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="323" resolved="false"/>
+        <from function="constructForRawDeployment" file="pkg/controller/v1alpha1/inferencegraph/raw_ig_test.go" line="547" resolved="false"/>
+        <to function="constructForRawDeployment" file="pkg/controller/v1alpha1/inferencegraph/raw_ig.go" line="106"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="newFakeInferenceServices" file="pkg/client/clientset/versioned/typed/serving/v1beta1/fake/fake_serving_client.go" line="32" resolved="false"/>
+        <to function="newFakeInferenceServices" file="pkg/client/clientset/versioned/typed/serving/v1beta1/fake/fake_inferenceservice.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="63" resolved="false"/>
+        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="configMapReconciler.Reconcile" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="395" resolved="false"/>
+        <to function="Reconcile" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="121"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="newFakeClusterStorageContainers" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_serving_client.go" line="36" resolved="false"/>
+        <to function="newFakeClusterStorageContainers" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_clusterstoragecontainer.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="217" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="217" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="sets.New" file="pkg/controller/v1alpha2/llmisvc/config_merge.go" line="92" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1alpha1/inference_graph_validation.go" line="196" resolved="false"/>
+        <from function="errors.New" file="pkg/controller/v1alpha2/llmisvc/workload_storage.go" line="469" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="469" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="515" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="cmd/agent/main.go" line="259" resolved="false"/>
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="515" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="421" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
@@ -6177,291 +6197,15 @@
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="311" resolved="false"/>
-        <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
+        <from function="raw.NewRawKubeReconciler" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="753" resolved="false"/>
+        <to function="NewRawKubeReconciler" file="pkg/controller/v1beta1/inferenceservice/reconcilers/raw/raw_kube_reconciler.go" line="58"/>
       </relationship>
       <relationship kind="calls">
-        <from function="convertWorkloadSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_validation.go" line="359" resolved="false"/>
-        <to function="convertWorkloadSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="320"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="listers.New" file="pkg/client/listers/serving/v1alpha1/clusterstoragecontainer.go" line="46" resolved="false"/>
+        <from function="sets.New" file="pkg/controller/v1alpha2/llmisvc/config_merge.go" line="84" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="545" resolved="false"/>
-        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;LocalModelNamespaceCacheReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1LocalModelNamespaceCacheController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/localmodel/suite_test.go" line="101" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="193" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="116" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="116" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ip.ConvertFrom" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="373" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ip.ConvertFrom" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="373" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="439" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="439" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="3129" resolved="false"/>
-        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="389" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="706" resolved="false"/>
-        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="259" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="servingv1alpha2.New" file="pkg/client/clientset/versioned/clientset.go" line="141" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="657" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="657" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/controller/v1beta1/inferenceservice/utils/utils.go" line="186" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="servingv1alpha1.NewTrainedModelLister" file="pkg/client/informers/externalversions/serving/v1alpha1/trainedmodel.go" line="101" resolved="false"/>
-        <to function="NewTrainedModelLister" file="pkg/client/listers/serving/v1alpha1/trainedmodel.go" line="45"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="403" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;graphcontroller.InferenceGraphReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;InferenceGraph&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;InferenceGraphController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="210" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.reconcileTransformerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="175" resolved="false"/>
-        <to function="reconcileTransformerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="254"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="toConfig" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="109" resolved="false"/>
-        <to function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="208"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="487" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="686" resolved="false"/>
-        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/agent/syncer.go" line="34" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="205" resolved="false"/>
-        <to function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="208"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha2LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="238" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="119" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="119" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="119" resolved="false"/>
-        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="781" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="781" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/utils/utils_test.go" line="519" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="662" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="caBundleConfigMapReconciler.Reconcile" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="264" resolved="false"/>
-        <to function="Reconcile" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="121"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="73" resolved="false"/>
-        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="54" resolved="false"/>
-        <to function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="130"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="v1alpha1LLMValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="243" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/webhook/admission/servingruntime/servingruntime_webhook_test.go" line="1589" resolved="false"/>
+        <from function="errors.New" file="pkg/controller/v1alpha2/llmisvc/workload_tls_self_signed.go" line="107" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
@@ -6469,47 +6213,263 @@
         <to function="convertWorkloadSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="320"/>
       </relationship>
       <relationship kind="calls">
-        <from function="zap.New" file="cmd/llmisvc/main.go" line="126" resolved="false"/>
+        <from function="servingv1alpha2.NewLLMInferenceServiceLister" file="pkg/client/informers/externalversions/serving/v1alpha2/llminferenceservice.go" line="101" resolved="false"/>
+        <to function="NewLLMInferenceServiceLister" file="pkg/client/listers/serving/v1alpha1/llminferenceservice.go" line="45"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="109" resolved="false"/>
+        <to function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="130"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertScalingSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="341" resolved="false"/>
+        <to function="convertScalingSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="190"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="602" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="486" resolved="false"/>
-        <to function="attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/workload_storage.go" line="86"/>
+        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="763" resolved="false"/>
+        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
       </relationship>
       <relationship kind="calls">
-        <from function="servingv1beta1.New" file="pkg/client/clientset/versioned/clientset.go" line="142" resolved="false"/>
+        <from function="s3.New" file="pkg/agent/storage/utils.go" line="245" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="177" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/component.go" line="382" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="66" resolved="false"/>
-        <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="469" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="170" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="522" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="listers.New" file="pkg/client/listers/serving/v1alpha1/inferencegraph.go" line="46" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="690" resolved="false"/>
+        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="listers.New" file="pkg/client/listers/serving/v1alpha1/llminferenceservice.go" line="46" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="845" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="sha256.New" file="pkg/agent/storage/utils.go" line="63" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="serving.New" file="pkg/client/informers/externalversions/factory.go" line="261" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dstPool.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="533" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="dstPool.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="533" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="77" resolved="false"/>
+        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="data_processing.convert_doc_tokens" file="python/custom_tokenizer/transformer.py" line="53" resolved="false"/>
+        <to function="convert_doc_tokens" file="python/custom_tokenizer/data_processing.py" line="24"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/agent/downloader.go" line="113" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.Reconcile" file="pkg/controller/v1alpha1/inferencegraph/raw_ig.go" line="175" resolved="false"/>
+        <to function="Reconcile" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="133"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="662" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="286" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/controller/v1beta1/inferenceservice/utils/utils_test.go" line="2486" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="newFakeTrainedModels" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_serving_client.go" line="68" resolved="false"/>
+        <to function="newFakeTrainedModels" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_trainedmodel.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/predictor_tfserving.go" line="60" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="304" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="586" resolved="false"/>
+        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingv1alpha1.NewServingRuntimeLister" file="pkg/client/informers/externalversions/serving/v1alpha1/servingruntime.go" line="101" resolved="false"/>
+        <to function="NewServingRuntimeLister" file="pkg/client/listers/serving/v1alpha1/servingruntime.go" line="45"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="69" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="69" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="119" resolved="false"/>
         <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
       </relationship>
       <relationship kind="calls">
-        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="170" resolved="false"/>
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="119" resolved="false"/>
         <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="532" resolved="false"/>
+        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="116" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="116" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="439" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="439" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="p.reconcileTransformerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="175" resolved="false"/>
+        <to function="reconcileTransformerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="254"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="newFakeLocalModelNodes" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_serving_client.go" line="56" resolved="false"/>
+        <to function="newFakeLocalModelNodes" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_localmodelnode.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="922" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="src.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="922" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/workload_multi_node.go" line="345" resolved="false"/>
+        <to function="attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/workload_storage.go" line="86"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingv1alpha1.NewClusterStorageContainerLister" file="pkg/client/informers/externalversions/serving/v1alpha1/clusterstoragecontainer.go" line="101" resolved="false"/>
+        <to function="NewClusterStorageContainerLister" file="pkg/client/listers/serving/v1alpha1/clusterstoragecontainer.go" line="45"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="174" resolved="false"/>
+        <to function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="347"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="113" resolved="false"/>
+        <to function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="136"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/controller/v1beta1/inferenceservice/utils/utils.go" line="186" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="listers.New" file="pkg/client/listers/serving/v1alpha1/localmodelcache.go" line="46" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="listers.New" file="pkg/client/listers/serving/v1alpha1/clusterstoragecontainer.go" line="46" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="3129" resolved="false"/>
+        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_unicode" file="python/custom_tokenizer/tokenization.py" line="115" resolved="false"/>
+        <to function="convert_to_unicode" file="python/custom_tokenizer/tokenization.py" line="80"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="311" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batcher.New" file="cmd/agent/main.go" line="432" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="671" resolved="false"/>
+        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="cmd/localmodel/main.go" line="85" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_by_vocab" file="python/custom_tokenizer/tokenization.py" line="137" resolved="false"/>
+        <to function="convert_by_vocab" file="python/custom_tokenizer/tokenization.py" line="124"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="p.reconcileKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="212" resolved="false"/>
+        <to function="reconcileKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="791"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="e.reconcileExplainerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/explainer.go" line="139" resolved="false"/>
+        <to function="reconcileExplainerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/explainer.go" line="218"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="template.New" file="pkg/controller/v1beta1/inferenceservice/reconcilers/ingress/domain.go" line="51" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="183" resolved="false"/>
+        <to function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="347"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="340" resolved="false"/>
         <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;InferenceGraphReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;V1alpha1InferenceGraphController&quot;),&#10;&#9;&#9;&#9;Recorder:  mgr.GetEventRecorderFor(&quot;V1alpha1InferenceGraphController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/suite_test.go" line="59" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="716" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
       </relationship>
       <relationship kind="calls">
-        <from function="matcher.convertToConditions" file="pkg/testing/status_matchers.go" line="89" resolved="false"/>
-        <to function="convertToConditions" file="pkg/testing/status_matchers.go" line="97"/>
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="716" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="179" resolved="false"/>
+        <from function="client.New" file="pkg/webhook/admission/pod/suite_test.go" line="46" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/controller/v1beta1/inferenceservice/components/predictor.go" line="388" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/component_test.go" line="169" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
@@ -6517,19 +6477,95 @@
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="412" resolved="false"/>
+        <from function="servingv1beta1.New" file="pkg/client/clientset/versioned/clientset.go" line="142" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/controller/v1alpha2/llmisvc/router.go" line="61" resolved="false"/>
+        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="119" resolved="false"/>
+        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertModelSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="297" resolved="false"/>
+        <to function="convertModelSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="258"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="cmd/manager/main.go" line="101" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="newFakeClusterServingRuntimes" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_serving_client.go" line="32" resolved="false"/>
-        <to function="newFakeClusterServingRuntimes" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_clusterservingruntime.go" line="33"/>
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="69" resolved="false"/>
+        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="77" resolved="false"/>
+        <from function="errors.New" file="pkg/utils/utils_test.go" line="519" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="61" resolved="false"/>
+        <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="503" resolved="false"/>
+        <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="58" resolved="false"/>
+        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="54" resolved="false"/>
+        <to function="convertSpecToV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="130"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="cmd/llmisvc/main.go" line="251" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;InferenceServiceReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Clientset: clientset,&#10;&#9;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:       ctrl.Log.WithName(&quot;V1beta1InferenceServiceController&quot;),&#10;&#9;&#9;&#9;Recorder:  mgr.GetEventRecorderFor(&quot;V1beta1InferenceServiceController&quot;),&#10;&#9;&#9;}).SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/suite_test.go" line="72" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewForConfigAndClient" file="pkg/client/clientset/versioned/clientset.go" line="89" resolved="false"/>
+        <to function="NewForConfigAndClient" file="pkg/client/clientset/versioned/clientset.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/controller/v1alpha2/llmisvc/workload_storage.go" line="142" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="487" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="DeleteModelFromNodes" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="104" resolved="false"/>
+        <to function="DeleteModelFromNodes" file="pkg/controller/v1alpha1/localmodel/reconcilers/utils.go" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.Serving().V1alpha1" file="pkg/client/informers/externalversions/generic.go" line="71" resolved="false"/>
         <to function="V1alpha1" file="pkg/client/informers/externalversions/serving/interface.go" line="50"/>
       </relationship>
       <relationship kind="calls">
@@ -6561,160 +6597,124 @@
         <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/controller/v1alpha1/trainedmodel/reconcilers/modelconfig/modelconfig_reconciler_test.go" line="87" resolved="false"/>
+        <from function="errors.New" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="301" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="563" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="455" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="newFakeTrainedModels" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_serving_client.go" line="68" resolved="false"/>
-        <to function="newFakeTrainedModels" file="pkg/client/clientset/versioned/typed/serving/v1alpha1/fake/fake_trainedmodel.go" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="380" resolved="false"/>
-        <to function="createKedaScaledObject" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="187"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="injector.InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector_test.go" line="4395" resolved="false"/>
-        <to function="InjectStorageInitializer" file="pkg/webhook/admission/pod/storage_initializer_injector.go" line="652"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="batcher.New" file="cmd/agent/main.go" line="432" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="187" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="106" resolved="false"/>
-        <to function="applyDefaults" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="136"/>
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/workload_multi_node.go" line="337" resolved="false"/>
-        <to function="attachModelArtifacts" file="pkg/controller/v1alpha2/llmisvc/workload_storage.go" line="86"/>
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
       </relationship>
       <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="383" resolved="false"/>
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;localmodelcontroller.LocalModelReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Clientset: clientSet,&#10;&#9;&#9;Log:       ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;LocalModel&quot;),&#10;&#9;&#9;Scheme:    mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="132" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go" line="246"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="268"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="608"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/trainedmodel/controller.go" line="304"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="363"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1alpha1ConfigValidator.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="99" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1beta1/inferenceservice/controller.go" line="614"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="cmd/router/main.go" line="249" resolved="false"/>
+        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="raw.NewRawKubeReconciler" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="225" resolved="false"/>
+        <to function="NewRawKubeReconciler" file="pkg/controller/v1beta1/inferenceservice/reconcilers/raw/raw_kube_reconciler.go" line="58"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="spoke.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="1025" resolved="false"/>
         <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
       </relationship>
       <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="383" resolved="false"/>
+        <from function="spoke.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="1025" resolved="false"/>
         <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="197" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="610" resolved="false"/>
+        <from function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler_test.go" line="647" resolved="false"/>
         <to function="getKedaMetrics" file="pkg/controller/v1beta1/inferenceservice/reconcilers/keda/keda_reconciler.go" line="81"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="503" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="290" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="listers.New" file="pkg/client/listers/serving/v1beta1/inferenceservice.go" line="46" resolved="false"/>
+        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="509" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/component.go" line="379" resolved="false"/>
+        <from function="c.launchJob" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="419" resolved="false"/>
+        <to function="launchJob" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="117"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="errors.New" file="pkg/testing/httproute_matchers.go" line="38" resolved="false"/>
         <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
       </relationship>
       <relationship kind="calls">
-        <from function="servingv1alpha1.NewInferenceGraphLister" file="pkg/client/informers/externalversions/serving/v1alpha1/inferencegraph.go" line="101" resolved="false"/>
-        <to function="NewInferenceGraphLister" file="pkg/client/listers/serving/v1alpha1/inferencegraph.go" line="45"/>
+        <from function="convert_by_vocab" file="python/custom_tokenizer/tokenization.py" line="133" resolved="false"/>
+        <to function="convert_by_vocab" file="python/custom_tokenizer/tokenization.py" line="124"/>
       </relationship>
       <relationship kind="calls">
-        <from function="errors.New" file="pkg/credentials/service_account_credentials.go" line="238" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="zap.New" file="pkg/testing/config.go" line="122" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="183" resolved="false"/>
-        <to function="convertWorkloadSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="347"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="convertSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="122" resolved="false"/>
-        <to function="convertSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="160"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="217" resolved="false"/>
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="607" resolved="false"/>
         <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
       </relationship>
       <relationship kind="calls">
-        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="217" resolved="false"/>
+        <from function="restored.ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="607" resolved="false"/>
         <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
       </relationship>
       <relationship kind="calls">
-        <from function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="191" resolved="false"/>
-        <to function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="208"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="445" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.reconcileTransformerRawDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="170" resolved="false"/>
-        <to function="reconcileTransformerRawDeployment" file="pkg/controller/v1beta1/inferenceservice/components/transformer.go" line="198"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="67" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="72"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="typedObj.ConvertFrom" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="67" resolved="false"/>
-        <to function="ConvertFrom" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="115"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/predictor_tfserving.go" line="64" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="sets.New" file="pkg/controller/v1alpha2/llmisvc/config_merge.go" line="84" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="e.reconcileExplainerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/explainer.go" line="139" resolved="false"/>
-        <to function="reconcileExplainerKnativeDeployment" file="pkg/controller/v1beta1/inferenceservice/components/explainer.go" line="218"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/configmap.go" line="304" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/agent/downloader.go" line="105" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="errors.New" file="pkg/apis/serving/v1beta1/inference_service_validation.go" line="189" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="template.New" file="pkg/apis/serving/v1beta1/configmap.go" line="318" resolved="false"/>
-        <to function="New" file="pkg/client/clientset/versioned/clientset.go" line="138"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="convertInferencePoolSpecToV1" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="424" resolved="false"/>
-        <to function="convertInferencePoolSpecToV1" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="440"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="spoke.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="1036" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="spoke.ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion_test.go" line="1036" resolved="false"/>
-        <to function="ConvertTo" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="servingv1alpha1.NewClusterStorageContainerLister" file="pkg/client/informers/externalversions/serving/v1alpha1/clusterstoragecontainer.go" line="101" resolved="false"/>
-        <to function="NewClusterStorageContainerLister" file="pkg/client/listers/serving/v1alpha1/clusterstoragecontainer.go" line="45"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llmCtrl.SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" line="68" resolved="false"/>
-        <to function="SetupWithManager" file="pkg/controller/v1alpha1/inferencegraph/controller.go" line="364"/>
+        <from function="convertModelSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="162" resolved="false"/>
+        <to function="convertModelSpecFromV1Alpha2" file="pkg/apis/serving/v1alpha1/llm_inference_service_conversion.go" line="272"/>
       </relationship>
     </layer>
   </body>

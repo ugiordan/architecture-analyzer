@@ -6,7 +6,7 @@
       <commit sha="ff084c7f06a2e41b498605214ed1ee1845659f77"/>
     </repository>
     <component>agents-operator</component>
-    <extracted>2026-12-14T13:04:26Z</extracted>
+    <extracted>2026-12-14T13:28:53Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="python"/>
@@ -2360,12 +2360,12 @@
         <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:354"/>
-        <to resource="rbac.authorization.k8s.io/v1/Role"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:355"/>
         <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:354"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
       </relationship>
       <relationship kind="Owns">
         <from function="TLSBridgeCAReconciler" file="kagenti-operator/internal/controller/tlsbridge_ca_controller.go:100"/>
@@ -2376,12 +2376,12 @@
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="SharedTrustReconciler" file="kagenti-operator/internal/controller/sharedtrust_controller.go:390"/>
-        <to resource="/v1/Secret"/>
-      </relationship>
-      <relationship kind="Watches">
         <from function="SharedTrustReconciler" file="kagenti-operator/internal/controller/sharedtrust_controller.go:389"/>
         <to resource="certmanager/v1/Certificate"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="SharedTrustReconciler" file="kagenti-operator/internal/controller/sharedtrust_controller.go:390"/>
+        <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="external-api">
         <from function="get" file="authbridge/demos/finance-sparc/scripts/show-verdicts.py:17"/>

@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [IBM/ai4rag](https://github.com/IBM/ai4rag) |
 | Commit | [da36743476ec32dee1a40e9efcde374d0fc9d157](https://github.com/IBM/ai4rag/commit/da36743476ec32dee1a40e9efcde374d0fc9d157) |
-| Extracted | 2026-12-14T13:09:02Z |
+| Extracted | 2026-12-14T13:33:09Z |
 | Analyzer Version | c27a900dc18d1cb83881cc921d10a584bbcc6dc6 |
 | Data Coverage | full |
 
