@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/workload_modelexpress.go" language="go">
+        <function name="reconcileModelExpress" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="11" lines="59"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileModelExpress(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	config.ModelExpress = nil
+	if utils.GetForceStopRuntime(llmSvc) {
+		llmSvc.MarkModelExpressUnset()
+		return nil
+	}
+
+	mode, err := llmSvc.ModelExpressMode()
+	if err != nil {
+		llmSvc.MarkModelExpressNotReady("InvalidMode", err.Error())
+		return err
+	}
+	if mode == "" {
+		llmSvc.MarkModelExpressUnset()
+		return nil
+	}
+
+	fail := func(reason string, err error) error {
+		llmSvc.MarkModelExpressNotReady(reason, err.Error())
+		if mode == kservevalidation.ModelExpressModeNative {
+			return fmt.Errorf("ModelExpress: %w", err)
+		}
+		log.FromContext(ctx).Info("Rendering workload without ModelExpress", "reason", reason, "error", err.Error())
+		r.Eventf(llmSvc, corev1.EventTypeWarning, "ModelExpress"+reason, "Rendering workload without ModelExpress: %v", err)
+		return nil
+	}
+
+	loraURIs := make([]string, 0, len(config.ResolvedLoRAAdapters))
+	for _, a := range config.ResolvedLoRAAdapters {
+		loraURIs = append(loraURIs, a.uri)
+	}
+	modelURI := llmSvc.Spec.Model.URI.String()
+	if err := kservevalidation.ValidateModelExpressSource(mode, modelURI, loraURIs); err != nil {
+		return fail("UnsupportedModelSource", err)
+	}
+	if mode == kservevalidation.ModelExpressModeNative {
+		if err := validateNativeModelExpressWorkload(llmSvc); err != nil {
+			return fail("UnsupportedWorkload", err)
+		}
+	}
+
+	server, err := r.resolveModelExpressServer(ctx, llmSvc)
+	if err != nil {
+		return fail("ServerNotResolved", err)
+	}
+
+	revision, err := modelExpressRevision(llmSvc)
+	if err != nil {
+		return fail("RevisionNotComputed", err)
+	}
+
+	config.ModelExpress = &modelExpressConfig{
+		Mode:     mode,
+		Server:   *server,
+		Revision: revision,
+	}
+	llmSvc.MarkModelExpressReady()
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

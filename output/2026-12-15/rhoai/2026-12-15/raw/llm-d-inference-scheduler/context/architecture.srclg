@@ -1,0 +1,892 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/llm-d-inference-scheduler">
+      <commit sha="2b0d4673041770dd214d0e36ec13b7475110901e"/>
+    </repository>
+    <component>llm-d-inference-scheduler</component>
+    <extracted>2026-12-15T19:17:07Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/istio/manifest-splitter.py" line="68"/>
+        <title>Factory function main dispatches to: YAML,YAML</title>
+        <description>Factory function main dispatches to: YAML,YAML</description>
+      </finding>
+      <file path="pkg/epp/controller/inferencemodelrewrite_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="43"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="39"/>
+          <code><![CDATA[func (c *InferenceModelRewriteReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).V(logutil.DEFAULT)
+	ctx = ctrl.LoggerInto(ctx, logger)
+
+	logger.Info("Reconciling InferenceModelRewrite")
+
+	infModelRewrite := &v1alpha2.InferenceModelRewrite{}
+	notFound := false
+	if err := c.Get(ctx, req.NamespacedName, infModelRewrite); err != nil {
+		if !errors.IsNotFound(err) {
+			return ctrl.Result{}, fmt.Errorf("unable to get InferenceModelRewrite - %w", err)
+		}
+		notFound = true
+	}
+
+	// Keep compatibility while surfacing migration guidance for legacy group users.
+	if strings.HasPrefix(infModelRewrite.APIVersion, "inference.networking.x-k8s.io/") {
+		logger.Info("DEPRECATION: apiVersion inference.networking.x-k8s.io/v1alpha2/InferenceModelRewrite is deprecated",
+			"replacement", "llm-d.ai/v1alpha2/InferenceModelRewrite")
+	}
+
+	isDeleted := !infModelRewrite.DeletionTimestamp.IsZero()
+	isPooRefUnmatch := infModelRewrite.Spec.PoolRef == nil ||
+		infModelRewrite.Spec.PoolRef.Name != v1alpha2.ObjectName(c.PoolGKNN.Name) ||
+		infModelRewrite.Spec.PoolRef.Group != v1alpha2.Group(c.PoolGKNN.Group)
+
+	if notFound || isDeleted || isPooRefUnmatch {
+		// InferenceModelRewrite object got deleted or changed the referenced pool.
+		c.Datastore.ModelRewriteDelete(req.NamespacedName)
+		return ctrl.Result{}, nil
+	}
+
+	// Add or update if the InferenceModelRewrite instance has a creation timestamp older than the existing entry of the model.
+	logger = logger.WithValues("poolRef", infModelRewrite.Spec.PoolRef)
+	c.Datastore.ModelRewriteSet(infModelRewrite)
+	logger.Info("Added/Updated InferenceModelRewrite")
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/inferencemodelrewrite_reconciler_test.go" language="go">
+        <function name="TestInferenceModelRewriteReconciler" kind="function">
+          <source line="116"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="113"/>
+          <code><![CDATA[func TestInferenceModelRewriteReconciler(t *testing.T) {
+	tests := []struct {
+		name                string
+		rewritesInStore     []*v1alpha2.InferenceModelRewrite
+		rewritesInAPIServer []*v1alpha2.InferenceModelRewrite
+		rewrite             *v1alpha2.InferenceModelRewrite
+		incomingReq         *types.NamespacedName
+		wantRewrites        []*v1alpha2.InferenceModelRewrite
+		wantResult          ctrl.Result
+	}{
+		{
+			name:         "Empty store, add new rewrite",
+			rewrite:      rewrite1,
+			wantRewrites: []*v1alpha2.InferenceModelRewrite{rewrite1},
+		},
+		{
+			name:            "Existing rewrite changed pools",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			rewrite:         rewrite1Pool2,
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{},
+		},
+		{
+			name:            "Not found, delete existing rewrite",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			incomingReq:     &types.NamespacedName{Name: rewrite1.Name, Namespace: rewrite1.Namespace},
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{},
+		},
+		{
+			name:            "Deletion timestamp set, delete existing rewrite",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			rewrite:         rewrite1Deleted,
+			incomingReq:     &types.NamespacedName{Name: rewrite1Deleted.Name, Namespace: rewrite1Deleted.Namespace},
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{},
+		},
+		{
+			name:            "Rewrite updated",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			rewrite:         rewrite1Updated,
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{rewrite1Updated},
+		},
+		{
+			name:            "Rewrite not found, no matching existing rewrite to delete",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			incomingReq:     &types.NamespacedName{Name: "non-existent-rewrite", Namespace: poolForRewrite.Namespace},
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{rewrite1},
+		},
+		{
+			name:            "Add to existing",
+			rewritesInStore: []*v1alpha2.InferenceModelRewrite{rewrite1},
+			rewrite:         rewrite2,
+			wantRewrites:    []*v1alpha2.InferenceModelRewrite{rewrite1, rewrite2},
+		},
+	}
+	for _, test := range tests {
+		period := time.Second
+		factories := []datalayer.EndpointFactory{
+			datalayer.NewTestRuntime(t, period),
+		}
+		for _, epf := range factories {
+			t.Run(test.name, func(t *testing.T) {
+				scheme := runtime.NewScheme()
+				_ = clientgoscheme.AddToScheme(scheme)
+				_ = v1alpha2.Install(scheme)
+				_ = v1.Install(scheme)
+				initObjs := []client.Object{}
+				if test.rewrite != nil {
+					initObjs = append(initObjs, test.rewrite)
+				}
+				for _, r := range test.rewritesInAPIServer {
+					initObjs = append(initObjs, r)
+				}
+				fakeClient := fake.NewClientBuilder().
+					WithScheme(scheme).
+					WithObjects(initObjs...).
+					Build()
+				ds := datastore.NewDatastore(t.Context(), epf, 0)
+				for _, r := range test.rewritesInStore {
+					ds.ModelRewriteSet(r)
+				}
+				endpointPool := poolutil.InferencePoolToEndpointPool(poolForRewrite)
+				_ = ds.PoolSet(context.Background(), fakeClient, endpointPool)
+				reconciler := &InferenceModelRewriteReconciler{
+					Reader:    fakeClient,
+					Datastore: ds,
+					PoolGKNN: common.GKNN{
+						NamespacedName: types.NamespacedName{Name: poolForRewrite.Name, Namespace: poolForRewrite.Namespace},
+						GroupKind:      schema.GroupKind{Group: poolForRewrite.GroupVersionKind().Group, Kind: poolForRewrite.GroupVersionKind().Kind},
+					},
+				}
+				if test.incomingReq == nil {
+					test.incomingReq = &types.NamespacedName{Name: test.rewrite.Name, Namespace: test.rewrite.Namespace}
+				}
+
+				result, err := reconciler.Reconcile(context.Background(), ctrl.Request{NamespacedName: *test.incomingReq})
+				if err != nil {
+					t.Fatalf("expected no error, got %v", err)
+				}
+
+				if diff := cmp.Diff(result, test.wantResult); diff != "" {
+					t.Errorf("Unexpected result diff (+got/-want): %s", diff)
+				}
+
+				if len(test.wantRewrites) != len(ds.ModelRewriteGetAll()) {
+					t.Errorf("Unexpected number of rewrites; want: %d, got:%d", len(test.wantRewrites), len(ds.ModelRewriteGetAll()))
+				}
+
+				if diff := diffStoreRewrites(ds, test.wantRewrites); diff != "" {
+					t.Errorf("Unexpected diff (+got/-want): %s", diff)
+				}
+			})
+		}
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/inferenceobjective_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="36"/>
+          <code><![CDATA[func (c *InferenceObjectiveReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).V(logutil.DEFAULT)
+	ctx = ctrl.LoggerInto(ctx, logger)
+
+	logger.Info("Reconciling InferenceObjective")
+
+	infObjective := &v1alpha2.InferenceObjective{}
+	notFound := false
+	if err := c.Get(ctx, req.NamespacedName, infObjective); err != nil {
+		if !errors.IsNotFound(err) {
+			return ctrl.Result{}, fmt.Errorf("unable to get InferenceObjective - %w", err)
+		}
+		notFound = true
+	}
+
+	// Keep compatibility while surfacing migration guidance for legacy group users.
+	if strings.HasPrefix(infObjective.APIVersion, "inference.networking.x-k8s.io/") {
+		logger.Info("DEPRECATION: apiVersion inference.networking.x-k8s.io/v1alpha2/InferenceObjective is deprecated",
+			"replacement", "llm-d.ai/v1alpha2/InferenceObjective")
+	}
+
+	if notFound || !infObjective.DeletionTimestamp.IsZero() || infObjective.Spec.PoolRef.Name != v1alpha2.ObjectName(c.PoolGKNN.Name) || infObjective.Spec.PoolRef.Group != v1alpha2.Group(c.PoolGKNN.Group) {
+		// InferenceObjective object got deleted or changed the referenced inferencePool.
+		c.Datastore.ObjectiveDelete(req.NamespacedName)
+		c.syncPriorityBands()
+		return ctrl.Result{}, nil
+	}
+
+	// Add or update if the InferenceObjective instance has a creation timestamp older than the existing entry of the model.
+	logger = logger.WithValues("poolRef", infObjective.Spec.PoolRef)
+	c.Datastore.ObjectiveSet(infObjective)
+	c.syncPriorityBands()
+	logger.Info("Added/Updated InferenceObjective")
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/inferenceobjective_reconciler_test.go" language="go">
+        <function name="TestInferenceObjectiveReconciler" kind="function">
+          <source line="83"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="125"/>
+          <code><![CDATA[func TestInferenceObjectiveReconciler(t *testing.T) {
+	tests := []struct {
+		name                  string
+		objectivessInStore    []*v1alpha2.InferenceObjective
+		objectivesInAPIServer []*v1alpha2.InferenceObjective
+		objective             *v1alpha2.InferenceObjective
+		incomingReq           *types.NamespacedName
+		wantObjectives        []*v1alpha2.InferenceObjective
+		wantResult            ctrl.Result
+	}{
+		{
+			name:           "Empty store, add new objective",
+			objective:      infObjective1,
+			wantObjectives: []*v1alpha2.InferenceObjective{infObjective1},
+		},
+		{
+			name:               "Existing objective changed pools",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			objective:          infObjective1Pool2,
+			wantObjectives:     []*v1alpha2.InferenceObjective{},
+		},
+		{
+			name:               "Not found, delete existing objective",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			incomingReq:        &types.NamespacedName{Name: infObjective1.Name, Namespace: infObjective1.Namespace},
+			wantObjectives:     []*v1alpha2.InferenceObjective{},
+		},
+		{
+			name:               "Deletion timestamp set, delete existing objective",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			objective:          infObjective1Deleted,
+			wantObjectives:     []*v1alpha2.InferenceObjective{},
+		},
+		{
+			name:               "Objective changed priority",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			objective:          infObjective1Critical,
+			wantObjectives:     []*v1alpha2.InferenceObjective{infObjective1Critical},
+		},
+		{
+			name:               "Objective not found, no matching existing objective to delete",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			incomingReq:        &types.NamespacedName{Name: "non-existent-objective", Namespace: inferencePool.Namespace},
+			wantObjectives:     []*v1alpha2.InferenceObjective{infObjective1},
+		},
+		{
+			name:               "Add to existing",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			objective:          infObjective2,
+			wantObjectives:     []*v1alpha2.InferenceObjective{infObjective1, infObjective2},
+		},
+		{
+			name:               "Objective deleted due to group mismatch for the inference inferencePool",
+			objectivessInStore: []*v1alpha2.InferenceObjective{infObjective1},
+			objective:          infObjective1DiffGroup,
+			wantObjectives:     []*v1alpha2.InferenceObjective{},
+		},
+		{
+			name:           "Objective ignored due to group mismatch for the inference inferencePool",
+			objective:      infObjective1DiffGroup,
+			wantObjectives: []*v1alpha2.InferenceObjective{},
+		},
+	}
+	for _, test := range tests {
+		period := time.Second
+		factories := []datalayer.EndpointFactory{
+			datalayer.NewTestRuntime(t, period),
+		}
+		for _, epf := range factories {
+			t.Run(test.name, func(t *testing.T) {
+				// Create a fake client with no InferenceObjective objects.
+				scheme := runtime.NewScheme()
+				_ = clientgoscheme.AddToScheme(scheme)
+				_ = v1alpha2.Install(scheme)
+				_ = v1.Install(scheme)
+				initObjs := []client.Object{}
+				if test.objective != nil {
+					initObjs = append(initObjs, test.objective)
+				}
+				for _, m := range test.objectivesInAPIServer {
+					initObjs = append(initObjs, m)
+				}
+				fakeClient := fake.NewClientBuilder().
+					WithScheme(scheme).
+					WithObjects(initObjs...).
+					Build()
+				ds := datastore.NewDatastore(t.Context(), epf, 0)
+				for _, m := range test.objectivessInStore {
+					ds.ObjectiveSet(m)
+				}
+				endpointPool := poolutil.InferencePoolToEndpointPool(inferencePool)
+				_ = ds.PoolSet(context.Background(), fakeClient, endpointPool)
+				reconciler := &InferenceObjectiveReconciler{
+					Reader:    fakeClient,
+					Datastore: ds,
+					PoolGKNN: common.GKNN{
+						NamespacedName: types.NamespacedName{Name: inferencePool.Name, Namespace: inferencePool.Namespace},
+						GroupKind:      schema.GroupKind{Group: inferencePool.GroupVersionKind().Group, Kind: inferencePool.GroupVersionKind().Kind},
+					},
+				}
+				if test.incomingReq == nil {
+					test.incomingReq = &types.NamespacedName{Name: test.objective.Name, Namespace: test.objective.Namespace}
+				}
+
+				// Call Reconcile.
+				result, err := reconciler.Reconcile(context.Background(), ctrl.Request{NamespacedName: *test.incomingReq})
+				if err != nil {
+					t.Fatalf("expected no error when resource is not found, got %v", err)
+				}
+
+				if diff := cmp.Diff(result, test.wantResult); diff != "" {
+					t.Errorf("Unexpected result diff (+got/-want): %s", diff)
+				}
+
+				if len(test.wantObjectives) != len(ds.ObjectiveGetAll()) {
+					t.Errorf("Unexpected; want: %d, got:%d", len(test.wantObjectives), len(ds.ObjectiveGetAll()))
+				}
+				if diff := diffStore(ds, diffStoreParams{wantPool: endpointPool, wantObjectives: test.wantObjectives}); diff != "" {
+					t.Errorf("Unexpected diff (+got/-want): %s", diff)
+				}
+
+			})
+		}
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/inferencepool_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="31"/>
+          <code><![CDATA[func (c *InferencePoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).V(logutil.DEFAULT)
+	ctx = ctrl.LoggerInto(ctx, logger)
+
+	logger.Info("Reconciling InferencePool")
+
+	// 1. Perform a single, generic fetch for the object.
+	pool := &v1.InferencePool{}
+	if err := c.Get(ctx, req.NamespacedName, pool); err != nil {
+		if errors.IsNotFound(err) {
+			logger.Info("InferencePool not found. Clearing the datastore")
+			c.Datastore.Clear()
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, fmt.Errorf("unable to get InferencePool - %w", err)
+	}
+
+	// 2. Perform common checks using the client.Object interface.
+	if !pool.GetDeletionTimestamp().IsZero() {
+		logger.Info("InferencePool is marked for deletion. Clearing the datastore")
+		c.Datastore.Clear()
+		return ctrl.Result{}, nil
+	}
+
+	endpointPool := poolutil.InferencePoolToEndpointPool(pool)
+	if err := c.Datastore.PoolSet(ctx, c.Reader, endpointPool); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to update datastore - %w", err)
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/inferencepool_reconciler_test.go" language="go">
+        <function name="TestInferencePoolReconciler" kind="function">
+          <source line="72"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="17" lines="103"/>
+          <code><![CDATA[func TestInferencePoolReconciler(t *testing.T) {
+	// The best practice is to use table-driven tests, however in this scaenario it seems
+	// more logical to do a single test with steps that depend on each other.
+	gvk := schema.GroupVersionKind{
+		Group:   v1.GroupVersion.Group,
+		Version: v1.GroupVersion.Version,
+		Kind:    "InferencePool",
+	}
+	pool1 := testutil.MakeInferencePool("pool1").
+		Namespace("pool1-ns").
+		Selector(selectorV1).
+		TargetPorts(8080).
+		EndpointPickerRef("epp-service").ObjRef()
+	pool1.SetGroupVersionKind(gvk)
+	pool2 := testutil.MakeInferencePool("pool2").Namespace("pool2-ns").EndpointPickerRef("epp-service").ObjRef()
+	pool2.SetGroupVersionKind(gvk)
+
+	period := time.Second
+	factories := []datalayer.EndpointFactory{
+		datalayer.NewTestRuntime(t, period),
+	}
+	for _, epf := range factories {
+		// Set up the scheme.
+		scheme := runtime.NewScheme()
+		_ = clientgoscheme.AddToScheme(scheme)
+		_ = v1alpha2.Install(scheme)
+		_ = v1.Install(scheme)
+		initialObjects := make([]client.Object, 0, 2+len(pods))
+		initialObjects = append(initialObjects, pool1, pool2)
+		for i := range pods {
+			initialObjects = append(initialObjects, pods[i])
+		}
+		fakeClient := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithObjects(initialObjects...).
+			Build()
+
+		// Create a request for the existing resource.
+		namespacedName := types.NamespacedName{Name: pool1.Name, Namespace: pool1.Namespace}
+		req := ctrl.Request{NamespacedName: namespacedName}
+		ctx := context.Background()
+
+		ds := datastore.NewDatastore(ctx, epf, 0)
+		inferencePoolReconciler := &InferencePoolReconciler{Reader: fakeClient, Datastore: ds}
+
+		// Step 1: Inception, only ready pods matching pool1 are added to the store.
+		if _, err := inferencePoolReconciler.Reconcile(ctx, req); err != nil {
+			t.Errorf("Unexpected InferencePool reconcile error: %v", err)
+		}
+		endpointPool1 := pool.InferencePoolToEndpointPool(pool1)
+		if diff := diffStore(ds, diffStoreParams{wantPool: endpointPool1, wantEndpoints: []string{"pod1-rank-0", "pod2-rank-0"}}); diff != "" {
+			t.Errorf("Unexpected diff (+got/-want): %s", diff)
+		}
+
+		newPool1 := &v1.InferencePool{}
+		if err := fakeClient.Get(ctx, req.NamespacedName, newPool1); err != nil {
+			t.Errorf("Unexpected inferencePool get error: %v", err)
+		}
+		newPool1.Spec.Selector = v1.LabelSelector{
+			MatchLabels: map[v1.LabelKey]v1.LabelValue{"app": "vllm_v2"},
+		}
+		if err := fakeClient.Update(ctx, newPool1, &client.UpdateOptions{}); err != nil {
+			t.Errorf("Unexpected inferencePool update error: %v", err)
+		}
+		if _, err := inferencePoolReconciler.Reconcile(ctx, req); err != nil {
+			t.Errorf("Unexpected InferencePool reconcile error: %v", err)
+		}
+		newEndpointPool1 := pool.InferencePoolToEndpointPool(newPool1)
+		if diff := diffStore(ds, diffStoreParams{wantPool: newEndpointPool1, wantEndpoints: []string{"pod5-rank-0"}}); diff != "" {
+			t.Errorf("Unexpected diff (+got/-want): %s", diff)
+		}
+
+		// Step 3: update the inferencePool port
+		if err := fakeClient.Get(ctx, req.NamespacedName, newPool1); err != nil {
+			t.Errorf("Unexpected inferencePool get error: %v", err)
+		}
+		newPool1.Spec.TargetPorts = []v1.Port{{Number: 9090}}
+		if err := fakeClient.Update(ctx, newPool1, &client.UpdateOptions{}); err != nil {
+			t.Errorf("Unexpected inferencePool update error: %v", err)
+		}
+		if _, err := inferencePoolReconciler.Reconcile(ctx, req); err != nil {
+			t.Errorf("Unexpected InferencePool reconcile error: %v", err)
+		}
+		newEndpointPool1 = pool.InferencePoolToEndpointPool(newPool1)
+		if diff := diffStore(ds, diffStoreParams{wantPool: newEndpointPool1, wantEndpoints: []string{"pod5-rank-0"}}); diff != "" {
+			t.Errorf("Unexpected diff (+got/-want): %s", diff)
+		}
+
+		// Step 4: delete the inferencePool to trigger a datastore clear
+		if err := fakeClient.Get(ctx, req.NamespacedName, newPool1); err != nil {
+			t.Errorf("Unexpected inferencePool get error: %v", err)
+		}
+		if err := fakeClient.Delete(ctx, newPool1, &client.DeleteOptions{}); err != nil {
+			t.Errorf("Unexpected inferencePool delete error: %v", err)
+		}
+		if _, err := inferencePoolReconciler.Reconcile(ctx, req); err != nil {
+			t.Errorf("Unexpected InferencePool reconcile error: %v", err)
+		}
+		if diff := diffStore(ds, diffStoreParams{wantEndpoints: []string{}}); diff != "" {
+			t.Errorf("Unexpected diff (+got/-want): %s", diff)
+		}
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/pod_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="41"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="22"/>
+          <code><![CDATA[func (c *PodReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	if !c.Datastore.PoolHasSynced() {
+		logger.V(logutil.TRACE).Info("Skipping reconciling Pod because the InferencePool is not available yet")
+		// When the inferencePool is initialized it lists the appropriate pods and populates the datastore, so no need to requeue.
+		return ctrl.Result{}, nil
+	}
+
+	logger.V(logutil.VERBOSE).Info("Pod being reconciled")
+
+	pod := &corev1.Pod{}
+	if err := c.Get(ctx, req.NamespacedName, pod); err != nil {
+		if apierrors.IsNotFound(err) {
+			c.Datastore.PodDelete(req.Name)
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, fmt.Errorf("unable to get pod - %w", err)
+	}
+
+	c.updateDatastore(ctx, pod)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/controller/pod_reconciler_test.go" language="go">
+        <function name="TestPodReconciler" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="9" lines="184"/>
+          <code><![CDATA[func TestPodReconciler(t *testing.T) {
+	tests := []struct {
+		name         string
+		pool         *v1.InferencePool
+		existingPods []*corev1.Pod
+		incomingPod  *corev1.Pod
+		wantPods     []*corev1.Pod
+		req          *ctrl.Request
+	}{
+		{
+			name:         "Add new pod",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod3).
+				Labels(map[string]string{"some-key": "some-val"}).
+				ReadyCondition().ObjRef(),
+			wantPods: []*corev1.Pod{basePod1, basePod2, basePod3},
+		},
+		{
+			name:         "Update pod1 address",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod11).
+				Labels(map[string]string{"some-key": "some-val"}).
+				ReadyCondition().ObjRef(),
+			wantPods: []*corev1.Pod{basePod11, basePod2},
+		},
+		{
+			name:         "Delete pod with DeletionTimestamp",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod1).
+				Labels(map[string]string{"some-key": "some-val"}).
+				DeletionTimestamp().
+				ReadyCondition().ObjRef(),
+			wantPods: []*corev1.Pod{basePod2},
+		},
+		{
+			name:         "Delete notfound pod",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			req:      &ctrl.Request{NamespacedName: types.NamespacedName{Name: "pod1"}},
+			wantPods: []*corev1.Pod{basePod2},
+		},
+		{
+			name:         "New pod, not ready, valid selector",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod3).
+				Labels(map[string]string{"some-key": "some-val"}).ObjRef(),
+			wantPods: []*corev1.Pod{basePod1, basePod2},
+		},
+		{
+			name:         "Remove pod that does not match selector",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod1).
+				Labels(map[string]string{"some-wrong-key": "some-val"}).
+				ReadyCondition().ObjRef(),
+			wantPods: []*corev1.Pod{basePod2},
+		},
+		{
+			name:         "Remove pod that is not ready",
+			existingPods: []*corev1.Pod{basePod1, basePod2},
+			pool: &v1.InferencePool{
+				Spec: v1.InferencePoolSpec{
+					TargetPorts: []v1.Port{{Number: v1.PortNumber(int32(8000))}},
+					Selector: v1.LabelSelector{
+						MatchLabels: map[v1.LabelKey]v1.LabelValue{
+							"some-key": "some-val",
+						},
+					},
+				},
+			},
+			incomingPod: testutil.FromBase(basePod1).
+				Labels(map[string]string{"some-wrong-key": "some-val"}).
+				ReadyCondition().ObjRef(),
+			wantPods: []*corev1.Pod{basePod2},
+		},
+	}
+	for _, test := range tests {
+		period := time.Second
+		factories := []datalayer.EndpointFactory{
+			datalayer.NewTestRuntime(t, period),
+		}
+		for _, epf := range factories {
+			t.Run(test.name, func(t *testing.T) {
+				// Set up the scheme.
+				scheme := runtime.NewScheme()
+				_ = clientgoscheme.AddToScheme(scheme)
+				initialObjects := []client.Object{}
+				if test.incomingPod != nil {
+					initialObjects = append(initialObjects, test.incomingPod)
+				}
+				fakeClient := fake.NewClientBuilder().
+					WithScheme(scheme).
+					WithObjects(initialObjects...).
+					Build()
+
+				// Configure the initial state of the datastore.
+				store := datastore.NewDatastore(t.Context(), epf, 0)
+				_ = store.PoolSet(t.Context(), fakeClient, pool.InferencePoolToEndpointPool(test.pool))
+				for _, pod := range test.existingPods {
+					store.PodUpdateOrAddIfNotExist(t.Context(), pod)
+				}
+
+				podReconciler := &PodReconciler{Reader: fakeClient, Datastore: store}
+				if test.req == nil {
+					namespacedName := types.NamespacedName{Name: test.incomingPod.Name, Namespace: test.incomingPod.Namespace}
+					test.req = &ctrl.Request{NamespacedName: namespacedName}
+				}
+				if _, err := podReconciler.Reconcile(context.Background(), *test.req); err != nil {
+					t.Errorf("Unexpected InferencePool reconcile error: %v", err)
+				}
+
+				podList := store.PodList(datastore.AllPodsPredicate)
+				gotPods := make([]*corev1.Pod, len(podList))
+				for idx, pm := range podList {
+					gotPods[idx] = &corev1.Pod{
+						ObjectMeta: metav1.ObjectMeta{Name: pm.GetMetadata().PodName, Namespace: pm.GetMetadata().NamespacedName.Namespace},
+						Status:     corev1.PodStatus{PodIP: pm.GetMetadata().GetIPAddress()},
+					}
+				}
+				if !cmp.Equal(gotPods, test.wantPods, cmpopts.SortSlices(func(a, b *corev1.Pod) bool { return a.Name < b.Name })) {
+					t.Errorf("got (%v) != want (%v);", gotPods, test.wantPods)
+				}
+			})
+		}
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/datalayer/k8s_bind.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="79"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="3" lines="25"/>
+          <code><![CDATA[func (rn *notificationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := rn.log.WithValues("resource", req.NamespacedName, "gvk", rn.gvk.String())
+
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(rn.gvk)
+
+	event := &fwkdl.NotificationEvent{
+		Type:   fwkdl.EventAddOrUpdate,
+		Object: u,
+	}
+
+	err := rn.client.Get(ctx, req.NamespacedName, u)
+	if err != nil {
+		if apierrors.IsNotFound(err) {
+			u.SetName(req.Name)
+			u.SetNamespace(req.Namespace)
+			event.Type = fwkdl.EventDelete
+		} else {
+			log.Error(err, "failed to fetch resource from cache")
+			return ctrl.Result{}, err
+		}
+	}
+
+	return rn.dispatch(ctx, log, event)
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="InferenceModelRewrite">
+        <source file="config/crd/bases/llm-d.ai_inferencemodelrewrites.yaml" line="0"/>
+        <api-group>llm-d.ai</api-group>
+        <api-version>v1alpha2</api-version>
+        <scope>Namespaced</scope>
+        <field-count>24</field-count>
+        <summary>Go AST enriched, hub=</summary>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="InferenceObjective">
+        <source file="config/crd/bases/llm-d.ai_inferenceobjectives.yaml" line="0"/>
+        <api-group>llm-d.ai</api-group>
+        <api-version>v1alpha2</api-version>
+        <scope>Namespaced</scope>
+        <field-count>17</field-count>
+        <summary>Go AST enriched, hub=</summary>
+      </resource>
+      <resource kind="Service" name="${EPP_NAME}">
+        <source file="deploy/components/inference-gateway/services.yaml" line="0"/>
+        <summary>targets ${EPP_NAME}, ports: default/9002, zmq/5557, metrics/9090</summary>
+      </resource>
+      <resource kind="Service" name="e2e-epp">
+        <source file="deploy/environments/dev/e2e-infra/services.yaml" line="0"/>
+        <summary>ports: ext-proc/9002, zmq/5557</summary>
+      </resource>
+      <resource kind="Service" name="e2e-epp-health">
+        <source file="deploy/environments/dev/e2e-infra/services.yaml" line="0"/>
+        <summary>ports: health/9003</summary>
+      </resource>
+      <resource kind="Service" name="e2e-epp-metrics">
+        <source file="deploy/environments/dev/e2e-infra/services.yaml" line="0"/>
+        <summary>ports: metrics/9090</summary>
+      </resource>
+      <resource kind="Service" name="inference-gateway-istio-nodeport">
+        <source file="deploy/environments/dev/base-kind-istio/services.yaml" line="0"/>
+        <summary>ports: status-port/15021, default/80</summary>
+      </resource>
+      <resource kind="Service" name="istiod-llm-d-gateway">
+        <source file="deploy/components/istio-control-plane/services.yaml" line="0"/>
+        <summary>targets istiod-llm-d-gateway, ports: grpc-xds/15010, https-dns/15012, https-webhook/443, http-monitoring/15014</summary>
+      </resource>
+      <resource kind="Service" name="service">
+        <source file="deploy/environments/kubernetes-base/common/service.yaml" line="0"/>
+        <summary>ports: /8080</summary>
+      </resource>
+      <resource kind="Deployment" name="${EPP_NAME}">
+        <source file="deploy/components/inference-gateway/deployment.yaml" line="0"/>
+        <summary>containers: epp, vllm-render, sa=${EPP_NAME}</summary>
+      </resource>
+      <resource kind="StatefulSet" name="0">
+        <source file="deploy/environments/kubernetes-base/common/statefulset.yaml" line="0"/>
+        <summary>containers: cmd, sa=operator-controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="istiod-llm-d-gateway">
+        <source file="deploy/components/istio-control-plane/deployment.yaml" line="0"/>
+        <summary>containers: discovery, sa=istiod-llm-d-gateway</summary>
+      </resource>
+      <resource kind="Deployment" name="vllm-d">
+        <source file="deploy/components/vllm-decode/deployment.yaml" line="0"/>
+        <summary>containers: vllm</summary>
+      </resource>
+      <resource kind="Deployment" name="vllm-e">
+        <source file="deploy/components/vllm-encode/deployment.yaml" line="0"/>
+        <summary>containers: vllm</summary>
+      </resource>
+      <resource kind="Deployment" name="vllm-p">
+        <source file="deploy/components/vllm-prefill/deployment.yaml" line="0"/>
+        <summary>containers: vllm</summary>
+      </resource>
+      <resource kind="Webhook" name="namespace.sidecar-injector.istio.io">
+        <source file="deploy/components/istio-control-plane/webhooks.yaml" line="0"/>
+        <summary>mutating path=/inject</summary>
+      </resource>
+      <resource kind="Webhook" name="object.sidecar-injector.istio.io">
+        <source file="deploy/components/istio-control-plane/webhooks.yaml" line="0"/>
+        <summary>mutating path=/inject</summary>
+      </resource>
+      <resource kind="Webhook" name="rev.namespace.sidecar-injector.istio.io">
+        <source file="deploy/components/istio-control-plane/webhooks.yaml" line="0"/>
+        <summary>mutating path=/inject</summary>
+      </resource>
+      <resource kind="Webhook" name="rev.object.sidecar-injector.istio.io">
+        <source file="deploy/components/istio-control-plane/webhooks.yaml" line="0"/>
+        <summary>mutating path=/inject</summary>
+      </resource>
+      <resource kind="Webhook" name="rev.validation.istio.io">
+        <source file="deploy/components/istio-control-plane/webhooks.yaml" line="0"/>
+        <summary>validating path=/validate</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="InferenceModelRewriteReconciler" file="pkg/epp/controller/inferencemodelrewrite_reconciler.go:85"/>
+        <to resource="apix/v1alpha2/InferenceModelRewrite"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferenceObjectiveReconciler" file="pkg/epp/controller/inferenceobjective_reconciler.go:97"/>
+        <to resource="apix/v1alpha2/InferenceObjective"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferencePoolReconciler" file="pkg/epp/controller/inferencepool_reconciler.go:76"/>
+        <to resource="api/v1/InferencePool"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="PodReconciler" file="pkg/epp/controller/pod_reconciler.go:85"/>
+        <to resource="/v1/Pod"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

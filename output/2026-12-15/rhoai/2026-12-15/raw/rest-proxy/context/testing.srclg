@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/rest-proxy">
+      <commit sha="50a838f4c936bd1d1dcafae2208db62109ba874c"/>
+    </repository>
+    <component>rest-proxy</component>
+    <extracted>2026-12-15T19:17:25Z</extracted>
+    <layer name="testing"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="testing">
+      <finding id="CGA-T03-001" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/marshaler_test.go" line="111"/>
+        <title>Test function TestRESTResponse has no error path assertions</title>
+        <description>Test function TestRESTResponse has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-002" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/marshaler_test.go" line="123"/>
+        <title>Test function TestBytesRESTResponse has no error path assertions</title>
+        <description>Test function TestBytesRESTResponse has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-003" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/marshaler_test.go" line="135"/>
+        <title>Test function TestBytesRESTResponseRawOutput has no error path assertions</title>
+        <description>Test function TestBytesRESTResponseRawOutput has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-004" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/marshaler_test.go" line="147"/>
+        <title>Test function TestRESTResponseRawOutput has no error path assertions</title>
+        <description>Test function TestRESTResponseRawOutput has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-005" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/request_test.go" line="208"/>
+        <title>Test function TestRESTRequest has no error path assertions</title>
+        <description>Test function TestRESTRequest has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-006" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="proxy/request_test.go" line="226"/>
+        <title>Test function TestBytesRESTRequest has no error path assertions</title>
+        <description>Test function TestBytesRESTRequest has no error path assertions</description>
+      </finding>
+      <file path="proxy/marshaler.go" language="go">
+        <function name="Marshal" kind="function">
+          <source line="96"/>
+          <params>
+            <param name="v" type="interface{}"/>
+          </params>
+          <metrics complexity="3" lines="9"/>
+          <code><![CDATA[func (c *CustomJSONPb) Marshal(v interface{}) ([]byte, error) {
+	if r, ok := v.(*gw.ModelInferResponse); ok {
+		var err error
+		if v, err = transformResponse(r); err != nil {
+			return nil, err
+		}
+	}
+	return c.JSONPb.Marshal(v)
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <file path="proxy/marshaler_test.go" language="go">
+        <function name="generateProtoBufResponse" kind="function">
+          <source line="28"/>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[func generateProtoBufResponse() *gw.ModelInferResponse {
+	expectedOutput := []*gw.ModelInferResponse_InferOutputTensor{{
+		Name:     "predict",
+		Datatype: "INT64",
+		Shape:    []int64{2},
+		Contents: &gw.InferTensorContents{
+			Int64Contents: []int64{8, 8},
+		},
+	}}
+
+	return &gw.ModelInferResponse{
+		ModelName: "example",
+		Id:        "foo",
+		Outputs:   expectedOutput,
+		Parameters: map[string]*gw.InferParameter{
+			"content_type": {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "bar"}},
+			"headers":      {ParameterChoice: nil},
+			"int_param":    {ParameterChoice: &gw.InferParameter_Int64Param{Int64Param: 12345}},
+			"bool_param":   {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: false}},
+		},
+	}
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="generateProtoBufBytesResponse" kind="function">
+          <source line="54"/>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[func generateProtoBufBytesResponse() *gw.ModelInferResponse {
+	expectedOutput := []*gw.ModelInferResponse_InferOutputTensor{{
+		Name:     "predict",
+		Datatype: "BYTES",
+		Shape:    []int64{2, 2},
+		Contents: &gw.InferTensorContents{
+			BytesContents: [][]byte{[]byte("String1"), []byte("String2"), []byte("String3"), []byte("String4")},
+		},
+	}}
+
+	return &gw.ModelInferResponse{
+		ModelName: "example",
+		Id:        "foo",
+		Outputs:   expectedOutput,
+		Parameters: map[string]*gw.InferParameter{
+			"content_type": {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "bar"}},
+			"headers":      {ParameterChoice: nil},
+			"int_param":    {ParameterChoice: &gw.InferParameter_Int64Param{Int64Param: 12345}},
+			"bool_param":   {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: false}},
+		},
+	}
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="generateProtoBufBytesResponseRawOutput" kind="function">
+          <source line="77"/>
+          <metrics complexity="1" lines="30"/>
+          <code><![CDATA[func generateProtoBufBytesResponseRawOutput() *gw.ModelInferResponse {
+	expectedOutput := []*gw.ModelInferResponse_InferOutputTensor{{
+		Name:     "predict",
+		Datatype: "BYTES",
+		Shape:    []int64{2, 2},
+	}}
+
+	seven := make([]byte, 4)
+	binary.LittleEndian.PutUint32(seven, 7)
+	rawBytes := append(seven, "String1"...)
+	rawBytes = append(rawBytes, seven...)
+	rawBytes = append(rawBytes, "String2"...)
+	rawBytes = append(rawBytes, seven...)
+	rawBytes = append(rawBytes, "String3"...)
+	rawBytes = append(rawBytes, seven...)
+	rawBytes = append(rawBytes, "String4"...)
+
+	return &gw.ModelInferResponse{
+		ModelName: "example",
+		Id:        "foo",
+		Outputs:   expectedOutput,
+		Parameters: map[string]*gw.InferParameter{
+			"content_type": {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "bar"}},
+			"headers":      {ParameterChoice: nil},
+			"int_param":    {ParameterChoice: &gw.InferParameter_Int64Param{Int64Param: 12345}},
+			"bool_param":   {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: false}},
+		},
+		RawOutputContents: [][]byte{rawBytes},
+	}
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="TestRESTResponse" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func TestRESTResponse(t *testing.T) {
+	c := CustomJSONPb{}
+	v := generateProtoBufResponse()
+	marshal, err := c.Marshal(v)
+	if err != nil {
+		t.Error(err)
+	}
+	if d := cmp.Diff(string(marshal), jsonResponse); d != "" {
+		t.Errorf("diff :%s", d)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestBytesRESTResponse" kind="function">
+          <source line="123"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func TestBytesRESTResponse(t *testing.T) {
+	c := CustomJSONPb{}
+	v := generateProtoBufBytesResponse()
+	marshal, err := c.Marshal(v)
+	if err != nil {
+		t.Error(err)
+	}
+	if d := cmp.Diff(string(marshal), jsonBytesResponse); d != "" {
+		t.Errorf("diff :%s", d)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestBytesRESTResponseRawOutput" kind="function">
+          <source line="135"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func TestBytesRESTResponseRawOutput(t *testing.T) {
+	c := CustomJSONPb{}
+	v := generateProtoBufBytesResponseRawOutput()
+	marshal, err := c.Marshal(v)
+	if err != nil {
+		t.Error(err)
+	}
+	if d := cmp.Diff(string(marshal), jsonBytesResponse); d != "" {
+		t.Errorf("diff :%s", d)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestRESTResponseRawOutput" kind="function">
+          <source line="147"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="30"/>
+          <code><![CDATA[func TestRESTResponseRawOutput(t *testing.T) {
+	c := CustomJSONPb{}
+	buf := new(bytes.Buffer)
+	var val int64 = 7
+	if err := binary.Write(buf, binary.LittleEndian, val); err != nil {
+		t.Error(err)
+	}
+	v := &gw.ModelInferResponse{
+		ModelName: "example",
+		Id:        "foo",
+		Outputs: []*gw.ModelInferResponse_InferOutputTensor{{
+			Name:     "predict",
+			Datatype: "INT64",
+			Shape:    []int64{1, 1},
+		}},
+		RawOutputContents: [][]byte{
+			buf.Bytes(),
+		},
+	}
+
+	output, err := c.Marshal(v)
+	if err != nil {
+		t.Error(err)
+	}
+
+	expected := `{"model_name":"example","id":"foo","outputs":[{"name":"predict","datatype":"INT64","shape":[1,1],"data":[7]}]}`
+	if d := cmp.Diff(expected, string(output)); d != "" {
+		t.Errorf("diff :%s", d)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+      </file>
+      <file path="proxy/request.go" language="go">
+        <function name="NewDecoder" kind="function">
+          <source line="14"/>
+          <params>
+            <param name="r" type="io.Reader"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func (c *CustomJSONPb) NewDecoder(r io.Reader) runtime.Decoder {
+	return runtime.DecoderFunc(func(v interface{}) error {
+		req, ok := v.(*gw.ModelInferRequest)
+		if !ok {
+			return c.JSONPb.NewDecoder(r).Decode(v)
+		}
+		logger.Info("Received REST inference request")
+		restReq := &RESTRequest{}
+		if err := json.NewDecoder(r).Decode(restReq); err != nil {
+			return err
+		}
+		transformRequest(restReq, req)
+		return nil
+	})
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <file path="proxy/request_test.go" language="go">
+        <function name="restRequest" kind="function">
+          <source line="85"/>
+          <params>
+            <param name="data" type="string"/>
+            <param name="shape" type="string"/>
+          </params>
+          <metrics complexity="1" lines="21"/>
+          <code><![CDATA[func restRequest(data string, shape string) string {
+	return `{
+	"id": "foo",
+    "parameters": {
+		"top_level": "foo",
+		"bool_param": false
+    },
+	"inputs": [{
+		"name": "predict",
+		"shape": ` + shape + `,
+		"datatype": "FP32",
+		"data":` + data + `,
+        "parameters": {
+            "content_type": "str",
+			"headers": null,
+			"int_param": 42,
+			"bool_param": true
+        }
+		}]
+	}`
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="bytesRestRequest" kind="function">
+          <source line="149"/>
+          <params>
+            <param name="shape" type="[]int64"/>
+            <param name="jsonData" type="string"/>
+            <param name="parameters" type="map[string]string"/>
+          </params>
+          <metrics complexity="2" lines="23"/>
+          <code><![CDATA[func bytesRestRequest(shape []int64, jsonData string, parameters map[string]string) string {
+	shapeStr, _ := json.Marshal(shape)
+	parameterStr := ""
+	if len(parameters) != 0 {
+		p, _ := json.Marshal(parameters)
+		parameterStr = `, "parameters": ` + string(p)
+	}
+
+	return `{
+	"id": "foo",
+    "parameters": {
+		"top_level": "foo",
+		"bool_param": false
+    },
+	"inputs": [{
+		"name": "predict",
+		"shape": ` + string(shapeStr) + `,		
+		"datatype": "BYTES",
+		"data": ` + jsonData +
+		parameterStr + `
+	}]
+	}`
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="generateProtoBufRequest" kind="function">
+          <source line="173"/>
+          <params>
+            <param name="shape" type="[]int64"/>
+          </params>
+          <metrics complexity="1" lines="34"/>
+          <code><![CDATA[func generateProtoBufRequest(shape []int64) *gw.ModelInferRequest {
+	var expectedInput = gw.ModelInferRequest_InferInputTensor{
+		Name:     "predict",
+		Datatype: "FP32",
+		Shape:    shape,
+		Parameters: map[string]*gw.InferParameter{
+			"content_type": {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "str"}},
+			"headers":      {ParameterChoice: nil},
+			"int_param":    {ParameterChoice: &gw.InferParameter_Int64Param{Int64Param: 42}},
+			"bool_param":   {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: true}},
+		},
+		Contents: &gw.InferTensorContents{
+			Fp32Contents: []float32{0.0, 0.0, 1.0, 11.0, 14.0, 15.0, 3.0, 0.0, 0.0, 1.0, 13.0, 16.0, 12.0,
+				16.0, 8.0, 0.0, 0.0, 8.0, 16.0, 4.0, 6.0, 16.0, 5.0, 0.0, 0.0, 5.0, 15.0, 11.0, 13.0,
+				14.0, 0.0, 0.0, 0.0, 0.0, 2.0, 12.0, 16.0, 13.0, 0.0, 0.0, 0.0, 0.0, 0.0, 13.0, 16.0,
+				16.0, 6.0, 0.0, 0.0, 0.0, 0.0, 16.0, 16.0, 16.0, 7.0, 0.0, 0.0, 0.0, 0.0, 11.0, 13.0,
+				12.0, 1.0, 0.0, 0.0, 0.0, 1.0, 11.0, 14.0, 15.0, 3.0, 0.0, 0.0, 1.0, 13.0, 16.0, 12.0,
+				16.0, 8.0, 0.0, 0.0, 8.0, 16.0, 4.0, 6.0, 16.0, 5.0, 0.0, 0.0, 5.0, 15.0, 11.0, 13.0,
+				14.0, 0.0, 0.0, 0.0, 0.0, 2.0, 12.0, 16.0, 13.0, 0.0, 0.0, 0.0, 0.0, 0.0, 13.0, 16.0,
+				16.0, 6.0, 0.0, 0.0, 0.0, 0.0, 16.0, 16.0, 16.0, 7.0, 0.0, 0.0, 0.0, 0.0, 11.0, 13.0,
+				12.0, 1.0, 0.0},
+		},
+	}
+
+	var modelInferRequest = &gw.ModelInferRequest{
+		Id: "foo",
+		Parameters: map[string]*gw.InferParameter{
+			"top_level":  {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "foo"}},
+			"bool_param": {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: false}},
+		},
+		Inputs: []*gw.ModelInferRequest_InferInputTensor{&expectedInput},
+	}
+	return modelInferRequest
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="TestRESTRequest" kind="function">
+          <source line="208"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[func TestRESTRequest(t *testing.T) {
+	c := CustomJSONPb{}
+	inputDataArray := []string{data1D, data2D, data3D, data4D}
+	inputDataShapes := [][]int64{{2, 64}, {2, 64}, {2, 2, 32}, {2, 2, 2, 16}}
+	for k, data := range inputDataArray {
+		out := &gw.ModelInferRequest{}
+		buffer := &bytes.Buffer{}
+		buffer.Write([]byte(restRequest(data, strings.Join(strings.Split(fmt.Sprintln(inputDataShapes[k]), " "), ","))))
+		if err := c.NewDecoder(buffer).Decode(out); err != nil {
+			t.Error(err)
+		}
+		expected := generateProtoBufRequest(inputDataShapes[k])
+		if !proto.Equal(out, expected) {
+			t.Errorf("REST request failed to decode for shape: %v", inputDataShapes[k])
+		}
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestBytesRESTRequest" kind="function">
+          <source line="226"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="6" lines="44"/>
+          <code><![CDATA[func TestBytesRESTRequest(t *testing.T) {
+	for _, test := range bytesTensorCases {
+		c := CustomJSONPb{}
+		buffer := &bytes.Buffer{}
+		out := &gw.ModelInferRequest{}
+		buffer.Write([]byte(bytesRestRequest(test.shape, test.jsonData, test.parameters)))
+		if err := c.NewDecoder(buffer).Decode(out); err != nil {
+			t.Error(err)
+		}
+
+		expected := &gw.ModelInferRequest{
+			Id: "foo",
+			Parameters: map[string]*gw.InferParameter{
+				"top_level":  {ParameterChoice: &gw.InferParameter_StringParam{StringParam: "foo"}},
+				"bool_param": {ParameterChoice: &gw.InferParameter_BoolParam{BoolParam: false}},
+			},
+			Inputs: []*gw.ModelInferRequest_InferInputTensor{{
+				Name:     "predict",
+				Datatype: "BYTES",
+				Shape:    test.shape,
+				Contents: &gw.InferTensorContents{
+					BytesContents: test.pbBytes,
+				}},
+			},
+			RawInputContents: nil,
+		}
+
+		if len(test.parameters) > 0 {
+			p := map[string]*gw.InferParameter{}
+			for k, v := range test.parameters {
+				p[k] = &gw.InferParameter{
+					ParameterChoice: &gw.InferParameter_StringParam{StringParam: v},
+				}
+			}
+			expected.Inputs[0].Parameters = p
+		}
+
+		fmt.Println(out)
+		if !proto.Equal(out, expected) {
+			t.Errorf("REST request failed to decode for test: %v: %v != %v", test, out, expected)
+		}
+	}
+
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+      </file>
+      <relationship kind="tests">
+        <from function="TestRESTResponse" file="proxy/marshaler_test.go" line="111"/>
+        <to function="Marshal" file="proxy/marshaler.go" line="96"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTResponse" file="proxy/marshaler_test.go" line="123"/>
+        <to function="Marshal" file="proxy/marshaler.go" line="96"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTResponseRawOutput" file="proxy/marshaler_test.go" line="135"/>
+        <to function="Marshal" file="proxy/marshaler.go" line="96"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestRESTResponseRawOutput" file="proxy/marshaler_test.go" line="147"/>
+        <to function="Marshal" file="proxy/marshaler.go" line="96"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestRESTResponse" file="proxy/marshaler_test.go" line="111"/>
+        <to function="generateProtoBufResponse" file="proxy/marshaler_test.go" line="28"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTResponse" file="proxy/marshaler_test.go" line="123"/>
+        <to function="generateProtoBufBytesResponse" file="proxy/marshaler_test.go" line="54"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTResponseRawOutput" file="proxy/marshaler_test.go" line="135"/>
+        <to function="generateProtoBufBytesResponseRawOutput" file="proxy/marshaler_test.go" line="77"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestRESTRequest" file="proxy/request_test.go" line="208"/>
+        <to function="NewDecoder" file="proxy/request.go" line="14"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTRequest" file="proxy/request_test.go" line="226"/>
+        <to function="NewDecoder" file="proxy/request.go" line="14"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestRESTRequest" file="proxy/request_test.go" line="208"/>
+        <to function="restRequest" file="proxy/request_test.go" line="85"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestBytesRESTRequest" file="proxy/request_test.go" line="226"/>
+        <to function="bytesRestRequest" file="proxy/request_test.go" line="149"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestRESTRequest" file="proxy/request_test.go" line="208"/>
+        <to function="generateProtoBufRequest" file="proxy/request_test.go" line="173"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

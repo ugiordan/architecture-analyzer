@@ -1,0 +1,726 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="opendatahub-io/kuberay">
+      <commit sha="e2b85bf7c3476dfd3224fa5cdaa67f235115eb53"/>
+    </repository>
+    <component>kuberay</component>
+    <extracted>2026-12-15T19:15:30Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="181"/>
+        <title>Pre-release API usage: v1beta1.AddToScheme at ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go:181 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: v1beta1.AddToScheme at ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go:181 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="apiserver/pkg/model/converter.go" language="go">
+        <function name="convert_env_variables" kind="function">
+          <source line="237"/>
+          <params>
+            <param name="cenv" type="[]v1.EnvVar"/>
+            <param name="header" type="bool"/>
+          </params>
+          <metrics complexity="10" lines="60"/>
+          <code><![CDATA[func convert_env_variables(cenv []v1.EnvVar, header bool) *api.EnvironmentVariables {
+	env := api.EnvironmentVariables{
+		Values:     make(map[string]string),
+		ValuesFrom: make(map[string]*api.EnvValueFrom),
+	}
+	for _, kv := range cenv {
+		if header {
+			if contains(getHeadNodeEnv(), kv.Name) {
+				continue
+			}
+		} else {
+			if contains(getWorkNodeEnv(), kv.Name) {
+				// Skip reserved names
+				continue
+			}
+		}
+		if kv.ValueFrom != nil {
+			// this is value from
+			if kv.ValueFrom.ConfigMapKeyRef != nil {
+				// This is config map
+				env.ValuesFrom[kv.Name] = &api.EnvValueFrom{
+					Source: api.EnvValueFrom_CONFIGMAP,
+					Name:   kv.ValueFrom.ConfigMapKeyRef.Name,
+					Key:    kv.ValueFrom.ConfigMapKeyRef.Key,
+				}
+				continue
+			}
+			if kv.ValueFrom.SecretKeyRef != nil {
+				// This is Secret
+				env.ValuesFrom[kv.Name] = &api.EnvValueFrom{
+					Source: api.EnvValueFrom_SECRET,
+					Name:   kv.ValueFrom.SecretKeyRef.Name,
+					Key:    kv.ValueFrom.SecretKeyRef.Key,
+				}
+				continue
+			}
+			if kv.ValueFrom.ResourceFieldRef != nil {
+				// This resource ref
+				env.ValuesFrom[kv.Name] = &api.EnvValueFrom{
+					Source: api.EnvValueFrom_RESOURCEFIELD,
+					Name:   kv.ValueFrom.ResourceFieldRef.ContainerName,
+					Key:    kv.ValueFrom.ResourceFieldRef.Resource,
+				}
+				continue
+			}
+			if kv.ValueFrom.FieldRef != nil {
+				// This resource ref
+				env.ValuesFrom[kv.Name] = &api.EnvValueFrom{
+					Source: api.EnvValueFrom_FIELD,
+					Key:    kv.ValueFrom.FieldRef.FieldPath,
+				}
+				continue
+			}
+		} else {
+			// This is value
+			env.Values[kv.Name] = kv.Value
+		}
+	}
+	return &env
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="apiserver/pkg/util/cluster.go" language="go">
+        <function name="convertEnvironmentVariables" kind="function">
+          <source line="274"/>
+          <params>
+            <param name="envs" type="*api.EnvironmentVariables"/>
+          </params>
+          <metrics complexity="12" lines="65"/>
+          <code><![CDATA[func convertEnvironmentVariables(envs *api.EnvironmentVariables) []v1.EnvVar {
+	converted := []v1.EnvVar{}
+	if envs == nil {
+		return converted
+	}
+	if envs.Values != nil && len(envs.Values) > 0 {
+		// Add values
+		for key, value := range envs.Values {
+			converted = append(converted, v1.EnvVar{
+				Name: key, Value: value,
+			})
+		}
+	}
+	if envs.ValuesFrom != nil && len(envs.ValuesFrom) > 0 {
+		// Add values ref
+		for key, value := range envs.ValuesFrom {
+			switch value.Source {
+			case api.EnvValueFrom_CONFIGMAP:
+				converted = append(converted, v1.EnvVar{
+					Name: key,
+					ValueFrom: &v1.EnvVarSource{
+						ConfigMapKeyRef: &v1.ConfigMapKeySelector{
+							LocalObjectReference: v1.LocalObjectReference{
+								Name: value.Name,
+							},
+							Key: value.Key,
+						},
+					},
+				})
+			case api.EnvValueFrom_SECRET:
+				converted = append(converted, v1.EnvVar{
+					Name: key,
+					ValueFrom: &v1.EnvVarSource{
+						SecretKeyRef: &v1.SecretKeySelector{
+							LocalObjectReference: v1.LocalObjectReference{
+								Name: value.Name,
+							},
+							Key: value.Key,
+						},
+					},
+				})
+			case api.EnvValueFrom_RESOURCEFIELD:
+				converted = append(converted, v1.EnvVar{
+					Name: key,
+					ValueFrom: &v1.EnvVarSource{
+						ResourceFieldRef: &v1.ResourceFieldSelector{
+							ContainerName: value.Name,
+							Resource:      value.Key,
+						},
+					},
+				})
+			default:
+				converted = append(converted, v1.EnvVar{
+					Name: key,
+					ValueFrom: &v1.EnvVarSource{
+						FieldRef: &v1.ObjectFieldSelector{
+							FieldPath: value.Key,
+						},
+					},
+				})
+			}
+		}
+	}
+	return converted
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertTolerationOperator" kind="function">
+          <source line="341"/>
+          <params>
+            <param name="val" type="string"/>
+          </params>
+          <metrics complexity="2" lines="6"/>
+          <code><![CDATA[func convertTolerationOperator(val string) v1.TolerationOperator {
+	if val == "Exists" {
+		return v1.TolerationOpExists
+	}
+	return v1.TolerationOpEqual
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertTaintEffect" kind="function">
+          <source line="349"/>
+          <params>
+            <param name="val" type="string"/>
+          </params>
+          <metrics complexity="3" lines="9"/>
+          <code><![CDATA[func convertTaintEffect(val string) v1.TaintEffect {
+	if val == "NoExecute" {
+		return v1.TaintEffectNoExecute
+	}
+	if val == "NoSchedule" {
+		return v1.TaintEffectNoSchedule
+	}
+	return v1.TaintEffectPreferNoSchedule
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="cli/pkg/cmd/cluster/list.go" language="go">
+        <function name="convertClustersToStrings" kind="function">
+          <source line="80"/>
+          <params>
+            <param name="clusters" type="[]*go_client.Cluster"/>
+          </params>
+          <metrics complexity="3" lines="16"/>
+          <code><![CDATA[func convertClustersToStrings(clusters []*go_client.Cluster) ([][]string, int) {
+	var data [][]string
+
+	// max number of worker groups among all clusters. This will decide how wide the table is.
+	maxNumberWorkerGroups := 0
+	for _, r := range clusters {
+		row, nWorkerGroups := convertClusterToString(r)
+		data = append(data, row)
+
+		if nWorkerGroups > maxNumberWorkerGroups {
+			maxNumberWorkerGroups = nWorkerGroups
+		}
+	}
+
+	return data, maxNumberWorkerGroups
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertClusterToString" kind="function">
+          <source line="97"/>
+          <params>
+            <param name="r" type="*go_client.Cluster"/>
+          </params>
+          <metrics complexity="2" lines="14"/>
+          <code><![CDATA[func convertClusterToString(r *go_client.Cluster) ([]string, int) {
+	headResource := r.GetClusterSpec().GetHeadGroupSpec()
+	workerGroups := r.GetClusterSpec().GetWorkerGroupSpec()
+	line := []string{
+		r.GetName(), r.GetNamespace(), r.GetUser(), r.GetVersion(), r.GetEnvironment().String(), r.GetCreatedAt().AsTime().String(),
+		headResource.GetImage(), headResource.GetComputeTemplate(), headResource.GetServiceType(),
+	}
+	nWorkGroups := len(workerGroups)
+
+	for _, workerGroup := range workerGroups {
+		line = append(line, workerGroup.GetGroupName(), workerGroup.GetImage(), workerGroup.GetComputeTemplate())
+	}
+	return line, nWorkGroups
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="cli/pkg/cmd/template/compute/list.go" language="go">
+        <function name="convertComputeTemplatesToStrings" kind="function">
+          <source line="77"/>
+          <params>
+            <param name="computeTemplates" type="[]*go_client.ComputeTemplate"/>
+          </params>
+          <metrics complexity="2" lines="9"/>
+          <code><![CDATA[func convertComputeTemplatesToStrings(computeTemplates []*go_client.ComputeTemplate) [][]string {
+	var data [][]string
+
+	for _, r := range computeTemplates {
+		data = append(data, convertComputeTemplatToString(r))
+	}
+
+	return data
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertComputeTemplatToString" kind="function">
+          <source line="87"/>
+          <params>
+            <param name="r" type="*go_client.ComputeTemplate"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func convertComputeTemplatToString(r *go_client.ComputeTemplate) []string {
+	line := []string{
+		r.GetName(), r.Namespace, strconv.Itoa(int(r.GetCpu())), strconv.Itoa(int(r.Memory)),
+		strconv.Itoa(int(r.GetGpu())), r.GetGpuAccelerator(),
+	}
+	return line
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" language="go">
+        <function name="AddToScheme" kind="function">
+          <source line="180"/>
+          <params>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (vf *VolcanoBatchSchedulerFactory) AddToScheme(scheme *runtime.Scheme) {
+	utilruntime.Must(v1beta1.AddToScheme(scheme))
+}]]></code>
+        </function>
+      </file>
+      <file path="ray-operator/controllers/ray/common/pod.go" language="go">
+        <function name="convertCmdToString" kind="function">
+          <source line="449"/>
+          <params>
+            <param name="cmdArr" type="[]string"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertCmdToString(cmdArr []string) (cmd string) {
+	cmdAggr := new(bytes.Buffer)
+	for _, v := range cmdArr {
+		fmt.Fprintf(cmdAggr, " %s ", v)
+	}
+	return cmdAggr.String()
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertParamMap" kind="function">
+          <source line="715"/>
+          <params>
+            <param name="rayStartParams" type="map[string]string"/>
+          </params>
+          <metrics complexity="5" lines="18"/>
+          <code><![CDATA[func convertParamMap(rayStartParams map[string]string) (s string) {
+	flags := new(bytes.Buffer)
+	// specialParameterOptions' arguments can be true or false.
+	// For example, --log-color can be auto | false | true.
+	specialParameterOptions := []string{"log-color", "include-dashboard"}
+	for option, argument := range rayStartParams {
+		if utils.Contains([]string{"true", "false"}, strings.ToLower(argument)) && !utils.Contains(specialParameterOptions, option) {
+			// booleanOptions: do not require any argument. Essentially represent boolean on-off switches.
+			if strings.ToLower(argument) == "true" {
+				fmt.Fprintf(flags, " --%s ", option)
+			}
+		} else {
+			// parameterOption: require arguments to be provided along with the option.
+			fmt.Fprintf(flags, " --%s=%s ", option, argument)
+		}
+	}
+	return flags.String()
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="ray-operator/controllers/ray/utils/dashboard_httpclient.go" language="go">
+        <function name="ConvertServeDetailsToApplicationStatuses" kind="function">
+          <source line="247"/>
+          <params>
+            <param name="serveDetails" type="*ServeDetails"/>
+          </params>
+          <metrics complexity="3" lines="13"/>
+          <code><![CDATA[func (r *RayDashboardClient) ConvertServeDetailsToApplicationStatuses(serveDetails *ServeDetails) (map[string]*ServeApplicationStatus, error) {
+	detailsJson, err := json.Marshal(serveDetails.Applications)
+	if err != nil {
+		return nil, fmt.Errorf("Failed to marshal serve details: %v.", serveDetails.Applications)
+	}
+
+	applicationStatuses := map[string]*ServeApplicationStatus{}
+	if err = json.Unmarshal(detailsJson, &applicationStatuses); err != nil {
+		return nil, fmt.Errorf("Failed to unmarshal serve details bytes into map of application statuses: %v. Bytes: %s", err, string(detailsJson))
+	}
+
+	return applicationStatuses, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertServeConfigV1" kind="function">
+          <source line="261"/>
+          <params>
+            <param name="configV1Spec" type="rayv1.ServeDeploymentGraphSpec"/>
+          </params>
+          <metrics complexity="2" lines="51"/>
+          <code><![CDATA[func (r *BaseDashboardClient) ConvertServeConfigV1(configV1Spec rayv1.ServeDeploymentGraphSpec) ServingClusterDeployments {
+	applicationRuntimeEnv := make(map[string]interface{})
+	_ = yaml.Unmarshal([]byte(configV1Spec.RuntimeEnv), &applicationRuntimeEnv)
+
+	convertedDeploymentSpecs := make([]ServeConfigSpec, len(configV1Spec.ServeConfigSpecs))
+
+	for i, config := range configV1Spec.ServeConfigSpecs {
+		userConfig := make(map[string]interface{})
+		_ = yaml.Unmarshal([]byte(config.UserConfig), &userConfig)
+
+		autoscalingConfig := make(map[string]interface{})
+		_ = yaml.Unmarshal([]byte(config.AutoscalingConfig), &autoscalingConfig)
+
+		runtimeEnv := make(map[string]interface{})
+		_ = yaml.Unmarshal([]byte(config.RayActorOptions.RuntimeEnv), &runtimeEnv)
+
+		resources := make(map[string]interface{})
+		_ = yaml.Unmarshal([]byte(config.RayActorOptions.Resources), &resources)
+
+		convertedDeploymentSpecs[i] = ServeConfigSpec{
+			Name:                      config.Name,
+			NumReplicas:               config.NumReplicas,
+			RoutePrefix:               config.RoutePrefix,
+			MaxConcurrentQueries:      config.MaxConcurrentQueries,
+			UserConfig:                userConfig,
+			AutoscalingConfig:         autoscalingConfig,
+			GracefulShutdownWaitLoopS: config.GracefulShutdownWaitLoopS,
+			GracefulShutdownTimeoutS:  config.GracefulShutdownTimeoutS,
+			HealthCheckPeriodS:        config.HealthCheckPeriodS,
+			HealthCheckTimeoutS:       config.GracefulShutdownTimeoutS,
+			RayActorOptions: RayActorOptionSpec{
+				RuntimeEnv:        runtimeEnv,
+				NumCpus:           config.RayActorOptions.NumCpus,
+				NumGpus:           config.RayActorOptions.NumGpus,
+				Memory:            config.RayActorOptions.Memory,
+				ObjectStoreMemory: config.RayActorOptions.ObjectStoreMemory,
+				Resources:         resources,
+				AcceleratorType:   config.RayActorOptions.AcceleratorType,
+			},
+		}
+	}
+
+	servingClusterDeployments := ServingClusterDeployments{
+		ImportPath:  configV1Spec.ImportPath,
+		RuntimeEnv:  applicationRuntimeEnv,
+		Deployments: convertedDeploymentSpecs,
+		Port:        configV1Spec.Port,
+	}
+
+	return servingClusterDeployments
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertRayJobToReq" kind="function">
+          <source line="441"/>
+          <params>
+            <param name="rayJob" type="*rayv1.RayJob"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func ConvertRayJobToReq(rayJob *rayv1.RayJob) (*RayJobRequest, error) {
+	req := &RayJobRequest{
+		Entrypoint: rayJob.Spec.Entrypoint,
+		Metadata:   rayJob.Spec.Metadata,
+		JobId:      rayJob.Status.JobId,
+	}
+	if len(rayJob.Spec.RuntimeEnv) == 0 {
+		return req, nil
+	}
+	decodeBytes, err := base64.StdEncoding.DecodeString(rayJob.Spec.RuntimeEnv)
+	if err != nil {
+		return nil, fmt.Errorf("Failed to decode runtimeEnv: %v: %v", rayJob.Spec.RuntimeEnv, err)
+	}
+	var runtimeEnv map[string]interface{}
+	err = json.Unmarshal(decodeBytes, &runtimeEnv)
+	if err != nil {
+		return nil, fmt.Errorf("failed to unmarshal runtimeEnv: %v: %v", decodeBytes, err)
+	}
+	req.RuntimeEnv = runtimeEnv
+	return req, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="ray-operator/controllers/ray/utils/util.go" language="go">
+        <function name="ConvertUnixTimeToMetav1Time" kind="function">
+          <source line="474"/>
+          <params>
+            <param name="unixTime" type="int64"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func ConvertUnixTimeToMetav1Time(unixTime int64) *metav1.Time {
+	// The Ray jobInfo returns the start_time, which is a unix timestamp in milliseconds.
+	// https://docs.ray.io/en/latest/cluster/jobs-package-ref.html#jobinfo
+	t := time.Unix(unixTime/1000, unixTime%1000*1000000)
+	kt := metav1.NewTime(t)
+	return &kt
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="clientgoscheme.AddToScheme" file="ray-operator/main.go" line="46" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1565" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batchv1.AddToScheme" file="ray-operator/main.go" line="49" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1383" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batchv1.AddToScheme" file="ray-operator/controllers/ray/rayjob_controller_unit_test.go" line="23" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="503" resolved="false"/>
+        <to function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="274"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="298" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="384" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayjob_controller_unit_test.go" line="22" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="v1beta1.AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="181" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="216" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertComputeTemplatToString" file="cli/pkg/cmd/template/compute/get.go" line="63" resolved="false"/>
+        <to function="convertComputeTemplatToString" file="cli/pkg/cmd/template/compute/list.go" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.ConvertUnixTimeToMetav1Time" file="ray-operator/controllers/ray/rayjob_controller.go" line="555" resolved="false"/>
+        <to function="ConvertUnixTimeToMetav1Time" file="ray-operator/controllers/ray/utils/util.go" line="474"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertTolerationOperator" file="apiserver/pkg/util/cluster.go" line="251" resolved="false"/>
+        <to function="convertTolerationOperator" file="apiserver/pkg/util/cluster.go" line="341"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertComputeTemplatesToStrings" file="cli/pkg/cmd/template/compute/list.go" line="67" resolved="false"/>
+        <to function="convertComputeTemplatesToStrings" file="cli/pkg/cmd/template/compute/list.go" line="77"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_env_variables" file="apiserver/pkg/model/converter.go" line="220" resolved="false"/>
+        <to function="convert_env_variables" file="apiserver/pkg/model/converter.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="603" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertParamMap" file="ray-operator/controllers/ray/common/pod.go" line="708" resolved="false"/>
+        <to function="convertParamMap" file="ray-operator/controllers/ray/common/pod.go" line="715"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1437" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertClusterToString" file="cli/pkg/cmd/cluster/list.go" line="86" resolved="false"/>
+        <to function="convertClusterToString" file="cli/pkg/cmd/cluster/list.go" line="97"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="602" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="218" resolved="false"/>
+        <to function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="274"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayjob_controller_unit_test.go" line="24" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="2094" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertTolerationOperator" file="apiserver/pkg/util/cluster.go" line="536" resolved="false"/>
+        <to function="convertTolerationOperator" file="apiserver/pkg/util/cluster.go" line="341"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.ConvertServeDetailsToApplicationStatuses" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="217" resolved="false"/>
+        <to function="ConvertServeDetailsToApplicationStatuses" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="247"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1817" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="436" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertParamMap" file="ray-operator/controllers/ray/common/pod_test.go" line="744" resolved="false"/>
+        <to function="convertParamMap" file="ray-operator/controllers/ray/common/pod.go" line="715"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertClustersToStrings" file="cli/pkg/cmd/cluster/list.go" line="66" resolved="false"/>
+        <to function="convertClustersToStrings" file="cli/pkg/cmd/cluster/list.go" line="80"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="509" resolved="false"/>
+        <to function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="274"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1816" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="2095" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1742" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_env_variables" file="apiserver/pkg/model/converter.go" line="175" resolved="false"/>
+        <to function="convert_env_variables" file="apiserver/pkg/model/converter.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="973" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertTaintEffect" file="apiserver/pkg/util/cluster.go" line="251" resolved="false"/>
+        <to function="convertTaintEffect" file="apiserver/pkg/util/cluster.go" line="349"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1982" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertClusterToString" file="cli/pkg/cmd/cluster/get.go" line="61" resolved="false"/>
+        <to function="convertClusterToString" file="cli/pkg/cmd/cluster/list.go" line="97"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="435" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="690" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="299" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertTaintEffect" file="apiserver/pkg/util/cluster.go" line="536" resolved="false"/>
+        <to function="convertTaintEffect" file="apiserver/pkg/util/cluster.go" line="349"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1384" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batchscheduler.AddToScheme" file="ray-operator/main.go" line="50" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertComputeTemplatToString" file="cli/pkg/cmd/template/compute/list.go" line="81" resolved="false"/>
+        <to function="convertComputeTemplatToString" file="cli/pkg/cmd/template/compute/list.go" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batchv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="2096" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertParamMap" file="ray-operator/controllers/ray/common/pod.go" line="706" resolved="false"/>
+        <to function="convertParamMap" file="ray-operator/controllers/ray/common/pod.go" line="715"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1983" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/main.go" line="47" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertCmdToString" file="ray-operator/controllers/ray/common/pod.go" line="289" resolved="false"/>
+        <to function="convertCmdToString" file="ray-operator/controllers/ray/common/pod.go" line="449"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertRayJobToReq" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="373" resolved="false"/>
+        <to function="ConvertRayJobToReq" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="441"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="224" resolved="false"/>
+        <to function="convertEnvironmentVariables" file="apiserver/pkg/util/cluster.go" line="274"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="217" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/rayservice_controller_unit_test.go" line="385" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1743" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/suite_test.go" line="71" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1185" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertCmdToString" file="ray-operator/controllers/ray/common/pod.go" line="292" resolved="false"/>
+        <to function="convertCmdToString" file="ray-operator/controllers/ray/common/pod.go" line="449"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayDashboardClient.ConvertServeConfigV1" file="ray-operator/controllers/ray/rayservice_controller.go" line="704" resolved="false"/>
+        <to function="ConvertServeConfigV1" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="261"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertRayJobToReq" file="ray-operator/controllers/ray/utils/dashboard_httpclient_test.go" line="51" resolved="false"/>
+        <to function="ConvertRayJobToReq" file="ray-operator/controllers/ray/utils/dashboard_httpclient.go" line="441"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1473" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.ConvertUnixTimeToMetav1Time" file="ray-operator/controllers/ray/rayjob_controller.go" line="551" resolved="false"/>
+        <to function="ConvertUnixTimeToMetav1Time" file="ray-operator/controllers/ray/utils/util.go" line="474"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rayv1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="972" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="corev1.AddToScheme" file="ray-operator/controllers/ray/raycluster_controller_fake_test.go" line="1566" resolved="false"/>
+        <to function="AddToScheme" file="ray-operator/controllers/ray/batchscheduler/volcano/volcano_scheduler.go" line="180"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

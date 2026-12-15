@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/ogx-k8s-operator">
+      <commit sha="95da06bfe30dded1e6a5e5391b4c4478c399a57a"/>
+    </repository>
+    <component>ogx-k8s-operator</component>
+    <extracted>2026-12-15T19:11:39Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="controllers/manifests/base/networkpolicy.yaml"/>
+        <title>NetworkPolicy "network-policy" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "network-policy" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="network-policy">
+        <source file="controllers/manifests/base/networkpolicy.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 0 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

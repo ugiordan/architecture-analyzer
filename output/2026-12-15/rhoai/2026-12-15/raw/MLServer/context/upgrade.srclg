@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/MLServer">
+      <commit sha="cfccd6a35b75fe2e7e7a2f4f34726629669dafba"/>
+    </repository>
+    <component>MLServer</component>
+    <extracted>2026-12-15T19:16:18Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="mlserver/codecs/numpy.py" language="python">
+        <function name="convert_nan" kind="function">
+          <source line="170"/>
+          <params>
+            <param name="val"/>
+          </params>
+          <metrics complexity="3" lines="5"/>
+          <code><![CDATA[def convert_nan(val):
+    if isinstance(val, (float, np.floating)) and np.isnan(val):
+        return None
+
+    return val]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="mlserver/grpc/buffers.py" language="python">
+        <function name="convert_request" kind="function">
+          <source line="27"/>
+          <params>
+            <param name="request"/>
+          </params>
+          <metrics complexity="5" lines="28"/>
+          <code><![CDATA[def convert_request(request: pb.ModelInferRequest) -> InferenceRequest:
+    """Preserve complete raw FP32 inputs, delegating unsupported requests."""
+    raw_contents = request.raw_input_contents
+    if not request.inputs or len(raw_contents) != len(request.inputs):
+        return ModelInferRequestConverter.to_types(request)
+    for tensor, raw in zip(request.inputs, raw_contents):
+        if (
+            tensor.datatype != "FP32"
+            or tensor.contents.ListFields()
+            or any(dimension < 0 for dimension in tensor.shape)
+            or math.prod(tensor.shape) * 4 != len(raw)
+        ):
+            return ModelInferRequestConverter.to_types(request)
+
+    # Keep metadata conversion identical to the standard path. Work on a copy
+    # so callers retain their original protobuf and its raw payload fields.
+    metadata = pb.ModelInferRequest()
+    metadata.CopyFrom(request)
+    metadata.ClearField("raw_input_contents")
+    converted = ModelInferRequestConverter.to_types(metadata)
+    for converted_tensor, raw in zip(converted.inputs, raw_contents):
+        # The read-only view retains its bytes owner. model_construct avoids
+        # validating it back into a float list; the worker's NumPy codec makes
+        # the writable, correctly shaped array expected by the runtime.
+        converted_tensor.data = TensorData.model_construct(
+            root=np.frombuffer(raw, dtype="<f4")
+        )
+    return converted]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convert_request" file="mlserver/grpc/servicers.py" line="151" resolved="false"/>
+        <to function="convert_request" file="mlserver/grpc/buffers.py" line="27"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_nan" file="mlserver/codecs/pandas.py" line="62" resolved="false"/>
+        <to function="convert_nan" file="mlserver/codecs/numpy.py" line="170"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

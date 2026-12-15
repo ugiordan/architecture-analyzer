@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="opendatahub-io/mcp-lifecycle-module-operator">
+      <commit sha="2a3d448b3d8065f8169e9253c73be56c0d79899f"/>
+    </repository>
+    <component>mcp-lifecycle-module-operator</component>
+    <extracted>2026-12-15T19:11:10Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="internal/controller/mcplifecycleoperator_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="184"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="38"/>
+          <code><![CDATA[func (r *MCPLifecycleOperatorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+
+	cr := &v1alpha1.MCPLifecycleOperator{}
+	if err := r.Get(ctx, req.NamespacedName, cr); err != nil {
+		if k8serr.IsNotFound(err) {
+			log.V(1).Info("MCPLifecycleOperator resource not found, skipping reconciliation")
+
+			return ctrl.Result{}, nil
+		}
+
+		return ctrl.Result{}, err
+	}
+
+	log.Info("Reconciling MCPLifecycleOperator",
+		"generation", cr.Generation,
+		"managementState", cr.Spec.ManagementState,
+	)
+
+	orig := cr.DeepCopy()
+
+	result, reconcileErr := r.reconcile(ctx, cr)
+
+	if patchErr := r.patchStatus(ctx, orig, cr); patchErr != nil {
+		log.Error(patchErr, "Failed to patch MCPLifecycleOperator status")
+		if reconcileErr != nil {
+			return ctrl.Result{}, errors.Join(reconcileErr, patchErr)
+		}
+
+		return ctrl.Result{}, patchErr
+	}
+
+	if reconcileErr == nil {
+		log.Info("Reconciliation complete", "phase", cr.Status.Phase)
+	}
+
+	return result, reconcileErr
+}]]></code>
+        </function>
+        <function name="reconcile" kind="function">
+          <source line="223"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="cr" type="*v1alpha1.MCPLifecycleOperator"/>
+          </params>
+          <metrics complexity="20" lines="157"/>
+          <code><![CDATA[func (r *MCPLifecycleOperatorReconciler) reconcile(ctx context.Context, cr *v1alpha1.MCPLifecycleOperator) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+	cm := v1alpha1.NewConditionsManager(cr, cr.Generation)
+
+	pc := r.getPlatformConfig(ctx)
+
+	defer r.updateBaseStatus(cr, cm, pc)
+	// A successful v1beta1-era migration does not prove objects were rewritten
+	// to v1. Clear the legacy success before any gate can return, so observers
+	// cannot mistake it for completion of the new migration.
+	if condition := libconditions.FindStatusCondition(cr, v1alpha1.ConditionMCPServerStorageMigrated); condition != nil &&
+		condition.Status == metav1.ConditionTrue && condition.Reason != reasonStorageMigrationSucceeded {
+		cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageMigrationPending,
+			"v1 storage migration has not completed")
+	}
+
+	if cr.Spec.ManagementState == platformcommon.Removed {
+		return r.handleRemoved(ctx, cr, cm)
+	}
+
+	// The operand Deployment mounts cert-manager-minted serving certificates
+	// (webhook and metrics) as required volumes, so it cannot become ready on a
+	// cluster where the cert-manager Certificate API is absent. Check for the CRD
+	// up front - before any TLS resolution or manifest rendering - so no expensive
+	// work runs while cert-manager is missing. This guards against cert-manager not
+	// being installed; CRD presence only means the API is registered, not that
+	// cert-manager is healthy or able to issue certificates. The
+	// CustomResourceDefinition watch re-triggers this reconcile once the CRD
+	// appears, so the operand recovers automatically without manual intervention.
+	certManagerAvailable, err := r.crdAvailable(ctx, certManagerCertificateCRDName)
+	if err != nil {
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"CertManagerCheckFailed", fmt.Sprintf("Failed to check cert-manager availability: %v", err))
+		cm.AggregateReady()
+
+		return ctrl.Result{}, fmt.Errorf("checking cert-manager CRD availability: %w", err)
+	}
+	if !certManagerAvailable {
+		log.Info("cert-manager is not installed, deferring operand deployment")
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"CertManagerNotInstalled",
+			"cert-manager is not installed: the operand requires cert-manager (certificates.cert-manager.io) "+
+				"to mint its webhook and metrics serving certificates. Install cert-manager; the operand will "+
+				"deploy automatically once it is available.")
+		cm.AggregateReady()
+
+		return ctrl.Result{RequeueAfter: defaultRequeueDelay}, nil
+	}
+
+	gateways, err := r.discoverMCPGateways(ctx)
+	if err != nil {
+		log.Error(err, "Failed to discover MCP gateways, preserving prior status")
+	} else {
+		cr.Status.AvailableMCPGateways = gateways
+	}
+
+	r.tryRegisterGatewayWatches(ctx)
+
+	tlsConfig, err := ResolveTLSConfig(ctx, r.Client)
+	if err != nil {
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"TLSConfigFetchFailed", fmt.Sprintf("Failed to fetch TLS config: %v", err))
+		cm.AggregateReady()
+
+		return ctrl.Result{}, fmt.Errorf("fetching TLS config: %w", err)
+	}
+	tlsMinVersion := tlsConfig.MinVersion
+	tlsCipherSuites := tlsConfig.CipherSuites
+	tlsGroups := tlsConfig.Groups
+
+	log.V(1).Info("TLS configuration resolved", "minVersion", tlsMinVersion, "groups", tlsGroups)
+
+	desired, err := r.ManifestProvider.Manifests(ctx, manifests.Params{
+		OperandNamespace: r.PodNamespace,
+		OperandImage:     r.OperandImage,
+		TLSMinVersion:    tlsMinVersion,
+		TLSCipherSuites:  tlsCipherSuites,
+		TLSGroups:        tlsGroups,
+	})
+	if err != nil {
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"ManifestRenderFailed", fmt.Sprintf("Failed to render operand manifests: %v", err))
+		cm.AggregateReady()
+
+		return ctrl.Result{}, fmt.Errorf("rendering operand manifests: %w", err)
+	}
+
+	log.V(1).Info("Rendered operand manifests", "resourceCount", len(desired))
+
+	if err := r.applyResources(ctx, cr, desired); err != nil {
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"DeployFailed", fmt.Sprintf("Failed to apply operand resources: %v", err))
+		cm.AggregateReady()
+
+		return ctrl.Result{}, fmt.Errorf("applying operand resources: %w", err)
+	}
+
+	log.V(1).Info("Applied operand resources", "resourceCount", len(desired))
+
+	if err := r.collectGarbage(ctx, cr, r.PodNamespace, desired); err != nil {
+		cm.MarkFalse(v1alpha1.ConditionMCPLifecycleOperatorAvailable,
+			"GarbageCollectionFailed", fmt.Sprintf("Failed to collect garbage: %v", err))
+		cm.AggregateReady()
+		log.Error(err, "Garbage collection encountered errors")
+
+		return ctrl.Result{}, fmt.Errorf("collecting garbage: %w", err)
+	}
+
+	if result, ready := r.checkDeploymentsReady(ctx, desired, cm); !ready {
+		if tlsConfig.UsedTransientFallback && result.RequeueAfter == 0 {
+			result.RequeueAfter = defaultRequeueDelay
+		}
+		return result, nil
+	}
+
+	// Gate the platform-version handshake on conversion health: only advance the
+	// recorded version once stored MCPServer objects are served at v1 and v1beta1.
+	// Skip the (cluster-wide) MCPServer LIST once the handshake has settled -
+	// i.e. status.distribution already matches the desired platform config AND
+	// this controller has recorded that it verified the conversion - so
+	// steady-state reconciles do not re-run the conversion webhook over every
+	// stored object on each pass. The check re-runs whenever the desired version
+	// moves ahead of the recorded one (the actual upgrade window) or when the
+	// verified marker is absent or has a reason other than
+	// V1ConversionVerified (for example, after a v1beta1-only check).
+	if !conversionHandshakeSettled(cr, pc) {
+		if result, healthy := r.checkConversionHealth(ctx, cm); !healthy {
+			return result, nil
+		}
+
+		// Record that THIS controller verified conversion for the desired
+		// version. This durable marker is what lets a later steady-state
+		// reconcile skip the LIST. The versioned reason ensures an older
+		// v1beta1-only marker cannot skip this two-version check.
+		cm.MarkTrueWithReason(v1alpha1.ConditionMCPServerConversionVerified, reasonV1ConversionVerified)
+	}
+
+	cm.MarkTrue(v1alpha1.ConditionMCPLifecycleOperatorAvailable)
+	cm.AggregateReady()
+
+	if pc.Available {
+		r.setDistributionStatus(cr, pc)
+	}
+
+	// Drive the storage-version migration of stored MCPServer objects to
+	// v1. This runs last and is deliberately independent of operand
+	// readiness: reconcileStorageMigration only sets its own
+	// MCPServerStorageMigrated condition (excluded from AggregateReady) and
+	// never returns an error, so a pending/running/failed migration never
+	// degrades Ready/Degraded. It returns a requeue while the migration is in
+	// progress and zero once it has succeeded.
+	result := r.reconcileStorageMigration(ctx, cr, cm)
+	if tlsConfig.UsedTransientFallback && result.RequeueAfter == 0 {
+		result.RequeueAfter = defaultRequeueDelay
+	}
+	return result, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/mcplifecycleoperator_reconciler_test.go" language="go">
+        <function name="newTestReconciler" kind="function">
+          <source line="98"/>
+          <params>
+            <param name="cli" type="client.Client"/>
+            <param name="provider" type="manifests.Provider"/>
+            <param name="operandImage" type="string"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func newTestReconciler(cli client.Client, provider manifests.Provider, operandImage string) *MCPLifecycleOperatorReconciler {
+	return &MCPLifecycleOperatorReconciler{
+		Client:           cli,
+		Scheme:           testScheme,
+		ManifestProvider: provider,
+		OperatorVersion:  testOperatorVersion,
+		PodNamespace:     testPodNamespace,
+		OperandImage:     operandImage,
+	}
+}]]></code>
+        </function>
+        <function name="newTestReconcilerFull" kind="function">
+          <source line="109"/>
+          <params>
+            <param name="provider" type="manifests.Provider"/>
+            <param name="operandImage" type="string"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func newTestReconcilerFull(provider manifests.Provider, operandImage string, objects ...client.Object) *MCPLifecycleOperatorReconciler {
+	return newTestReconcilerFullIntercepted(provider, operandImage, nil, objects...)
+}]]></code>
+        </function>
+        <function name="newTestReconcilerFullIntercepted" kind="function">
+          <source line="117"/>
+          <params>
+            <param name="provider" type="manifests.Provider"/>
+            <param name="operandImage" type="string"/>
+            <param name="getInterceptor" type="func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error"/>
+          </params>
+          <metrics complexity="2" lines="41"/>
+          <code><![CDATA[func newTestReconcilerFullIntercepted(
+	provider manifests.Provider,
+	operandImage string,
+	getInterceptor func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error,
+	objects ...client.Object,
+) *MCPLifecycleOperatorReconciler {
+	// Seed the cert-manager Certificate CRD so the full harness represents a
+	// cluster with cert-manager installed (the operand's serving-certificate
+	// prerequisite). The presence guard reads it via crdAvailable; tests for the
+	// absent path delete it before reconciling.
+	objects = append(objects, certManagerCertificateCRD())
+
+	cli := fake.NewClientBuilder().
+		WithScheme(testScheme).
+		WithObjects(objects...).
+		WithStatusSubresource(&v1alpha1.MCPLifecycleOperator{}).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
+				if _, ok := obj.(*authorizationv1.SelfSubjectRulesReview); ok {
+					return nil
+				}
+				return c.Create(ctx, obj, opts...)
+			},
+			Get: getInterceptor,
+		}).
+		Build()
+
+	kubeClient := kubefake.NewSimpleClientset()
+
+	return &MCPLifecycleOperatorReconciler{
+		Client:           cli,
+		Scheme:           testScheme,
+		Deployer:         deploy.NewDeployer(),
+		DynamicClient:    newFakeDynamicWithMCPServers(),
+		DiscoveryClient:  kubeClient.Discovery(),
+		ManifestProvider: provider,
+		OperatorVersion:  testOperatorVersion,
+		PodNamespace:     testPodNamespace,
+		OperandImage:     operandImage,
+	}
+}]]></code>
+        </function>
+        <function name="newConversionTestReconciler" kind="function">
+          <source line="1034"/>
+          <params>
+            <param name="dyn" type="*fakedynamic.FakeDynamicClient"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func newConversionTestReconciler(dyn *fakedynamic.FakeDynamicClient) (*MCPLifecycleOperatorReconciler, *v1alpha1.MCPLifecycleOperator, *v1alpha1.ConditionsManager) {
+	cr := newTestCR()
+	cm := v1alpha1.NewConditionsManager(cr, cr.Generation)
+	r := newTestReconciler(nil, nil, testOperandImage)
+	r.DynamicClient = dyn
+	return r, cr, cm
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/storage_migration.go" language="go">
+        <function name="reconcileStorageMigration" kind="function">
+          <source line="104"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="cr" type="*v1alpha1.MCPLifecycleOperator"/>
+            <param name="cm" type="*v1alpha1.ConditionsManager"/>
+          </params>
+          <metrics complexity="11" lines="65"/>
+          <code><![CDATA[func (r *MCPLifecycleOperatorReconciler) reconcileStorageMigration(
+	ctx context.Context,
+	cr *v1alpha1.MCPLifecycleOperator,
+	cm *v1alpha1.ConditionsManager,
+) ctrl.Result {
+	log := logf.FromContext(ctx)
+
+	// C1: already succeeded - steady state, skip all migration.k8s.io API calls.
+	if storageMigrationSettled(cr) {
+		return ctrl.Result{}
+	}
+	// The SVM resource version selects the API endpoint to rewrite through; it
+	// does not select the storage encoding. Wait until the CRD actually stores
+	// MCPServers as v1 before creating a durable v1 success marker.
+	crd := &extv1.CustomResourceDefinition{}
+	if err := r.Get(ctx, types.NamespacedName{Name: "mcpservers.mcp.x-k8s.io"}, crd); err != nil {
+		if k8serr.IsNotFound(err) {
+			cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageMigrationPending,
+				"MCPServer CRD is not installed yet; waiting to migrate stored objects to v1")
+		} else {
+			cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageVersionCheckFailed,
+				fmt.Sprintf("Checking MCPServer storage version: %v", err))
+		}
+		return ctrl.Result{RequeueAfter: storageMigrationRequeueDelay}
+	}
+	storageV1 := false
+	for _, version := range crd.Spec.Versions {
+		if version.Name == "v1" && version.Storage {
+			storageV1 = true
+			break
+		}
+	}
+	if !storageV1 {
+		cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageMigrationPending,
+			"MCPServer CRD does not store objects as v1 yet; waiting to migrate")
+		return ctrl.Result{RequeueAfter: storageMigrationRequeueDelay}
+	}
+
+	// C2: the migration.k8s.io API is not served (migrator absent). The dynamic
+	// client issues raw REST calls with no RESTMapper or scheme, so an absent
+	// group surfaces as NotFound, not a no-match error; discovery is the reliable
+	// way to detect availability without misclassifying it as "object absent".
+	if !r.storageMigrationAPIServed() {
+		cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageMigrationPending,
+			storageMigrationPendingMessage)
+
+		return ctrl.Result{RequeueAfter: storageMigrationRequeueDelay}
+	}
+
+	obj, err := r.DynamicClient.Resource(storageVersionMigrationGVR).Get(ctx, storageMigrationName, metav1.GetOptions{})
+	if err != nil {
+		if k8serr.IsNotFound(err) {
+			return r.createStorageMigration(ctx, cr, cm, 1)
+		}
+
+		// C7: unexpected error - actionable, self-heals on requeue.
+		cm.MarkFalse(v1alpha1.ConditionMCPServerStorageMigrated, reasonStorageMigrationFailed, err.Error())
+
+		return ctrl.Result{RequeueAfter: storageMigrationRequeueDelay}
+	}
+
+	log.V(1).Info("Observing storage-version migration", "name", storageMigrationName)
+
+	return r.observeStorageMigration(ctx, cr, cm, obj)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/storage_migration_test.go" language="go">
+        <function name="newStorageMigrationReconciler" kind="function">
+          <source line="79"/>
+          <params>
+            <param name="dyn" type="*fakedynamic.FakeDynamicClient"/>
+            <param name="served" type="bool"/>
+          </params>
+          <metrics complexity="1" lines="17"/>
+          <code><![CDATA[func newStorageMigrationReconciler(dyn *fakedynamic.FakeDynamicClient, served bool) *MCPLifecycleOperatorReconciler {
+	crd := &extv1.CustomResourceDefinition{
+		ObjectMeta: metav1.ObjectMeta{Name: "mcpservers.mcp.x-k8s.io"},
+		Spec: extv1.CustomResourceDefinitionSpec{Versions: []extv1.CustomResourceDefinitionVersion{
+			{Name: "v1", Storage: true},
+			{Name: "v1beta1", Storage: false},
+		}},
+	}
+	return &MCPLifecycleOperatorReconciler{
+		Client:          fake.NewClientBuilder().WithScheme(testScheme).WithObjects(crd).Build(),
+		Scheme:          testScheme,
+		DynamicClient:   dyn,
+		DiscoveryClient: newStorageMigrationDiscovery(served),
+		OperatorVersion: testOperatorVersion,
+		PodNamespace:    testPodNamespace,
+	}
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="MCPLifecycleOperator">
+        <source file="config/crd/bases/components.platform.opendatahub.io_mcplifecycleoperators.yaml" line="0"/>
+        <api-group>components.platform.opendatahub.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Cluster</scope>
+        <field-count>37</field-count>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="config/manifests/mcp-lifecycle-operator/webhook/service.yaml" line="0"/>
+        <summary>targets controller-manager, ports: /443</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manifests/mcp-lifecycle-operator/coverage/manager_coverage_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manifests/mcp-lifecycle-operator/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manifests/mcp-lifecycle-operator/default-with-webhook/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manifests/mcp-lifecycle-operator/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manifests/mcp-lifecycle-operator/overlays/odh/manager-health-port.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:807"/>
+        <to resource="api/v1alpha1/MCPLifecycleOperator"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:808"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:811"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:810"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:816"/>
+        <to resource="apiextensions.k8s.io/v1/CustomResourceDefinition"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:809"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:819"/>
+        <to resource="config/v1/APIServer"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:812"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:813"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:814"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go:815"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="MCPLifecycleOperatorReconciler" file="internal/controller/mcplifecycleoperator_reconciler.go"/>
+        <to function="handleRemoved" file="internal/controller/mcplifecycleoperator_reconciler.go"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
