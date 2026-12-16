@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="opendatahub-io/workload-variant-autoscaler">
+      <commit sha="32fa863c73641afbd8ff9d6eb8244ec68b67c04b"/>
+    </repository>
+    <component>workload-variant-autoscaler</component>
+    <extracted>2026-12-16T11:35:28Z</extracted>
+    <layer name="architecture"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="legacy/internal/controller/configmap_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="10" lines="46"/>
+          <code><![CDATA[func (r *ConfigMapReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+
+	// Fetch the ConfigMap
+	cm := &corev1.ConfigMap{}
+	if err := r.Get(ctx, req.NamespacedName, cm); err != nil {
+		if apierrors.IsNotFound(err) {
+			// ConfigMap was deleted - handle cleanup
+			logger.Info("ConfigMap deleted", "name", req.Name, "namespace", req.Namespace)
+			r.handleConfigMapDeletion(ctx, req.Name, req.Namespace)
+			return ctrl.Result{}, nil
+		}
+		errorType := "Failed to get ConfigMap"
+		logger.Error(err, errorType, "name", req.Name, "namespace", req.Namespace)
+		metrics.RecordError(constants.ComponentController, errorType)
+		return ctrl.Result{}, err
+	}
+
+	name := cm.GetName()
+	namespace := cm.GetNamespace()
+	systemNamespace := config.SystemNamespace()
+
+	// Determine if this is a global or namespace-local ConfigMap
+	isGlobal := namespace == systemNamespace
+	isNamespaceLocal := !isGlobal && r.shouldWatchNamespaceLocalConfigMap(ctx, namespace)
+
+	// Only process if it's global or namespace-local (tracked)
+	if !isGlobal && !isNamespaceLocal {
+		logger.V(1).Info("Ignoring ConfigMap from untracked namespace", "name", name, "namespace", namespace)
+		return ctrl.Result{}, nil
+	}
+
+	// Route to appropriate handler based on ConfigMap name
+	switch name {
+	case config.SaturationConfigMapName():
+		r.handleSaturationConfigMap(ctx, cm, namespace, isGlobal)
+	case config.DefaultScaleToZeroConfigMapName:
+		r.handleScaleToZeroConfigMap(ctx, cm, namespace, isGlobal)
+	case config.QMAnalyzerConfigMapName():
+		r.handleQMAnalyzerConfigMap(ctx, cm, namespace, isGlobal)
+	default:
+		logger.V(1).Info("Ignoring unrecognized ConfigMap", "name", name, "namespace", namespace)
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/configmap_test_helpers_test.go" language="go">
+        <function name="setupConfigMapReconcilerTest" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="systemNamespace" type="string"/>
+            <param name="testNamespace" type="string"/>
+          </params>
+          <metrics complexity="2" lines="43"/>
+          <code><![CDATA[func setupConfigMapReconcilerTest(systemNamespace, testNamespace string) configMapReconcilerTestSetup {
+	ctx := context.Background()
+	logging.NewTestLogger()
+
+	ns := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: systemNamespace,
+		},
+	}
+	Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, ns))).NotTo(HaveOccurred())
+
+	if testNamespace != "" {
+		testNS := &corev1.Namespace{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: testNamespace,
+			},
+		}
+		Expect(client.IgnoreAlreadyExists(k8sClient.Create(ctx, testNS))).NotTo(HaveOccurred())
+	}
+
+	ds := datastore.NewDatastore(config.NewTestConfig())
+
+	cfg, err := newTestConfigWithPrometheus("https://prometheus:9090")
+	Expect(err).NotTo(HaveOccurred())
+
+	recorder := record.NewFakeRecorder(100)
+	reconciler := &ConfigMapReconciler{
+		Reader:    k8sClient,
+		Scheme:    runtime.NewScheme(),
+		Config:    cfg,
+		Datastore: ds,
+		Recorder:  recorder,
+	}
+
+	return configMapReconcilerTestSetup{
+		ctx:             ctx,
+		cfg:             cfg,
+		ds:              ds,
+		reconciler:      reconciler,
+		systemNamespace: systemNamespace,
+		testNamespace:   testNamespace,
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/handler_test.go" language="go">
+        <function name="TestHPAReconciler_TracksNamespace" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="22"/>
+          <code><![CDATA[func TestHPAReconciler_TracksNamespace(t *testing.T) {
+	s := scalerTestScheme(t)
+	hpa := &autoscalingv2.HorizontalPodAutoscaler{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "hpa-a",
+			Namespace:   "ns1",
+			Annotations: map[string]string{annotations.Managed: "true"},
+		},
+		Spec: autoscalingv2.HorizontalPodAutoscalerSpec{MaxReplicas: 5},
+	}
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(hpa).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+
+	r := &HPAReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "hpa-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 tracked after managed HPA reconcile")
+	}
+}]]></code>
+        </function>
+        <function name="TestHPAReconciler_UntracksOnNotFound" kind="function">
+          <source line="75"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func TestHPAReconciler_UntracksOnNotFound(t *testing.T) {
+	s := scalerTestScheme(t)
+	cl := fake.NewClientBuilder().WithScheme(s).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+	ds.NamespaceTrack("AnnotatedScaler", "hpa-a", "ns1")
+
+	r := &HPAReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "hpa-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 untracked when HPA is not found (deleted)")
+	}
+}]]></code>
+        </function>
+        <function name="TestHPAReconciler_UntracksOnDeletion" kind="function">
+          <source line="91"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="26"/>
+          <code><![CDATA[func TestHPAReconciler_UntracksOnDeletion(t *testing.T) {
+	s := scalerTestScheme(t)
+	now := metav1.NewTime(time.Now())
+	hpa := &autoscalingv2.HorizontalPodAutoscaler{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:              "hpa-a",
+			Namespace:         "ns1",
+			Finalizers:        []string{"test"},
+			DeletionTimestamp: &now,
+			Annotations:       map[string]string{annotations.Managed: "true"},
+		},
+		Spec: autoscalingv2.HorizontalPodAutoscalerSpec{MaxReplicas: 5},
+	}
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(hpa).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+	ds.NamespaceTrack("AnnotatedScaler", "hpa-a", "ns1")
+
+	r := &HPAReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "hpa-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 untracked when HPA has deletion timestamp")
+	}
+}]]></code>
+        </function>
+        <function name="TestHPAReconciler_UntracksOnAnnotationRemoval" kind="function">
+          <source line="118"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="19"/>
+          <code><![CDATA[func TestHPAReconciler_UntracksOnAnnotationRemoval(t *testing.T) {
+	s := scalerTestScheme(t)
+	hpa := &autoscalingv2.HorizontalPodAutoscaler{
+		ObjectMeta: metav1.ObjectMeta{Name: "hpa-a", Namespace: "ns1"},
+		Spec:       autoscalingv2.HorizontalPodAutoscalerSpec{MaxReplicas: 5},
+	}
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(hpa).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+	ds.NamespaceTrack("AnnotatedScaler", "hpa-a", "ns1")
+
+	r := &HPAReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "hpa-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 untracked when llm-d.ai/managed annotation is removed")
+	}
+}]]></code>
+        </function>
+        <function name="TestScaledObjectReconciler_TracksNamespace" kind="function">
+          <source line="140"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="21"/>
+          <code><![CDATA[func TestScaledObjectReconciler_TracksNamespace(t *testing.T) {
+	s := scalerTestScheme(t)
+	so := &kedav1alpha1.ScaledObject{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "so-a",
+			Namespace:   "ns1",
+			Annotations: map[string]string{annotations.Managed: "true"},
+		},
+	}
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(so).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+
+	r := &ScaledObjectReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "so-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 tracked after managed ScaledObject reconcile")
+	}
+}]]></code>
+        </function>
+        <function name="TestScaledObjectReconciler_UntracksOnNotFound" kind="function">
+          <source line="162"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func TestScaledObjectReconciler_UntracksOnNotFound(t *testing.T) {
+	s := scalerTestScheme(t)
+	cl := fake.NewClientBuilder().WithScheme(s).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+	ds.NamespaceTrack("AnnotatedScaler", "so-a", "ns1")
+
+	r := &ScaledObjectReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "so-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 untracked when ScaledObject is not found (deleted)")
+	}
+}]]></code>
+        </function>
+        <function name="TestScaledObjectReconciler_UntracksOnAnnotationRemoval" kind="function">
+          <source line="178"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="18"/>
+          <code><![CDATA[func TestScaledObjectReconciler_UntracksOnAnnotationRemoval(t *testing.T) {
+	s := scalerTestScheme(t)
+	so := &kedav1alpha1.ScaledObject{
+		ObjectMeta: metav1.ObjectMeta{Name: "so-a", Namespace: "ns1"},
+	}
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(so).Build()
+	ds := datastore.NewDatastore(config.NewTestConfig())
+	ds.NamespaceTrack("AnnotatedScaler", "so-a", "ns1")
+
+	r := &ScaledObjectReconciler{Client: cl, Datastore: ds}
+	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "so-a", Namespace: "ns1"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ds.IsNamespaceTracked("ns1") {
+		t.Error("want ns1 untracked when llm-d.ai/managed annotation is removed")
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/hpa_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="46"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[func (r *HPAReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	hpa := &autoscalingv2.HorizontalPodAutoscaler{}
+	if err := r.Get(ctx, req.NamespacedName, hpa); err != nil {
+		if apierrors.IsNotFound(err) {
+			r.Datastore.NamespaceUntrack("AnnotatedScaler", req.Name, req.Namespace)
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !hpa.DeletionTimestamp.IsZero() || !annotations.IsManaged(hpa) {
+		r.Datastore.NamespaceUntrack("AnnotatedScaler", req.Name, req.Namespace)
+	} else {
+		r.Datastore.NamespaceTrack("AnnotatedScaler", req.Name, req.Namespace)
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/inferencepool_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="41"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="14" lines="63"/>
+          <code><![CDATA[func (c *InferencePoolReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).WithValues("group", c.PoolGKNN.Group).V(logutil.DEFAULT)
+	ctx = ctrl.LoggerInto(ctx, logger)
+
+	logger.Info("Reconciling InferencePool", "namespace", req.Namespace, "name", req.Name)
+
+	// 1. Initialize a generic client.Object based on the group.
+	var obj client.Object
+	switch c.PoolGKNN.Group {
+	case v1.GroupName:
+		obj = &v1.InferencePool{}
+	case v1alpha2.GroupName:
+		obj = &v1alpha2.InferencePool{}
+	default:
+		// Handle unsupported groups gracefully.
+		return ctrl.Result{}, fmt.Errorf("cannot reconcile InferencePool - unsupported API group: %s", c.PoolGKNN.Group)
+	}
+
+	// 2. Perform a single, generic fetch for the object.
+	if err := c.Get(ctx, req.NamespacedName, obj); err != nil {
+		if errors.IsNotFound(err) {
+			logger.Info("InferencePool not found. Removing pool from datastore")
+			c.Datastore.PoolDelete(req.Namespace + "/" + req.Name)
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, fmt.Errorf("unable to get InferencePool - %w", err)
+	}
+
+	// 3. Perform common checks using the client.Object interface.
+	if !obj.GetDeletionTimestamp().IsZero() {
+		logger.Info("InferencePool is marked for deletion. Removing pool from datastore")
+		c.Datastore.PoolDelete(obj.GetNamespace() + "/" + obj.GetName()) // remove the pool from the datastore
+		return ctrl.Result{}, nil
+	}
+
+	var (
+		endpointPool *poolutils.EndpointPool
+		err          error
+	)
+
+	switch pool := obj.(type) {
+	case *v1.InferencePool:
+		endpointPool, err = poolutils.InferencePoolToEndpointPool(ctx, c.Client, pool)
+		if err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to convert InferencePool v1 to EndPointPool - %w", err)
+		}
+	case *v1alpha2.InferencePool:
+		endpointPool, err = poolutils.AlphaInferencePoolToEndpointPool(ctx, c.Client, pool)
+		if err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to convert InferencePool v1alpha2 to EndPointPool - %w", err)
+		}
+	default:
+		return ctrl.Result{}, fmt.Errorf("unsupported API group: %s", c.PoolGKNN.Group)
+	}
+
+	if endpointPool != nil {
+		if err := c.Datastore.PoolSet(ctx, c.Client, endpointPool); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to add endpoint into the datastore: - %w", err)
+		}
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/scaledobject_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[func (r *ScaledObjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	so := &kedav1alpha1.ScaledObject{}
+	if err := r.Get(ctx, req.NamespacedName, so); err != nil {
+		if apierrors.IsNotFound(err) {
+			r.Datastore.NamespaceUntrack("AnnotatedScaler", req.Name, req.Namespace)
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !so.DeletionTimestamp.IsZero() || !annotations.IsManaged(so) {
+		r.Datastore.NamespaceUntrack("AnnotatedScaler", req.Name, req.Namespace)
+	} else {
+		r.Datastore.NamespaceTrack("AnnotatedScaler", req.Name, req.Namespace)
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <resource kind="Service" name="controller-manager-metrics-service">
+        <source file="legacy/config/base/manager/service.yaml" line="0"/>
+        <summary>targets controller-manager, ports: https/8443</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="legacy/config/base/manager/deployment.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="legacy/config/components/openshift/deployment-patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="ConfigMapReconciler" file="legacy/internal/controller/configmap_reconciler.go:109"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="HPAReconciler" file="legacy/internal/controller/hpa_reconciler.go:67"/>
+        <to resource="autoscaling/v2/HorizontalPodAutoscaler"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferencePoolReconciler" file="legacy/internal/controller/inferencepool_reconciler.go:113"/>
+        <to resource="api/v1/InferencePool"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferencePoolReconciler" file="legacy/internal/controller/inferencepool_reconciler.go:109"/>
+        <to resource="apix/v1alpha2/InferencePool"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="ScaledObjectReconciler" file="legacy/internal/controller/scaledobject_reconciler.go:68"/>
+        <to resource="keda/v1alpha1/ScaledObject"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

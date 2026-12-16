@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/kernelcache/reconcilers/usage.go" language="go">
+        <function name="reconcileKernelCacheUsage" kind="function">
+          <source line="85"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="kernelCache" type="*v1alpha1.KernelCache"/>
+          </params>
+          <metrics complexity="4" lines="18"/>
+          <code><![CDATA[func (r *KernelCacheReconciler) reconcileKernelCacheUsage(ctx context.Context, kernelCache *v1alpha1.KernelCache) error {
+	pods := &corev1.PodList{}
+	if err := r.List(ctx, pods, client.InNamespace(kernelCache.Namespace)); err != nil {
+		return err
+	}
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		current := &v1alpha1.KernelCache{}
+		if err := r.Get(ctx, client.ObjectKeyFromObject(kernelCache), current); err != nil {
+			return err
+		}
+		desired := buildKernelCacheUsage(pods.Items, kernelCache.Namespace+"/"+kernelCache.Name, current.Status.Usage)
+		if reflect.DeepEqual(current.Status.Usage, desired) {
+			return nil
+		}
+		current.Status.Usage = desired
+		return r.Status().Update(ctx, current)
+	})
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
