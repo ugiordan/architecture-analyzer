@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/deployment/deployment_reconciler.go" language="go">
+        <function name="NewDeploymentReconciler" kind="function">
+          <source line="62"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="client" type="kclient.Client"/>
+            <param name="clientset" type="kubernetes.Interface"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="componentMeta" type="metav1.ObjectMeta"/>
+            <param name="workerComponentMeta" type="metav1.ObjectMeta"/>
+            <param name="componentExt" type="*v1beta1.ComponentExtensionSpec"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="workerPodSpec" type="*corev1.PodSpec"/>
+            <param name="deployConfig" type="*v1beta1.DeployConfig"/>
+          </params>
+          <metrics complexity="3" lines="29"/>
+          <code><![CDATA[func NewDeploymentReconciler(ctx context.Context,
+	client kclient.Client,
+	clientset kubernetes.Interface,
+	scheme *runtime.Scheme,
+	componentMeta metav1.ObjectMeta,
+	workerComponentMeta metav1.ObjectMeta,
+	componentExt *v1beta1.ComponentExtensionSpec,
+	podSpec *corev1.PodSpec, workerPodSpec *corev1.PodSpec,
+	deployConfig *v1beta1.DeployConfig,
+) (*DeploymentReconciler, error) {
+	deploymentList, err := createRawDeployment(componentMeta, workerComponentMeta, componentExt, podSpec, workerPodSpec, deployConfig)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create raw deployment: %w", err)
+	}
+
+	r := &DeploymentReconciler{
+		client:         client,
+		clientset:      clientset,
+		scheme:         scheme,
+		DeploymentList: deploymentList,
+		componentExt:   componentExt,
+	}
+
+	if err := r.customizeDeployments(ctx, componentMeta, podSpec); err != nil {
+		return nil, err
+	}
+
+	return r, nil
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="464"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="15" lines="82"/>
+          <code><![CDATA[func (r *DeploymentReconciler) Reconcile(ctx context.Context) ([]*appsv1.Deployment, error) {
+	// resultList holds the deployments whose .Status should be used for propagation.
+	// We prefer the server-side existingDep (which carries live .Status.Conditions such as
+	// ReplicaFailure) over the in-memory desiredDep (which has no status).
+	var resultList []*appsv1.Deployment
+
+	for _, desiredDep := range r.DeploymentList {
+		// Reconcile Deployment
+		checkResult, existingDep, err := r.checkDeploymentExist(ctx, r.client, desiredDep)
+		if err != nil {
+			return nil, err
+		}
+		log.Info("deployment reconcile", "checkResult", checkResult, "err", err)
+
+		var opErr error
+		switch checkResult {
+		case constants.CheckResultCreate:
+			opErr = r.client.Create(ctx, desiredDep)
+			// Deployment was just created; status is empty on the server too, so use desiredDep.
+			resultList = append(resultList, desiredDep)
+		case constants.CheckResultUpdate:
+			curDeployment := existingDep.DeepCopy()
+			modDeployment := desiredDep.DeepCopy()
+
+			// To avoid the conflict between HPA and Deployment,
+			// we need to remove the Replicas field from the deployment spec
+			// For none autoscaler, it should not remove replicas
+			if modDeployment.Annotations[constants.AutoscalerClass] != string(constants.AutoscalerClassNone) {
+				modDeployment.Spec.Replicas = nil
+				curDeployment.Spec.Replicas = nil
+			}
+
+			curJson, err := json.Marshal(curDeployment)
+			if err != nil {
+				return nil, err
+			}
+
+			modJson, err := json.Marshal(modDeployment)
+			if err != nil {
+				return nil, err
+			}
+			// Generate the strategic merge patch between the current and modified JSON
+			patchByte, err := strategicpatch.CreateTwoWayMergePatch(curJson, modJson, appsv1.Deployment{})
+			if err != nil {
+				return nil, err
+			}
+
+			// Patch the deployment object with the strategic merge patch
+			opErr = r.client.Patch(ctx, existingDep, kclient.RawPatch(types.StrategicMergePatchType, patchByte))
+			// Use existingDep: it carries the current .Status.Conditions before this spec update.
+			resultList = append(resultList, existingDep)
+
+		case constants.CheckResultExisted:
+			if desiredDep.Labels[constants.KServeManagedLabelKey] != existingDep.Labels[constants.KServeManagedLabelKey] {
+				before := existingDep.DeepCopy()
+				existingDep.Labels = utils.Union(existingDep.Labels, map[string]string{
+					constants.KServeManagedLabelKey: desiredDep.Labels[constants.KServeManagedLabelKey],
+				})
+				opErr = r.client.Patch(ctx, existingDep, kclient.MergeFrom(before))
+			}
+			// Spec is unchanged. existingDep has the live .Status.Conditions from the server
+			// (e.g. ReplicaFailure, Available, Progressing) which PropagateRawStatus needs.
+			resultList = append(resultList, existingDep)
+
+		case constants.CheckResultDelete:
+			log.Info("Deleting deployment", "namespace", existingDep.Namespace, "name", existingDep.Name)
+			if existingDep.GetDeletionTimestamp() == nil { // check if the deployment was already deleted
+				opErr = r.client.Delete(ctx, existingDep)
+			}
+			resultList = append(resultList, existingDep)
+
+		default:
+			// CheckResultSkipped or unknown: deployment does not exist, use desiredDep.
+			resultList = append(resultList, desiredDep)
+		}
+
+		if opErr != nil {
+			return nil, opErr
+		}
+	}
+	return resultList, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

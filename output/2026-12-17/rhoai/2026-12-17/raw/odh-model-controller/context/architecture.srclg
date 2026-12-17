@@ -1,0 +1,3511 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/odh-model-controller">
+      <commit sha="f1619fe081fa378d03cbfe68903138daf19e66d2"/>
+    </repository>
+    <component>odh-model-controller</component>
+    <extracted>2026-12-17T05:27:40Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="cmd/main.go" language="go">
+        <function name="setupReconcilers" kind="function">
+          <source line="321"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="setupLog" type="logr.Logger"/>
+            <param name="cfg" type="*rest.Config"/>
+          </params>
+          <metrics complexity="10" lines="40"/>
+          <code><![CDATA[func setupReconcilers(mgr ctrl.Manager, setupLog logr.Logger, cfg *rest.Config) error {
+	if err := setupInferenceServiceReconciler(mgr, cfg); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "InferenceService")
+		return err
+	}
+	if err := setupInferenceGraphReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "InferenceGraph")
+		return err
+	}
+	if err := setupSecretReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "Secret")
+		return err
+	}
+	if err := setupConfigMapReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "ConfigMap")
+		return err
+	}
+	if err := setupPodReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "Pod")
+		return err
+	}
+	if err := setupServingRuntimeReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "ServingRuntime")
+		return err
+	}
+	if err := setupLLMInferenceServiceReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "LLMInferenceService")
+		return err
+	}
+	if err := setupGatewayReconciler(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "Gateway")
+		return err
+	}
+	if err := setupNimReconciler(mgr, cfg); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "NIMAccount")
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="setupInferenceServiceReconciler" kind="function">
+          <source line="362"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*rest.Config"/>
+          </params>
+          <metrics complexity="2" lines="17"/>
+          <code><![CDATA[func setupInferenceServiceReconciler(mgr ctrl.Manager, cfg *rest.Config) error {
+	enableMRInferenceServiceReconcile := false
+
+	mrState := os.Getenv("MODELREGISTRY_STATE")
+	if mrState == managedState {
+		enableMRInferenceServiceReconcile = true
+	}
+
+	return (servingcontroller.NewInferenceServiceReconciler(
+		setupLog,
+		mgr.GetClient(),
+		mgr.GetScheme(),
+		mgr.GetAPIReader(),
+		enableMRInferenceServiceReconcile,
+		getEnvAsBool("MR_SKIP_TLS_VERIFY", false),
+		cfg.BearerToken)).SetupWithManager(mgr, setupLog)
+}]]></code>
+        </function>
+        <function name="setupInferenceGraphReconciler" kind="function">
+          <source line="380"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func setupInferenceGraphReconciler(mgr ctrl.Manager) error {
+	return servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager(mgr)
+}]]></code>
+        </function>
+        <function name="setupSecretReconciler" kind="function">
+          <source line="384"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func setupSecretReconciler(mgr ctrl.Manager) error {
+	return (&corecontroller.SecretReconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr)
+}]]></code>
+        </function>
+        <function name="setupConfigMapReconciler" kind="function">
+          <source line="391"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func setupConfigMapReconciler(mgr ctrl.Manager) error {
+	return (&corecontroller.ConfigMapReconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr)
+}]]></code>
+        </function>
+        <function name="setupPodReconciler" kind="function">
+          <source line="398"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func setupPodReconciler(mgr ctrl.Manager) error {
+	return (&corecontroller.PodReconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr)
+}]]></code>
+        </function>
+        <function name="setupServingRuntimeReconciler" kind="function">
+          <source line="405"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func setupServingRuntimeReconciler(mgr ctrl.Manager) error {
+	return (&servingcontroller.ServingRuntimeReconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr)
+}]]></code>
+        </function>
+        <function name="setupLLMInferenceServiceReconciler" kind="function">
+          <source line="412"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="13"/>
+          <code><![CDATA[func setupLLMInferenceServiceReconciler(mgr ctrl.Manager) error {
+	if err := (&llmcontroller.GridInferenceProviderReconciler{
+		Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),
+		Recorder: mgr.GetEventRecorder("GridInferenceProvider"),
+	}).SetupWithManager(mgr, setupLog); err != nil {
+		return err
+	}
+	return llmcontroller.NewLLMInferenceServiceReconciler(
+		mgr.GetClient(),
+		mgr.GetScheme(),
+		mgr.GetEventRecorder("OpenDataHubModelController"),
+	).SetupWithManager(mgr, setupLog)
+}]]></code>
+        </function>
+        <function name="setupGatewayReconciler" kind="function">
+          <source line="426"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func setupGatewayReconciler(mgr ctrl.Manager) error {
+	reconciler := llmcontroller.NewGatewayReconciler(
+		mgr.GetClient(),
+		mgr.GetScheme(),
+		mgr.GetEventRecorder("GatewayAuthBootstrap"),
+	)
+	return reconciler.SetupWithManager(mgr, setupLog)
+}]]></code>
+        </function>
+        <function name="setupNimReconciler" kind="function">
+          <source line="435"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*rest.Config"/>
+          </params>
+          <metrics complexity="5" lines="26"/>
+          <code><![CDATA[func setupNimReconciler(mgr ctrl.Manager, cfg *rest.Config) error {
+	nimState := os.Getenv("NIM_STATE")
+	if nimState == "" {
+		nimState = managedState
+	}
+	if nimState == "removed" {
+		return mgr.Add(&utils.NIMCleanupRunner{Client: mgr.GetClient(), Logger: setupLog})
+	}
+
+	kubeClient, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return fmt.Errorf("unable to create kubernetes clientset: %w", err)
+	}
+
+	templateClient, err := templatev1client.NewForConfig(cfg)
+	if err != nil {
+		return fmt.Errorf("unable to create template clientset: %w", err)
+	}
+
+	return (&nim.AccountReconciler{
+		Client:         mgr.GetClient(),
+		Scheme:         mgr.GetScheme(),
+		KClient:        kubeClient,
+		TemplateClient: templateClient,
+	}).SetupWithManager(mgr)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/core/configmap_controller.go" language="go">
+        <function name="reconcileConfigMap" kind="function">
+          <source line="63"/>
+          <params>
+            <param name="configmap" type="*corev1.ConfigMap"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+          </params>
+          <metrics complexity="10" lines="48"/>
+          <code><![CDATA[func (r *ConfigMapReconciler) reconcileConfigMap(configmap *corev1.ConfigMap, ctx context.Context, log logr.Logger) error {
+
+	var certData string
+	sortedNames := slices.Sorted(maps.Keys(caBundleConfigmaps))
+	for _, caBundleConfigmapName := range sortedNames {
+		caBundleFiles := caBundleConfigmaps[caBundleConfigmapName]
+		cabundleConfigmap := &corev1.ConfigMap{}
+		if caBundleConfigmapName == configmap.Name {
+			cabundleConfigmap = configmap
+		} else {
+			err := r.Get(ctx, types.NamespacedName{Name: caBundleConfigmapName, Namespace: configmap.Namespace}, cabundleConfigmap)
+			if err != nil {
+				if apierrs.IsNotFound(err) {
+					continue
+				} else {
+					return err
+				}
+			}
+		}
+		for _, fileName := range caBundleFiles {
+			fileData := strings.TrimSpace(cabundleConfigmap.Data[fileName])
+			if fileData != "" {
+				certData = strings.TrimPrefix(certData+"\n\n"+fileData, "\n\n")
+			}
+		}
+	}
+
+	// Create Desired resource
+	configData := map[string]string{kserveCustomCACertFileName: certData}
+	desiredResource := getDesiredCaCertConfigMapForKServe(kserveCustomCACertConfigMapName, configmap.Namespace, configData)
+
+	// Get Existing resource
+	existingResource := &corev1.ConfigMap{}
+	err := r.Get(ctx, types.NamespacedName{Name: kserveCustomCACertConfigMapName, Namespace: configmap.Namespace}, existingResource)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			existingResource = nil
+		} else {
+			return err
+		}
+	}
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+
+}]]></code>
+        </function>
+        <function name="reconcileOpenDataHubGlobalCACertConfigMap" kind="function">
+          <source line="117"/>
+          <metrics complexity="1" lines="16"/>
+          <code><![CDATA[func reconcileOpenDataHubGlobalCACertConfigMap() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc: func(e event.CreateEvent) bool {
+			objectName := e.Object.GetName()
+			return checkOpenDataHubGlobalCertCAConfigMapName(objectName)
+		},
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			objectName := e.Object.GetName()
+			return checkOpenDataHubGlobalCertCAConfigMapName(objectName)
+		},
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			objectName := e.ObjectNew.GetName()
+			return checkOpenDataHubGlobalCertCAConfigMapName(objectName)
+		},
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="134"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *ConfigMapReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Initialize logger format
+	log := log.FromContext(ctx).WithValues("ConfigMap", req.Name, "namespace", req.Namespace)
+
+	configmap := &corev1.ConfigMap{}
+	err := r.Get(ctx, req.NamespacedName, configmap)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Cert ConfigMap not found")
+		configmap.Name = req.Name
+		configmap.Namespace = req.Namespace
+	} else if err != nil {
+		log.Error(err, "Unable to fetch the ConfigMap")
+		return ctrl.Result{}, err
+	}
+
+	err = r.reconcileConfigMap(configmap, ctx, log)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/core/pod_controller.go" language="go">
+        <function name="reconcileServingPod" kind="function">
+          <source line="60"/>
+          <metrics complexity="3" lines="18"/>
+          <code><![CDATA[func reconcileServingPod() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc: func(e event.CreateEvent) bool {
+			pod := e.Object.(*corev1.Pod)
+			return checkMultiNodePod(pod) && checkPodHasIP(nil, pod)
+		},
+
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			old := e.ObjectOld.(*corev1.Pod)
+			new := e.ObjectNew.(*corev1.Pod)
+			return checkMultiNodePod(new) && checkPodHasIP(old, new)
+		},
+
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			return false
+		},
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="102"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[func (r *PodReconciler) Reconcile(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
+	// Initialize logger format
+	logger := log.FromContext(ctx).WithValues("Pod", req.Name, "namespace", req.Namespace)
+
+	controllerNs := os.Getenv("POD_NAMESPACE")
+
+	pod := &corev1.Pod{}
+	if err := r.Client.Get(ctx, req.NamespacedName, pod); err != nil {
+		if errors.IsNotFound(err) {
+			return reconcile.Result{}, nil
+		}
+		logger.Error(err, "Failed to get Pod", "pod", req.Name, "namespace", req.Namespace)
+		return reconcile.Result{}, err
+	}
+	err := r.reconcileRayTls(ctx, logger, controllerNs, req.Namespace, pod)
+	if err != nil {
+		return reconcile.Result{}, err
+	}
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileRayTls" kind="function">
+          <source line="123"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="controllerNamespace" type="string"/>
+            <param name="targetNamespace" type="string"/>
+            <param name="pod" type="*corev1.Pod"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func (r *PodReconciler) reconcileRayTls(ctx context.Context, logger logr.Logger, controllerNamespace, targetNamespace string, pod *corev1.Pod) error {
+	// Get the CA certificate secret
+	caCertSecret := &corev1.Secret{}
+	if err := r.Client.Get(ctx, types.NamespacedName{Name: constants.RayCASecretName, Namespace: controllerNamespace}, caCertSecret); err != nil {
+		logger.Error(err, "Failed to get ray CA secret", "secret", constants.RayCASecretName, "namespace", controllerNamespace)
+		return err
+	}
+
+	// Add a new certificate to the default Ray server certificate secret
+	if err := updateSecret(ctx, r.Client, logger, caCertSecret, targetNamespace, pod); err != nil {
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/core/secret_controller.go" language="go">
+        <function name="reconcileSecret" kind="function">
+          <source line="90"/>
+          <params>
+            <param name="secret" type="*corev1.Secret"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="newStorageSecret" type="func(dataConnectionSecretsList *corev1.SecretList, kserveCustomCertData string) *corev1.Secret"/>
+          </params>
+          <metrics complexity="14" lines="96"/>
+          <code><![CDATA[func (r *SecretReconciler) reconcileSecret(secret *corev1.Secret,
+	ctx context.Context, newStorageSecret func(dataConnectionSecretsList *corev1.SecretList, kserveCustomCertData string) *corev1.Secret) error {
+	// Initialize logger format
+	logger := log.FromContext(ctx)
+
+	// Grab all data connections in the namespace
+	dataConnectionSecretsList := &corev1.SecretList{}
+	opts := []client.ListOption{
+		client.InNamespace(secret.Namespace),
+		client.MatchingLabels{"opendatahub.io/managed": "true", "opendatahub.io/dashboard": "true"},
+	}
+	err := r.List(ctx, dataConnectionSecretsList, opts...)
+	if err != nil {
+		return err
+	}
+	if len(dataConnectionSecretsList.Items) == 0 {
+		logger.Info("No data connections found in namespace")
+		if err := r.deleteStorageSecret(ctx, secret.Namespace, logger); err != nil {
+			logger.Error(err, "Failed to delete the storage-config secret")
+			return err
+		}
+		return nil
+	}
+
+	// Fetch all certs included in the odh-kserve-custom-ca-bundle configmap
+	kserveCustomCertData := ""
+	kserveCertConfigMap := &corev1.ConfigMap{}
+	err = r.Get(ctx, types.NamespacedName{
+		Name:      constants.KServeCACertConfigMapName,
+		Namespace: secret.Namespace,
+	}, kserveCertConfigMap)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			logger.Info("unable to fetch the kserve Custom CA Bundle ConfigMap", "error", err)
+		} else {
+			return err
+		}
+	} else {
+		kserveCustomCertData = kserveCertConfigMap.Data[constants.KServeCACertFileName]
+	}
+
+	// Generate desire Storage Config Secret
+	desiredStorageSecret := newStorageSecret(dataConnectionSecretsList, kserveCustomCertData)
+	desiredStorageSecret.Name = storageSecretName
+	desiredStorageSecret.Namespace = secret.Namespace
+	desiredStorageSecret.Labels = map[string]string{}
+	desiredStorageSecret.Labels["opendatahub.io/managed"] = "true"
+
+	foundStorageSecret := &corev1.Secret{}
+	justCreated := false
+	err = r.Get(ctx, types.NamespacedName{
+		Name:      desiredStorageSecret.Name,
+		Namespace: secret.Namespace,
+	}, foundStorageSecret)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			logger.Info("Creating Storage Config Secret")
+
+			// Create the storage config secret if it doesn't already exist
+			err = r.Create(ctx, desiredStorageSecret)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				logger.Error(err, "Unable to create the Storage Config Secret")
+				return err
+			}
+			justCreated = true
+		} else {
+			logger.Error(err, "Unable to fetch the Storage Config Secret")
+			return err
+		}
+	}
+
+	// Reconcile the Storage Config Secret if it has been manually modified
+	if !justCreated && !CompareStorageSecrets(*desiredStorageSecret, *foundStorageSecret) {
+		logger.Info("Reconciling Storage Config Secret")
+
+		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			// Get the last Storage Config revision
+			if err := r.Get(ctx, types.NamespacedName{
+				Name:      desiredStorageSecret.Name,
+				Namespace: secret.Namespace,
+			}, foundStorageSecret); err != nil {
+				return err
+			}
+			// Reconcile labels and spec field
+			foundStorageSecret.Data = desiredStorageSecret.Data
+			foundStorageSecret.ObjectMeta.Labels = desiredStorageSecret.ObjectMeta.Labels
+			return r.Update(ctx, foundStorageSecret)
+		})
+		if err != nil {
+			logger.Error(err, "Unable to reconcile the Storage Config Secret")
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileStorageSecret" kind="function">
+          <source line="188"/>
+          <params>
+            <param name="secret" type="*corev1.Secret"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *SecretReconciler) ReconcileStorageSecret(
+	secret *corev1.Secret, ctx context.Context) error {
+	return r.reconcileSecret(secret, ctx, newStorageSecret)
+}]]></code>
+        </function>
+        <function name="reconcileOpenDataHubSecrets" kind="function">
+          <source line="198"/>
+          <metrics complexity="4" lines="18"/>
+          <code><![CDATA[func reconcileOpenDataHubSecrets() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc: func(e event.CreateEvent) bool {
+			objectLabels := e.Object.GetLabels()
+			// Prevent storage-config from triggering its own reconciliation on creation
+			return checkOpenDataHubLabel(objectLabels) && !utils.IsRayTLSSecret(e.Object.GetName())
+		},
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			objectLabels := e.Object.GetLabels()
+			return checkOpenDataHubLabel(objectLabels) && !utils.IsRayTLSSecret(e.Object.GetName())
+		},
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			objectNewLabels := e.ObjectNew.GetLabels()
+			// Prevent storage-config from triggering its own reconciliation on updates
+			return checkOpenDataHubLabel(objectNewLabels) && !utils.IsRayTLSSecret(e.ObjectNew.GetName())
+		},
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="226"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *SecretReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Initialize logger format
+	logger := log.FromContext(ctx).WithValues("Secret", req.Name, "namespace", req.Namespace)
+	ctx = log.IntoContext(ctx, logger)
+
+	secret := &corev1.Secret{}
+	err := r.Get(ctx, req.NamespacedName, secret)
+	if err != nil && apierrs.IsNotFound(err) {
+		logger.Info("Data Connection not found")
+		secret.Namespace = req.Namespace
+	} else if err != nil {
+		logger.Error(err, "Unable to fetch the secret")
+		return ctrl.Result{}, err
+	}
+
+	err = r.ReconcileStorageSecret(secret, ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/nim/account_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="181"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="20" lines="110"/>
+          <code><![CDATA[func (r *AccountReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).WithValues("Account", req.Name, "namespace", req.Namespace)
+	ctx = log.IntoContext(ctx, logger)
+
+	account := &v1.Account{}
+	if err := r.Client.Get(ctx, req.NamespacedName, account); err != nil {
+		if k8serrors.IsNotFound(err) {
+			logger.V(1).Info("account deleted")
+		}
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if account.DeletionTimestamp.IsZero() {
+		if controllerutil.AddFinalizer(account, constants.NimCleanupFinalizer) {
+			if fErr := r.Client.Update(ctx, account); fErr != nil {
+				if k8serrors.IsNotFound(fErr) {
+					logger.V(1).Info("account removed before the finalizer was added")
+				}
+				return ctrl.Result{}, client.IgnoreNotFound(fErr)
+			}
+			logger.V(1).Info("added finalizer to account")
+			return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+		}
+	} else {
+		if controllerutil.ContainsFinalizer(account, constants.NimCleanupFinalizer) {
+			logger.Info("account being deleted, cleaning up")
+			if cleanErr := utils.CleanupResources(ctx, account, r.Client); cleanErr != nil {
+				return ctrl.Result{}, cleanErr
+			}
+			// https://github.com/kubernetes/kubernetes/issues/124347
+			// _ = controllerutil.RemoveFinalizer(account, constants.NimCleanupFinalizer)
+			// if fErr := r.Client.Update(ctx, account); fErr != nil {
+			//	if k8serrors.IsNotFound(fErr) {
+			//		logger.V(1).Info("account removed before the finalizer was removed, probably patched manually")
+			//	} else {
+			//		logger.Error(fErr, "failed to remove account finalizer")
+			//	}
+			//	return ctrl.Result{}, client.IgnoreNotFound(fErr)
+			// } patching as a workaround:
+			idx := slices.Index(account.Finalizers, constants.NimCleanupFinalizer)
+			patch := fmt.Sprintf("[{\"op\": \"remove\", \"path\": \"/metadata/finalizers/%d\"}]", idx)
+			if pErr := r.Patch(ctx, account, client.RawPatch(types.JSONPatchType, []byte(patch))); pErr != nil {
+				if k8serrors.IsNotFound(pErr) {
+					logger.V(1).Info("account removed before the finalizer was removed, probably patched manually")
+				}
+				return ctrl.Result{}, client.IgnoreNotFound(pErr)
+			}
+			logger.V(1).Info("removed finalizer from account")
+		}
+		return ctrl.Result{}, nil
+	}
+
+	logger.Info("starting account reconciliation")
+
+	keyManager := &handlers.APIKeyManager{Client: r.Client}
+	airGapped := utils.IsNimAirGapped(ctx, r.Client)
+
+	validationHandler := &handlers.ValidationHandler{Client: r.Client, KeyManager: keyManager, AirGapped: airGapped}
+	if response := validationHandler.Handle(ctx, account); response.Error != nil {
+		return ctrl.Result{}, response.Error
+	} else if response.Requeue {
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	} else if !response.Continue {
+		return ctrl.Result{}, nil
+	}
+	logger.Info("api key validation not required")
+
+	configMapHandler := &handlers.ConfigMapHandler{Client: r.Client, Scheme: r.Scheme, KubeClient: r.KClient, KeyManager: keyManager, AirGapped: airGapped}
+	if response := configMapHandler.Handle(ctx, account); response.Error != nil {
+		return ctrl.Result{}, response.Error
+	} else if response.Requeue {
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	} else if !response.Continue {
+		return ctrl.Result{}, nil
+	}
+	logger.Info("config refresh not required")
+
+	templateHandler := &handlers.TemplateHandler{Scheme: r.Scheme, Client: r.Client, TemplateClient: r.TemplateClient, AirGapped: airGapped}
+	if response := templateHandler.Handle(ctx, account); response.Error != nil {
+		return ctrl.Result{}, response.Error
+	} else if response.Requeue {
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	} else if !response.Continue {
+		return ctrl.Result{}, nil
+	}
+	logger.Info("template reconciliation not required")
+
+	pullSecretHandler := &handlers.PullSecretHandler{Client: r.Client, Scheme: r.Scheme, KubeClient: r.KClient, KeyManager: keyManager}
+	if response := pullSecretHandler.Handle(ctx, account); response.Error != nil {
+		return ctrl.Result{}, response.Error
+	} else if response.Requeue {
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	} else if !response.Continue {
+		return ctrl.Result{}, nil
+	}
+	logger.Info("pull secret reconciliation not required")
+
+	healthyMsg := "the account is healthy"
+
+	accountSuccess := account.Status
+	accountSuccess.LastAccountCheck = &metav1.Time{Time: time.Now()}
+	meta.SetStatusCondition(&accountSuccess.Conditions,
+		utils.MakeNimCondition(utils.NimConditionAccountStatus, metav1.ConditionTrue, account.Generation, "AccountSuccessful", healthyMsg))
+	if updateErr := utils.UpdateStatus(ctx, client.ObjectKeyFromObject(account), accountSuccess, r.Client); updateErr != nil {
+		return ctrl.Result{}, updateErr
+	}
+
+	logger.Info(healthyMsg)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/inferencegraph_controller.go" language="go">
+        <function name="NewInferenceGraphReconciler" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="9"/>
+          <code><![CDATA[func NewInferenceGraphReconciler(mgr ctrl.Manager) *InferenceGraphReconciler {
+	return &InferenceGraphReconciler{
+		Client:         mgr.GetClient(),
+		Scheme:         mgr.GetScheme(),
+		Recorder:       mgr.GetEventRecorder("serving-inferencegraph-controller"),
+		deltaProcessor: processors.NewDeltaProcessor(),
+		networkPolicy:  reconcilers.NewKserveRawInferenceGraphNetworkPolicyReconciler(mgr.GetClient()),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="61"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="25"/>
+          <code><![CDATA[func (r *InferenceGraphReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).WithValues("InferenceGraph", req.Name, "namespace", req.Namespace)
+
+	ig := &servingv1alpha1.InferenceGraph{}
+	err := r.Client.Get(ctx, req.NamespacedName, ig)
+	if err != nil && apierrs.IsNotFound(err) {
+		return ctrl.Result{}, nil
+	} else if err != nil {
+		logger.Error(err, "Unable to get the InferenceGraph resource")
+		return ctrl.Result{}, err
+	}
+
+	if !ig.DeletionTimestamp.IsZero() || !reconcilers.IsRawInferenceGraph(ig) {
+		if err := r.networkPolicy.Delete(ctx, logger, ig); err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.networkPolicy.Reconcile(ctx, logger, ig); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/inferenceservice_controller.go" language="go">
+        <function name="NewInferenceServiceReconciler" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="setupLog" type="logr.Logger"/>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="clientReader" type="client.Reader"/>
+            <param name="modelRegistryReconcileEnabled" type="bool"/>
+            <param name="modelRegistrySkipTls" type="bool"/>
+            <param name="bearerToken" type="string"/>
+          </params>
+          <metrics complexity="2" lines="20"/>
+          <code><![CDATA[func NewInferenceServiceReconciler(setupLog logr.Logger, client client.Client, scheme *runtime.Scheme, clientReader client.Reader, modelRegistryReconcileEnabled, modelRegistrySkipTls bool, bearerToken string) *InferenceServiceReconciler {
+	isvcReconciler := &InferenceServiceReconciler{
+		Client:                  client,
+		Scheme:                  scheme,
+		clientReader:            clientReader,
+		ModelRegistryEnabled:    modelRegistryReconcileEnabled,
+		modelRegistrySkipTls:    modelRegistrySkipTls,
+		kserveRawISVCReconciler: reconcilers.NewKServeRawInferenceServiceReconciler(client),
+		bearerToken:             bearerToken,
+	}
+
+	if modelRegistryReconcileEnabled {
+		setupLog.Info("Model registry inference service reconciliation enabled.")
+	} else {
+		setupLog.Info("Model registry inference service reconciliation disabled. To enable model registry " +
+			"reconciliation for InferenceService, please provide --model-registry-inference-reconcile flag.")
+	}
+
+	return isvcReconciler
+}]]></code>
+        </function>
+        <function name="ReconcileServing" kind="function">
+          <source line="102"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="12" lines="66"/>
+          <code><![CDATA[func (r *InferenceServiceReconciler) ReconcileServing(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Initialize logger format
+	logger := log.FromContext(ctx).WithValues("InferenceService", req.Name, "namespace", req.Namespace)
+	// Get the InferenceService object when a reconciliation event is triggered (create,
+	// update, delete)
+	isvc := &kservev1beta1.InferenceService{}
+	err := r.Client.Get(ctx, req.NamespacedName, isvc)
+	if err != nil && apierrs.IsNotFound(err) {
+		logger.Info("Stop InferenceService reconciliation")
+		// InferenceService not found, so we check for any other inference services that might be using Kserve
+		// If none are found, we delete the common namespace-scoped resources that were created for Kserve.
+		if err1 := r.DeleteResourcesIfNoIsvcExists(ctx, logger, req.Namespace); err1 != nil {
+			logger.Error(err1, "Unable to clean up resources")
+			return ctrl.Result{}, err1
+		}
+		return ctrl.Result{}, nil
+	} else if err != nil {
+		logger.Error(err, "Unable to fetch the InferenceService")
+		return ctrl.Result{}, err
+	}
+
+	if isvc.GetDeletionTimestamp() == nil {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer and update the object. This is equivalent
+		// registering our finalizer.
+		logger.Info("Adding Finalizer")
+		if !controllerutil.ContainsFinalizer(isvc, constants.InferenceServiceODHFinalizerName) {
+			patch := client.MergeFromWithOptions(isvc.DeepCopy(), client.MergeFromWithOptimisticLock{})
+			controllerutil.AddFinalizer(isvc, constants.InferenceServiceODHFinalizerName)
+			if err := r.Patch(ctx, isvc, patch); err != nil {
+				return reconcile.Result{}, err
+			}
+		}
+	} else {
+		var deleteErrors *multierror.Error
+		logger.Info("InferenceService being deleted")
+		if controllerutil.ContainsFinalizer(isvc, constants.InferenceServiceODHFinalizerName) {
+			err := r.onDeletion(ctx, logger, isvc)
+			if err != nil {
+				deleteErrors = multierror.Append(deleteErrors, err)
+			}
+			// Check if we need to also perform cleanup on the namespace
+			err1 := r.DeleteResourcesIfNoIsvcExists(ctx, logger, req.Namespace)
+			if err1 != nil {
+				deleteErrors = multierror.Append(deleteErrors, err1)
+			}
+			if merr := deleteErrors.ErrorOrNil(); merr != nil {
+				logger.Error(merr, "Cleanup failed, keeping finalizer to allow retry")
+				return reconcile.Result{}, merr
+			}
+			patch := client.MergeFromWithOptions(isvc.DeepCopy(), client.MergeFromWithOptimisticLock{})
+			controllerutil.RemoveFinalizer(isvc, constants.InferenceServiceODHFinalizerName)
+			if err := r.Patch(ctx, isvc, patch); err != nil {
+				return reconcile.Result{}, err
+			}
+
+		}
+		return reconcile.Result{}, nil
+	}
+
+	// Only RawDeployment mode is supported
+	logger.Info("Reconciling InferenceService for Kserve in RawDeployment mode")
+	err = r.kserveRawISVCReconciler.Reconcile(ctx, logger, isvc)
+
+	return ctrl.Result{}, err
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="172"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="25"/>
+          <code><![CDATA[func (r *InferenceServiceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	reconcileResult, reconcileErr := r.ReconcileServing(ctx, req)
+
+	if r.ModelRegistryEnabled {
+		mrReconciler, err := reconcilers.NewModelRegistryInferenceServiceReconciler(
+			r.Client,
+			log.FromContext(ctx).WithName("controllers").WithName("ModelRegistryInferenceService"),
+			r.modelRegistrySkipTls,
+			r.bearerToken,
+		)
+		if err != nil {
+			return reconcileResult, errors.Join(reconcileErr, err)
+		}
+
+		mrResult, mrErr := mrReconciler.Reconcile(ctx, req)
+
+		if mrResult.RequeueAfter > 0 && (reconcileResult.RequeueAfter == 0 || mrResult.RequeueAfter < reconcileResult.RequeueAfter) {
+			reconcileResult.RequeueAfter = mrResult.RequeueAfter
+		}
+
+		reconcileErr = errors.Join(reconcileErr, mrErr)
+	}
+
+	return reconcileResult, reconcileErr
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/gateway_controller.go" language="go">
+        <function name="NewGatewayReconciler" kind="function">
+          <source line="75"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="recorder" type="events.EventRecorder"/>
+          </params>
+          <metrics complexity="1" lines="12"/>
+          <code><![CDATA[func NewGatewayReconciler(client client.Client, scheme *runtime.Scheme, recorder events.EventRecorder) *GatewayReconciler {
+	return &GatewayReconciler{
+		Client:            client,
+		Recorder:          recorder,
+		Scheme:            scheme,
+		envoyFilterLoader: resources.NewKServeEnvoyFilterTemplateLoader(client),
+		envoyFilterStore:  resources.NewClientEnvoyFilterStore(client),
+		authPolicyLoader:  resources.NewKServeAuthPolicyTemplateLoader(client),
+		authPolicyStore:   resources.NewClientAuthPolicyStore(client),
+		deltaProcessor:    processors.NewDeltaProcessor(),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="24" lines="66"/>
+          <code><![CDATA[func (r *GatewayReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).WithValues("Gateway", req.Name, "namespace", req.Namespace)
+
+	gateway := &gatewayapiv1.Gateway{}
+	if err := r.Client.Get(ctx, req.NamespacedName, gateway); err != nil {
+		if apierrors.IsNotFound(err) {
+			logger.V(1).Info("Gateway not found, resources owned by Gateway will be garbage collected")
+			return ctrl.Result{}, nil
+		}
+		logger.Error(err, "Unable to fetch Gateway")
+		return ctrl.Result{}, err
+	}
+
+	if !gateway.GetDeletionTimestamp().IsZero() {
+		logger.V(1).Info("Gateway being deleted, skipping reconciliation")
+		return ctrl.Result{}, nil
+	}
+
+	referencedByLLMService, err := r.isGatewayReferencedByLLMService(ctx, gateway)
+	if err != nil {
+		logger.Error(err, "Unable to determine if Gateway is referenced by LLMInferenceService")
+		return ctrl.Result{}, err
+	}
+	gatewayInUse := utils.IsAuthorinoTLSBootstrapEnabled(gateway) || referencedByLLMService
+	shouldCreateEnvoyFilter := gatewayInUse && utils.ShouldCreateEnvoyFilterForGateway(gateway)
+	shouldCreateAuthPolicy := gatewayInUse && !utils.IsExplicitlyUnmanaged(gateway) && !utils.IsOwnedByPlatformController(gateway)
+
+	if shouldCreateEnvoyFilter {
+		if err := r.reconcileEnvoyFilter(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to reconcile EnvoyFilter: %v", err)
+			return ctrl.Result{}, err
+		}
+	} else {
+		if err := r.deleteEnvoyFilterIfManaged(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to delete EnvoyFilter: %v", err)
+			return ctrl.Result{}, err
+		}
+	}
+
+	if shouldCreateAuthPolicy {
+		if err := r.reconcileAuthPolicy(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to reconcile AuthPolicy: %v", err)
+			return ctrl.Result{}, err
+		}
+	} else {
+		if err := r.deleteAuthPolicyIfManaged(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to delete AuthPolicy: %v", err)
+			return ctrl.Result{}, err
+		}
+	}
+
+	if scrape := gateway.GetLabels()[constants.RhoaiObservabilityLabel]; referencedByLLMService && scrape != "false" {
+		if err := r.reconcileGatewayPodMonitor(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to reconcile gateway PodMonitor: %v", err)
+			return ctrl.Result{}, err
+		}
+	} else {
+		if err := r.deleteGatewayPodMonitorIfManaged(ctx, logger, gateway); err != nil && !meta.IsNoMatchError(err) {
+			r.Recorder.Eventf(gateway, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to delete gateway PodMonitor: %v", err)
+			return ctrl.Result{}, err
+		}
+	}
+
+	logger.V(1).Info("Successfully reconciled Gateway resources")
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileEnvoyFilter" kind="function">
+          <source line="161"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="gateway" type="*gatewayapiv1.Gateway"/>
+          </params>
+          <metrics complexity="11" lines="50"/>
+          <code><![CDATA[func (r *GatewayReconciler) reconcileEnvoyFilter(ctx context.Context, logger logr.Logger, gateway *gatewayapiv1.Gateway) error {
+	logger.V(1).Info("Reconciling EnvoyFilter for Gateway")
+
+	kuadrantNamespace := utils.GetKuadrantNamespace(ctx, r.Client)
+	if !utils.IsAuthorinoTLSEnabled(ctx, r.Client, kuadrantNamespace) {
+		logger.V(1).Info("Authorino TLS is not enabled, skipping EnvoyFilter creation")
+		return nil
+	}
+
+	envoyFilterName := constants.GetGatewayEnvoyFilterName(gateway.Name)
+	existing, err := r.envoyFilterStore.Get(ctx, types.NamespacedName{
+		Name:      envoyFilterName,
+		Namespace: gateway.Namespace,
+	})
+	if err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("failed to get existing EnvoyFilter: %w", err)
+	}
+
+	desired, err := r.envoyFilterLoader.Load(ctx, gateway.Namespace, gateway.Name)
+	if err != nil {
+		return fmt.Errorf("failed to load EnvoyFilter template: %w", err)
+	}
+
+	delta := r.deltaProcessor.ComputeDelta(comparators.GetEnvoyFilterComparator(), desired, existing)
+
+	if !delta.HasChanges() {
+		logger.V(1).Info("No changes detected for EnvoyFilter", "name", envoyFilterName)
+		return nil
+	}
+
+	if delta.IsAdded() {
+		logger.Info("Creating EnvoyFilter", "name", envoyFilterName)
+		if err := controllerutil.SetControllerReference(gateway, desired, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		if err := r.envoyFilterStore.Create(ctx, desired); err != nil {
+			return fmt.Errorf("failed to create EnvoyFilter: %w", err)
+		}
+	} else if delta.IsUpdated() {
+		logger.Info("Updating EnvoyFilter", "name", envoyFilterName)
+		if err := controllerutil.SetControllerReference(gateway, desired, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		if err := r.envoyFilterStore.Update(ctx, desired); err != nil {
+			return fmt.Errorf("failed to update EnvoyFilter: %w", err)
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileAuthPolicy" kind="function">
+          <source line="212"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="gateway" type="*gatewayapiv1.Gateway"/>
+          </params>
+          <metrics complexity="16" lines="81"/>
+          <code><![CDATA[func (r *GatewayReconciler) reconcileAuthPolicy(ctx context.Context, logger logr.Logger, gateway *gatewayapiv1.Gateway) error {
+	logger.V(1).Info("Reconciling AuthPolicy for Gateway")
+
+	authPolicyName := constants.GetAuthPolicyName(gateway.Name)
+	existing, err := r.authPolicyStore.Get(ctx, types.NamespacedName{
+		Name:      authPolicyName,
+		Namespace: gateway.Namespace,
+	})
+	if err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("failed to get existing AuthPolicy: %w", err)
+	}
+
+	if existing != nil && !utils.IsManagedByOpenDataHub(existing) {
+		logger.V(1).Info("Skipping AuthPolicy reconciliation - not managed by odh-model-controller", "name", authPolicyName)
+		return nil
+	}
+
+	audiences := utils.GetAuthAudience(ctx, r.Client, constants.KubernetesAudience)
+
+	objectiveExpression := constants.DefaultObjectiveExpression
+	if customExpr, ok := gateway.Annotations[constants.AuthPolicyObjectiveExpressionAnnotation]; ok && customExpr != "" {
+		objectiveExpression = customExpr
+	}
+
+	gridOptions := []resources.ObjectOption{
+		resources.WithLabels(map[string]string{"app.kubernetes.io/name": "llminferenceservice-auth"}),
+		resources.WithAudiences(audiences), resources.WithObjectiveExpression(objectiveExpression),
+	}
+	gridConfig, gridConfigErr := GridConfigFromGateway(gateway)
+	if gridConfigErr != nil {
+		// Rebuild without the exception before reporting invalid configuration.
+		logger.Error(gridConfigErr, "Invalid Gateway Grid configuration")
+	} else if gridConfig != nil {
+		if cert := gridConfig.ClientCertificate; cert != nil {
+			// GridConfigFromGateway already resolved the listener, so the port is known.
+			port, _ := gridClientCertificatePort(gateway, cert.Listener)
+			gridOptions = append(gridOptions, resources.WithGridClientCertificate(gridConfig.Namespace, gridConfig.ServiceAccount, cert.SiteName, int32(port)))
+		}
+		gridOptions = append(gridOptions, resources.WithGridFlowControlHeaders(gridConfig.Namespace, gridConfig.ServiceAccount))
+	}
+	desired, err := r.authPolicyLoader.Load(ctx, resources.AuthPolicyTarget{
+		Kind:               "Gateway",
+		Name:               gateway.Name,
+		Namespace:          gateway.Namespace,
+		AuthType:           constants.UserDefined,
+		ModelRoutingHeader: utils.GetModelRoutingHeader(ctx, r.Client),
+	},
+		gridOptions...,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to load AuthPolicy template: %w", err)
+	}
+
+	delta := r.deltaProcessor.ComputeDelta(comparators.GetAuthPolicyComparator(), desired, existing)
+
+	if !delta.HasChanges() {
+		logger.V(1).Info("No changes detected for AuthPolicy", "name", authPolicyName)
+		return gridConfigErr
+	}
+
+	if delta.IsAdded() {
+		logger.Info("Creating AuthPolicy", "name", authPolicyName)
+		if err := controllerutil.SetControllerReference(gateway, desired, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		if err := r.authPolicyStore.Create(ctx, desired); err != nil {
+			return fmt.Errorf("failed to create AuthPolicy: %w", err)
+		}
+	} else if delta.IsUpdated() {
+		logger.Info("Updating AuthPolicy", "name", authPolicyName)
+		if err := controllerutil.SetControllerReference(gateway, desired, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		utils.MergeUserLabelsAndAnnotations(desired, existing)
+		if err := r.authPolicyStore.Update(ctx, desired); err != nil {
+			return fmt.Errorf("failed to update AuthPolicy: %w", err)
+		}
+	}
+
+	return gridConfigErr
+}]]></code>
+        </function>
+        <function name="reconcileGatewayPodMonitor" kind="function">
+          <source line="354"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="gateway" type="*gatewayapiv1.Gateway"/>
+          </params>
+          <metrics complexity="12" lines="53"/>
+          <code><![CDATA[func (r *GatewayReconciler) reconcileGatewayPodMonitor(ctx context.Context, logger logr.Logger, gateway *gatewayapiv1.Gateway) error {
+	logger.V(1).Info("Reconciling PodMonitor for Gateway")
+
+	podMonitorName := constants.GetGatewayPodMonitorName(gateway.Name)
+	existing := &monitoringv1.PodMonitor{}
+	err := r.Client.Get(ctx, types.NamespacedName{
+		Name:      podMonitorName,
+		Namespace: gateway.Namespace,
+	}, existing)
+	if err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("failed to get existing PodMonitor: %w", err)
+	}
+	if err != nil {
+		existing = nil
+	}
+
+	if existing != nil && !utils.IsManagedByOpenDataHub(existing) {
+		logger.V(1).Info("Skipping PodMonitor reconciliation - not managed by odh-model-controller", "name", podMonitorName)
+		return nil
+	}
+
+	desired := r.desiredGatewayPodMonitor(gateway)
+
+	comparator := comparators.GetPodMonitorComparator()
+	delta := r.deltaProcessor.ComputeDelta(comparator, desired, existing)
+
+	if !delta.HasChanges() {
+		logger.V(1).Info("No changes detected for PodMonitor", "name", podMonitorName)
+		return nil
+	}
+
+	if delta.IsAdded() {
+		logger.Info("Creating PodMonitor", "name", podMonitorName)
+		if err := controllerutil.SetControllerReference(gateway, desired, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		if err := r.Client.Create(ctx, desired); err != nil {
+			return fmt.Errorf("failed to create PodMonitor: %w", err)
+		}
+	} else if delta.IsUpdated() {
+		logger.Info("Updating PodMonitor", "name", podMonitorName)
+		updated := existing.DeepCopy()
+		updated.Spec = desired.Spec
+		if err := controllerutil.SetControllerReference(gateway, updated, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set controller reference: %w", err)
+		}
+		if err := r.Client.Update(ctx, updated); err != nil {
+			return fmt.Errorf("failed to update PodMonitor: %w", err)
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/grid_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="166"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="20" lines="63"/>
+          <code><![CDATA[func (r *GridInferenceProviderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	svc := &kservev1alpha2.LLMInferenceService{}
+	if err := r.Get(ctx, req.NamespacedName, svc); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	plan, err := r.desiredPublications(ctx, svc)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	publications := plan.publications
+	reconcileErrors := plan.errors
+	publishSvc := plan.service
+	keep := map[string]bool{}
+	for _, publication := range publications {
+		keep[gridResourceName(svc, publication.gateway)] = true
+	}
+	if len(publications) > 0 && !controllerutil.ContainsFinalizer(svc, gridFinalizer) {
+		if err := r.setFinalizer(ctx, svc, true); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	complete := true
+	if controllerutil.ContainsFinalizer(svc, gridFinalizer) {
+		var err error
+		complete, err = r.cleanupExcept(ctx, svc, keep)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	for _, publication := range publications {
+		if err := r.reconcileAccess(ctx, svc, publication); err != nil {
+			r.providerWarning(svc, publication.gateway, err)
+			reconcileErrors = append(reconcileErrors, err)
+			continue
+		}
+		effective := publishSvc.DeepCopy()
+		effective.Spec.Model.Name = ptr.To(publication.attachment.Model)
+		if err := r.reconcileProvider(ctx, effective, publication); err != nil {
+			r.providerWarning(svc, publication.gateway, err)
+			reconcileErrors = append(reconcileErrors, err)
+		}
+	}
+	if len(publications) == 0 && complete && controllerutil.ContainsFinalizer(svc, gridFinalizer) {
+		if err := r.setFinalizer(ctx, svc, false); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	if err := errors.Join(reconcileErrors...); err != nil {
+		return ctrl.Result{}, err
+	}
+	if !complete {
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+	}
+	if err := errors.Join(plan.credentialErrors...); err != nil {
+		log.FromContext(ctx).Error(err, "Grid credential validation failed")
+		return ctrl.Result{RequeueAfter: time.Minute}, nil
+	}
+	// Secrets may be outside the label-filtered cache; refresh their validity.
+	if len(publications) > 0 {
+		return ctrl.Result{RequeueAfter: time.Minute}, nil
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileAccess" kind="function">
+          <source line="359"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="svc" type="*kservev1alpha2.LLMInferenceService"/>
+            <param name="publication" type="gridPublication"/>
+          </params>
+          <metrics complexity="9" lines="32"/>
+          <code><![CDATA[func (r *GridInferenceProviderReconciler) reconcileAccess(ctx context.Context, svc *kservev1alpha2.LLMInferenceService, publication gridPublication) error {
+	cfg := publication.config
+	role := &rbacv1.Role{ObjectMeta: gridMetadata(svc, publication.gateway)}
+	role.Namespace = svc.Namespace
+	binding := &rbacv1.RoleBinding{ObjectMeta: gridMetadata(svc, publication.gateway)}
+	binding.Namespace = svc.Namespace
+	for _, obj := range []client.Object{role, binding} {
+		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, obj, func() error {
+			if obj.GetResourceVersion() != "" && !gridOwned(obj, svc) {
+				return fmt.Errorf("refusing to overwrite unmanaged Grid access %s", obj.GetName())
+			}
+			if !obj.GetDeletionTimestamp().IsZero() {
+				return fmt.Errorf("Grid access %s is still deleting", obj.GetName())
+			}
+			if err := controllerutil.SetControllerReference(svc, obj, r.Scheme()); err != nil {
+				return err
+			}
+			switch resource := obj.(type) {
+			case *rbacv1.Role:
+				resource.Rules = gridAccessRules(svc, publication.attachment.Endpoint, cfg.ClientCertificate != nil)
+			case *rbacv1.RoleBinding:
+				resource.RoleRef = rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "Role", Name: role.Name}
+				resource.Subjects = []rbacv1.Subject{{Kind: "ServiceAccount", Name: cfg.ServiceAccount, Namespace: cfg.Namespace}}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return r.reconcileMetricsAccess(ctx, svc, publication)
+}]]></code>
+        </function>
+        <function name="reconcileMetricsAccess" kind="function">
+          <source line="423"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="svc" type="*kservev1alpha2.LLMInferenceService"/>
+            <param name="publication" type="gridPublication"/>
+          </params>
+          <metrics complexity="10" lines="45"/>
+          <code><![CDATA[func (r *GridInferenceProviderReconciler) reconcileMetricsAccess(ctx context.Context, svc *kservev1alpha2.LLMInferenceService, publication gridPublication) error {
+	cfg := publication.config
+	policy := &networkingv1.NetworkPolicy{ObjectMeta: gridMetadata(svc, publication.gateway)}
+	policy.Namespace = svc.Namespace
+	var service *corev1.Service
+	var port *corev1.ServicePort
+	if cfg.PublishMetrics {
+		var err error
+		if service, port, err = r.eppMetricsService(ctx, svc); err != nil {
+			return err
+		}
+	}
+	// An empty selector would admit the operator to every pod in the namespace.
+	if service == nil || len(service.Spec.Selector) == 0 {
+		return r.deleteOwned(ctx, svc, policy)
+	}
+	// Policies match the pod port, which the Service maps from its own.
+	target := port.TargetPort
+	if target.Type == intstr.Int && target.IntVal == 0 {
+		target = intstr.FromInt32(port.Port)
+	}
+	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, policy, func() error {
+		if policy.GetResourceVersion() != "" && !gridOwned(policy, svc) {
+			return fmt.Errorf("refusing to overwrite unmanaged Grid access %s", policy.GetName())
+		}
+		if !policy.GetDeletionTimestamp().IsZero() {
+			return fmt.Errorf("Grid access %s is still deleting", policy.GetName())
+		}
+		if err := controllerutil.SetControllerReference(svc, policy, r.Scheme()); err != nil {
+			return err
+		}
+		policy.Spec = networkingv1.NetworkPolicySpec{
+			PodSelector: metav1.LabelSelector{MatchLabels: service.Spec.Selector},
+			PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeIngress},
+			Ingress: []networkingv1.NetworkPolicyIngressRule{{
+				From: []networkingv1.NetworkPolicyPeer{{
+					NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{corev1.LabelMetadataName: cfg.Namespace}},
+				}},
+				Ports: []networkingv1.NetworkPolicyPort{{Protocol: ptr.To(cmp.Or(port.Protocol, corev1.ProtocolTCP)), Port: &target}},
+			}},
+		}
+		return nil
+	})
+	return err
+}]]></code>
+        </function>
+        <function name="reconcileProvider" kind="function">
+          <source line="481"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="svc" type="*kservev1alpha2.LLMInferenceService"/>
+            <param name="publication" type="gridPublication"/>
+          </params>
+          <metrics complexity="17" lines="74"/>
+          <code><![CDATA[func (r *GridInferenceProviderReconciler) reconcileProvider(ctx context.Context, svc *kservev1alpha2.LLMInferenceService, publication gridPublication) error {
+	cfg := publication.config
+	endpoint := publication.attachment.Endpoint
+	auth := map[string]interface{}{"strategy": "bearer_token", "manual": false, "secretRef": map[string]interface{}{"name": cfg.TokenSecret, "namespace": cfg.Namespace, "key": "token"}}
+	if cert := cfg.ClientCertificate; cert != nil {
+		var err error
+		if endpoint, err = gridClientCertificateEndpoint(publication.gateway, cert.Listener, endpoint); err != nil {
+			return err
+		}
+		auth = map[string]interface{}{"strategy": "mtls_only", "manual": false}
+	}
+	var metricsEndpoint string
+	var metricsSecure bool
+	if cfg.PublishMetrics {
+		var err error
+		if metricsEndpoint, metricsSecure, err = r.eppMetricsEndpoint(ctx, svc); err != nil {
+			return err
+		}
+	}
+	provider := gridProvider()
+	provider.SetName(gridResourceName(svc, publication.gateway))
+	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, provider, func() error {
+		if provider.GetResourceVersion() != "" && !gridOwned(provider, svc) {
+			return fmt.Errorf("refusing to overwrite unmanaged Grid provider %s", provider.GetName())
+		}
+		if !provider.GetDeletionTimestamp().IsZero() {
+			return fmt.Errorf("Grid provider %s is still deleting", provider.GetName())
+		}
+		metadata := gridMetadata(svc, publication.gateway)
+		annotations := provider.GetAnnotations()
+		if annotations == nil {
+			annotations = map[string]string{}
+		}
+		for key, value := range metadata.Annotations {
+			annotations[key] = value
+		}
+		providerLabels := provider.GetLabels()
+		if providerLabels == nil {
+			providerLabels = map[string]string{}
+		}
+		providerLabels[constants.ODHManaged] = "true"
+		provider.SetLabels(providerLabels)
+		model := svc.Name
+		if svc.Spec.Model.Name != nil && *svc.Spec.Model.Name != "" {
+			model = *svc.Spec.Model.Name
+		}
+		siteLabels := map[string]interface{}{}
+		for key, value := range cfg.SiteLabels {
+			siteLabels[key] = value
+		}
+		// Preserve optional administrator-managed fields (trafficPolicy, cost,
+		// healthCheck) while reconciling the discovery and identity fields.
+		spec, _, err := unstructured.NestedMap(provider.Object, "spec")
+		if err != nil {
+			return err
+		}
+		if spec == nil {
+			spec = map[string]interface{}{}
+		}
+		reconcileGridMetrics(spec, annotations, metricsEndpoint, metricsSecure, cfg.MetricsAllowPlaintext, cfg.Namespace)
+		provider.SetAnnotations(annotations)
+		for key, value := range map[string]interface{}{
+			"gridNetworkRef": cfg.NetworkName, "providerKind": "vllm", "backendKind": "local_model",
+			"endpoint":     endpoint,
+			"models":       []interface{}{map[string]interface{}{"name": model, "capabilities": []interface{}{"text_generation"}}},
+			"siteSelector": map[string]interface{}{"matchLabels": siteLabels},
+			"auth":         auth,
+		} {
+			spec[key] = value
+		}
+		return unstructured.SetNestedMap(provider.Object, spec, "spec")
+	})
+	return err
+}]]></code>
+        </function>
+        <function name="reconcileGridMetrics" kind="function">
+          <source line="620"/>
+          <params>
+            <param name="spec" type="map[string]interface{}"/>
+            <param name="annotations" type="map[string]string"/>
+            <param name="endpoint" type="string"/>
+            <param name="secure" type="bool"/>
+            <param name="allowPlaintext" type="bool"/>
+            <param name="caNamespace" type="string"/>
+          </params>
+          <metrics complexity="12" lines="49"/>
+          <code><![CDATA[func reconcileGridMetrics(spec map[string]interface{}, annotations map[string]string, endpoint string, secure, allowPlaintext bool, caNamespace string) {
+	current, _ := spec["metricsConfig"].(map[string]interface{})
+	generated, recorded := annotations[gridMetricsEndpoint]
+	// Accept the deprecated key too, or a provider written before the rename is abandoned.
+	ours := recorded && (current["endpoint"] == generated || current["metricsEndpoint"] == generated)
+	if current != nil && !ours {
+		delete(annotations, gridMetricsEndpoint)
+		return
+	}
+	if endpoint == "" {
+		if recorded {
+			delete(spec, "metricsConfig")
+			delete(annotations, gridMetricsEndpoint)
+		}
+		return
+	}
+	if current == nil {
+		current = map[string]interface{}{}
+	}
+	// Credential and trust follow the transport; Grid refuses a bearer over http unless allowPlaintext.
+	auth, _ := current["auth"].(map[string]interface{})
+	if auth == nil {
+		auth = map[string]interface{}{}
+	}
+	auth["type"] = "serviceAccountToken"
+	// An explicit false is never raised, so a refusal outlives a TLS period and a later grant.
+	if allowed, set := auth["allowPlaintext"].(bool); !set || allowed {
+		if !secure && allowPlaintext {
+			auth["allowPlaintext"] = true
+		} else {
+			delete(auth, "allowPlaintext")
+		}
+	}
+	if secure {
+		// Grid sends a bearer over https only to a host a named CA proves. The service CA bundle
+		// in the operator's namespace is the one it can read.
+		current["tls"] = map[string]interface{}{
+			"caConfigMapRef": map[string]interface{}{"name": "openshift-service-ca.crt", "namespace": caNamespace, "key": "service-ca.crt"},
+		}
+	} else {
+		delete(current, "tls")
+	}
+	current["auth"] = auth
+	// The CRD refuses both endpoint keys at once, so the deprecated one goes as this one lands.
+	delete(current, "metricsEndpoint")
+	current["endpoint"] = endpoint
+	spec["metricsConfig"] = current
+	annotations[gridMetricsEndpoint] = endpoint
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/llm_inferenceservice_controller.go" language="go">
+        <function name="NewLLMInferenceServiceReconciler" kind="function">
+          <source line="61"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="recorder" type="events.EventRecorder"/>
+          </params>
+          <metrics complexity="1" lines="14"/>
+          <code><![CDATA[func NewLLMInferenceServiceReconciler(client client.Client, scheme *runtime.Scheme, recorder events.EventRecorder) *LLMInferenceServiceReconciler {
+	subResourceReconcilers := []parentreconcilers.LLMSubResourceReconciler{
+		reconcilers.NewKserveAuthPolicyReconciler(client, scheme),
+		reconcilers.NewKserveAuthPostureReconciler(client, recorder),
+		parentreconcilers.NewLLMKEDAReconciler(client),
+	}
+
+	return &LLMInferenceServiceReconciler{
+		Client:                 client,
+		Recorder:               recorder,
+		Scheme:                 scheme,
+		subResourceReconcilers: subResourceReconcilers,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="76"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="12" lines="64"/>
+          <code><![CDATA[func (r *LLMInferenceServiceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx).WithValues("LLMInferenceService", req.Name, "namespace", req.Namespace)
+
+	llmisvc := &kservev1alpha2.LLMInferenceService{}
+	err := r.Client.Get(ctx, req.NamespacedName, llmisvc)
+	if err != nil && apierrs.IsNotFound(err) {
+		logger.Info("Stop LLMInferenceService reconciliation")
+		return ctrl.Result{}, nil
+	} else if err != nil {
+		logger.Error(err, "Unable to fetch the LLMInferenceService")
+		return ctrl.Result{}, err
+	}
+
+	if !llmisvc.GetDeletionTimestamp().IsZero() {
+		logger.Info("LLMInferenceService being deleted, cleaning up sub-resources")
+		if err := r.onDeletion(ctx, logger, llmisvc); err != nil {
+			logger.Error(err, "Failed to cleanup sub-resources during LLMInferenceService deletion")
+			return ctrl.Result{}, err
+		}
+		if err := r.DeleteResourcesIfNoLLMIsvcExists(ctx, logger, llmisvc.Namespace); err != nil {
+			logger.Error(err, "Failed to cleanup namespace resources")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// TODO: Reuse logic in Kserve, currently private and not very reusable.
+	specs := make([]kservev1alpha2.LLMInferenceServiceSpec, 0, 1)
+	for _, ref := range llmisvc.Spec.BaseRefs {
+		cfg, err := r.getConfig(ctx, llmisvc, ref.Name)
+		if err != nil {
+			logger.Error(err, "Failed to fetch the config")
+			return ctrl.Result{}, fmt.Errorf("failed to get config: %w", err)
+		}
+		if cfg != nil {
+			specs = append(specs, cfg.Spec)
+		}
+	}
+	// Append the service's own spec last so it takes precedence
+	specs = append(specs, llmisvc.Spec)
+
+	spec, err := kservellmisvc.MergeSpecs(ctx, specs...)
+	if err != nil {
+		logger.Error(err, "Failed to merge specs")
+		return ctrl.Result{}, fmt.Errorf("failed to merge specs: %w", err)
+	}
+	// Do not override spec
+	llmisvc = llmisvc.DeepCopy()
+	llmisvc.Spec = spec
+
+	if kserveutils.GetForceStopRuntime(llmisvc) {
+		logger.V(1).Info("Service is stopped, skipping sub-resource reconciliation")
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.reconcileSubResources(ctx, logger, llmisvc); err != nil {
+		logger.Error(err, "Failed to reconcile LLMInferenceService sub-resources")
+		r.Recorder.Eventf(llmisvc, nil, corev1.EventTypeWarning, "ReconcileError", "Reconcile", "Failed to reconcile LLMInferenceService: %v", err)
+		return ctrl.Result{}, err
+	}
+
+	logger.V(1).Info("Successfully reconciled LLMInferenceService")
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileSubResources" kind="function">
+          <source line="257"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="llmisvc" type="*kservev1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="3" lines="13"/>
+          <code><![CDATA[func (r *LLMInferenceServiceReconciler) reconcileSubResources(ctx context.Context, log logr.Logger, llmisvc *kservev1alpha2.LLMInferenceService) error {
+	log.V(1).Info("Reconciling LLMInferenceService sub-resources")
+	var reconcileErrors *multierror.Error
+
+	for _, subReconciler := range r.subResourceReconcilers {
+		if err := subReconciler.Reconcile(ctx, log, llmisvc); err != nil {
+			log.Error(err, "Failed to reconcile sub-resource")
+			reconcileErrors = multierror.Append(reconcileErrors, err)
+		}
+	}
+
+	return reconcileErrors.ErrorOrNil()
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/reconcilers/kserve_auth_posture_reconciler.go" language="go">
+        <function name="NewKserveAuthPostureReconciler" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="recorder" type="events.EventRecorder"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func NewKserveAuthPostureReconciler(client client.Client, recorder events.EventRecorder) *KserveAuthPostureReconciler {
+	return &KserveAuthPostureReconciler{
+		client:   client,
+		recorder: recorder,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="llmisvc" type="*kservev1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="8" lines="47"/>
+          <code><![CDATA[func (r *KserveAuthPostureReconciler) Reconcile(ctx context.Context, log logr.Logger, llmisvc *kservev1alpha2.LLMInferenceService) error {
+	group := llmisvc.Labels[constants.RoutingGroupLabel]
+	if group == "" {
+		return nil
+	}
+
+	siblings := &kservev1alpha2.LLMInferenceServiceList{}
+	if err := r.client.List(ctx, siblings,
+		client.InNamespace(llmisvc.Namespace),
+		client.MatchingLabels{constants.RoutingGroupLabel: group},
+	); err != nil {
+		return fmt.Errorf("listing routing group %q members: %w", group, err)
+	}
+
+	if len(siblings.Items) < 2 {
+		return nil
+	}
+
+	var withAuth, withoutAuth []string
+	for i := range siblings.Items {
+		s := &siblings.Items[i]
+		if !s.DeletionTimestamp.IsZero() {
+			continue
+		}
+		if authEnabled(s) {
+			withAuth = append(withAuth, s.Name)
+		} else {
+			withoutAuth = append(withoutAuth, s.Name)
+		}
+	}
+
+	if len(withAuth) == 0 || len(withoutAuth) == 0 {
+		return nil
+	}
+
+	sort.Strings(withAuth)
+	sort.Strings(withoutAuth)
+
+	msg := fmt.Sprintf(
+		"auth posture mismatch in group %q: %s have enable-auth=true, %s have enable-auth=false",
+		group, formatNames(withAuth), formatNames(withoutAuth),
+	)
+	log.Info(msg)
+	r.recorder.Eventf(llmisvc, nil, corev1.EventTypeWarning, "AuthPostureMismatch", "Reconcile", msg)
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/reconcilers/kserve_authpolicy_reconciler.go" language="go">
+        <function name="NewKserveAuthPolicyReconciler" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func NewKserveAuthPolicyReconciler(client client.Client, scheme *runtime.Scheme) *KserveAuthPolicyReconciler {
+	return &KserveAuthPolicyReconciler{
+		client:         client,
+		scheme:         scheme,
+		deltaProcessor: processors.NewDeltaProcessor(),
+		detector:       resources.NewKServeAuthPolicyDetector(client),
+		templateLoader: resources.NewKServeAuthPolicyTemplateLoader(client),
+		store:          resources.NewClientAuthPolicyStore(client),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="llmisvc" type="*kservev1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="3" lines="14"/>
+          <code><![CDATA[func (r *KserveAuthPolicyReconciler) Reconcile(ctx context.Context, log logr.Logger, llmisvc *kservev1alpha2.LLMInferenceService) error {
+	log.V(1).Info("Starting AuthPolicy reconciliation for LLMInferenceService")
+
+	if err := r.reconcileHTTPRouteAuthpolicy(ctx, log, llmisvc); err != nil {
+		if isAuthPolicyNoMatchError(err) {
+			log.V(1).Info("AuthPolicy CRD not available, skipping reconciliation")
+			return nil
+		}
+		log.Error(err, "Failed to reconcile HTTPRoute AuthPolicy")
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileHTTPRouteAuthpolicy" kind="function">
+          <source line="79"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="llmisvc" type="*kservev1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="8" lines="38"/>
+          <code><![CDATA[func (r *KserveAuthPolicyReconciler) reconcileHTTPRouteAuthpolicy(ctx context.Context, log logr.Logger, llmisvc *kservev1alpha2.LLMInferenceService) error {
+	log.V(1).Info("Reconciling HTTPRoute AuthPolicy")
+
+	httpRouteNames := r.getHTTPRouteNames(llmisvc)
+
+	for _, routeName := range httpRouteNames {
+		desired, err := r.templateLoader.Load(ctx, resources.AuthPolicyTarget{
+			Kind:      "HTTPRoute",
+			Name:      routeName,
+			Namespace: llmisvc.Namespace,
+			AuthType:  constants.Anonymous,
+		}, resources.WithLabels(map[string]string{
+			"app.kubernetes.io/name": llmisvc.Name,
+		}))
+		if err != nil {
+			log.Error(err, "Failed to load HTTPRoute AuthPolicy template", "httpRoute", routeName)
+			return err
+		}
+
+		existing, err := r.getExistingAuthPolicy(ctx, desired.GetName(), desired.GetNamespace())
+		if err != nil && !apierrors.IsNotFound(err) {
+			log.Error(err, "Failed to get existing HTTPRoute AuthPolicy", "name", desired.GetName())
+			return err
+		}
+
+		if existing != nil && !utils.IsManagedByOpenDataHub(existing) {
+			log.V(1).Info("Skipping reconciliation - AuthPolicy is not managed by odh-model-controller")
+			continue
+		}
+
+		if err := r.httpRouteAuthPolicyProcessDelta(ctx, log, llmisvc, desired, existing); err != nil {
+			log.Error(err, "Failed to process HTTPRoute AuthPolicy delta", "name", desired.GetName())
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/reconcilers/suite_test.go" language="go">
+        <function name="TestLLMReconcilers" kind="function">
+          <source line="10"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func TestLLMReconcilers(t *testing.T) {
+	RegisterFailHandler(Fail)
+	RunSpecs(t, "LLM Reconcilers Suite")
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/keda_prometheus_auth.go" language="go">
+        <function name="reconcile" kind="function">
+          <source line="67"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+            <param name="annotations" type="map[string]string"/>
+          </params>
+          <metrics complexity="7" lines="18"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcile(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference, annotations map[string]string) error {
+	if err := retryOnConflicts(func() error { return k.reconcileServiceAccount(ctx, log, namespace, ownerRef) }); err != nil {
+		return fmt.Errorf("failed to reconcile service account: %w", err)
+	}
+	if err := retryOnConflicts(func() error { return k.reconcileSecret(ctx, log, namespace, ownerRef) }); err != nil {
+		return fmt.Errorf("failed to reconcile secret: %w", err)
+	}
+	if err := retryOnConflicts(func() error { return k.reconcileRole(ctx, log, namespace, ownerRef, annotations) }); err != nil {
+		return fmt.Errorf("failed to reconcile role: %w", err)
+	}
+	if err := retryOnConflicts(func() error { return k.reconcileRoleBinding(ctx, log, namespace, ownerRef, annotations) }); err != nil {
+		return fmt.Errorf("failed to reconcile role binding: %w", err)
+	}
+	if err := retryOnConflicts(func() error { return k.reconcileTriggerAuthentication(ctx, log, namespace, ownerRef, annotations) }); err != nil && !meta.IsNoMatchError(err) {
+		return fmt.Errorf("failed to reconcile trigger authentication: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileTriggerAuthentication" kind="function">
+          <source line="174"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+            <param name="annotations" type="map[string]string"/>
+          </params>
+          <metrics complexity="8" lines="30"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcileTriggerAuthentication(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference, annotations map[string]string) error {
+	expected := k.expectedTriggerAuthentication(namespace, ownerRef, annotations)
+	curr := &kedaapi.TriggerAuthentication{}
+	key := client.ObjectKey{Namespace: expected.Namespace, Name: expected.Name}
+
+	err := k.client.Get(ctx, key, curr)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return k.createTriggerAuthentication(ctx, log, namespace, ownerRef, annotations)
+		}
+		return fmt.Errorf("failed to get TriggerAuthentication %s: %w", key.String(), err)
+	}
+
+	expected.OwnerReferences = upsertOwnerReference(ownerRef, curr)
+	expected.ResourceVersion = curr.ResourceVersion
+
+	if equality.Semantic.DeepDerivative(expected.Spec, curr.Spec) &&
+		equality.Semantic.DeepDerivative(expected.Labels, curr.Labels) &&
+		equality.Semantic.DeepDerivative(expected.Annotations, curr.Annotations) &&
+		equality.Semantic.DeepDerivative(expected.OwnerReferences, curr.OwnerReferences) {
+		log.V(2).Info("TriggerAuthentication is up-to-date", "namespace", key.Namespace, "name", key.Name)
+		return nil
+	}
+
+	log.Info("Updating TriggerAuthentication", "namespace", key.Namespace, "name", key.Name)
+	if err := k.client.Update(ctx, expected); err != nil {
+		return fmt.Errorf("failed to update TriggerAuthentication %s: %w", key.String(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileServiceAccount" kind="function">
+          <source line="241"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+          </params>
+          <metrics complexity="7" lines="29"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcileServiceAccount(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference) error {
+	expected := k.expectedServiceAccount(namespace, ownerRef)
+	curr := &corev1.ServiceAccount{}
+	key := client.ObjectKey{Namespace: expected.Namespace, Name: expected.Name}
+
+	err := k.client.Get(ctx, key, curr)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return k.createServiceAccount(ctx, log, namespace, ownerRef)
+		}
+		return fmt.Errorf("failed to get ServiceAccount %s: %w", key.String(), err)
+	}
+
+	expected.OwnerReferences = upsertOwnerReference(ownerRef, curr)
+	expected.ResourceVersion = curr.ResourceVersion
+
+	if equality.Semantic.DeepDerivative(expected.Labels, curr.Labels) &&
+		equality.Semantic.DeepDerivative(expected.Annotations, curr.Annotations) &&
+		equality.Semantic.DeepDerivative(expected.OwnerReferences, curr.OwnerReferences) {
+		log.V(2).Info("ServiceAccount is up-to-date", "namespace", expected.Namespace, "name", expected.Name)
+		return nil
+	}
+
+	log.Info("Updating ServiceAccount", "namespace", key.Namespace, "name", key.Name)
+	if err := k.client.Update(ctx, expected); err != nil {
+		return fmt.Errorf("failed to update ServiceAccount %s: %w", key.String(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileSecret" kind="function">
+          <source line="293"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+          </params>
+          <metrics complexity="8" lines="33"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcileSecret(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference) error {
+	expected := k.expectedSecret(namespace, ownerRef)
+	curr := &corev1.Secret{}
+	key := client.ObjectKey{Namespace: expected.Namespace, Name: expected.Name}
+
+	err := k.client.Get(ctx, key, curr)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return k.createSecret(ctx, log, namespace, ownerRef)
+		}
+		return fmt.Errorf("failed to get Secret %s: %w", key.String(), err)
+	}
+
+	expected.OwnerReferences = upsertOwnerReference(ownerRef, curr)
+	expected.ResourceVersion = curr.ResourceVersion
+
+	if expected.Type == curr.Type &&
+		equality.Semantic.DeepDerivative(expected.Annotations, curr.Annotations) &&
+		equality.Semantic.DeepDerivative(expected.Labels, curr.Labels) &&
+		equality.Semantic.DeepDerivative(expected.OwnerReferences, curr.OwnerReferences) {
+		log.V(2).Info("Secret is up-to-date", "namespace", key.Namespace, "name", key.Name)
+		return nil
+	}
+
+	// Preserve data from the current secret as it's managed by Kubernetes for ServiceAccountToken secrets.
+	expected.Data = curr.Data
+
+	log.Info("Updating Secret", "namespace", key.Namespace, "name", key.Name)
+	if err := k.client.Update(ctx, expected); err != nil {
+		return fmt.Errorf("failed to update Secret %s: %w", key.String(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileRole" kind="function">
+          <source line="354"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+            <param name="annotations" type="map[string]string"/>
+          </params>
+          <metrics complexity="8" lines="30"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcileRole(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference, annotations map[string]string) error {
+	expected := k.expectedRole(namespace, ownerRef, annotations)
+	curr := &rbacv1.Role{}
+	key := client.ObjectKey{Namespace: expected.Namespace, Name: expected.Name}
+
+	err := k.client.Get(ctx, key, curr)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return k.createRole(ctx, log, namespace, ownerRef, annotations)
+		}
+		return fmt.Errorf("failed to get Role %s: %w", key.String(), err)
+	}
+
+	expected.OwnerReferences = upsertOwnerReference(ownerRef, curr)
+	expected.ResourceVersion = curr.ResourceVersion
+
+	if equality.Semantic.DeepDerivative(expected.Rules, curr.Rules) &&
+		equality.Semantic.DeepDerivative(expected.Labels, curr.Labels) &&
+		equality.Semantic.DeepDerivative(expected.Annotations, curr.Annotations) &&
+		equality.Semantic.DeepDerivative(expected.OwnerReferences, curr.OwnerReferences) {
+		log.V(2).Info("Role is up-to-date", "namespace", key.Namespace, "name", key.Name)
+		return nil
+	}
+
+	log.Info("Updating Role", "namespace", key.Namespace, "name", key.Name)
+	if err := k.client.Update(ctx, expected); err != nil {
+		return fmt.Errorf("failed to update Role %s: %w", key.String(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileRoleBinding" kind="function">
+          <source line="419"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="namespace" type="string"/>
+            <param name="ownerRef" type="metav1.OwnerReference"/>
+            <param name="annotations" type="map[string]string"/>
+          </params>
+          <metrics complexity="9" lines="31"/>
+          <code><![CDATA[func (k *kedaPrometheusAuthResources) reconcileRoleBinding(ctx context.Context, log logr.Logger, namespace string, ownerRef metav1.OwnerReference, annotations map[string]string) error {
+	expected := k.expectedRoleBinding(namespace, ownerRef, annotations)
+	curr := &rbacv1.RoleBinding{}
+	key := client.ObjectKey{Namespace: expected.Namespace, Name: expected.Name}
+
+	err := k.client.Get(ctx, key, curr)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return k.createRoleBinding(ctx, log, namespace, ownerRef, annotations)
+		}
+		return fmt.Errorf("failed to get RoleBinding %s: %w", key.String(), err)
+	}
+
+	expected.OwnerReferences = upsertOwnerReference(ownerRef, curr)
+	expected.ResourceVersion = curr.ResourceVersion
+
+	if equality.Semantic.DeepDerivative(expected.Subjects, curr.Subjects) &&
+		equality.Semantic.DeepDerivative(expected.RoleRef, curr.RoleRef) &&
+		equality.Semantic.DeepDerivative(expected.Labels, curr.Labels) &&
+		equality.Semantic.DeepDerivative(expected.Annotations, curr.Annotations) &&
+		equality.Semantic.DeepDerivative(expected.OwnerReferences, curr.OwnerReferences) {
+		log.V(2).Info("RoleBinding is up-to-date", "namespace", key.Namespace, "name", key.Name)
+		return nil
+	}
+
+	log.Info("Updating RoleBinding", "namespace", key.Namespace, "name", key.Name)
+	if err := k.client.Update(ctx, expected); err != nil {
+		return fmt.Errorf("failed to update RoleBinding %s: %w", key.String(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_isvc_keda_reconciler.go" language="go">
+        <function name="NewKServeKEDAReconciler" kind="function">
+          <source line="46"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="5"/>
+          <code><![CDATA[func NewKServeKEDAReconciler(client client.Client) *KserveKEDAReconciler {
+	return &KserveKEDAReconciler{
+		auth: &kedaPrometheusAuthResources{client: client},
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="3" lines="17"/>
+          <code><![CDATA[func (k *KserveKEDAReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+
+	log = log.WithName("KserveKEDAReconciler")
+	log.V(2).Info("Reconciling InferenceService", "InferenceService", isvc)
+
+	if !hasPrometheusExternalAutoscalingMetric(isvc, log) {
+		log.V(1).Info("No Prometheus external autoscaling metric found, KEDA resources not required by this InferenceService. Ensuring InferenceService is removed from owner references.")
+		return k.auth.removeOwnerReferenceIfPresent(ctx, log, isvc.Namespace, AsIsvcOwnerRef(isvc))
+	}
+
+	log.Info("Reconciling resources")
+	if err := k.auth.reconcile(ctx, log, isvc.Namespace, AsIsvcOwnerRef(isvc), isvc.Annotations); err != nil {
+		return err
+	}
+	log.Info("Successfully reconciled KEDA resources")
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_llmisvc_keda_reconciler.go" language="go">
+        <function name="NewLLMKEDAReconciler" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="5"/>
+          <code><![CDATA[func NewLLMKEDAReconciler(client client.Client) *LLMKEDAReconciler {
+	return &LLMKEDAReconciler{
+		auth: &kedaPrometheusAuthResources{client: client},
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="55"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="llmisvc" type="*kservev1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="3" lines="16"/>
+          <code><![CDATA[func (k *LLMKEDAReconciler) Reconcile(ctx context.Context, log logr.Logger, llmisvc *kservev1alpha2.LLMInferenceService) error {
+	log = log.WithName("LLMKEDAReconciler")
+	log.V(2).Info("Reconciling LLMInferenceService", "LLMInferenceService", llmisvc)
+
+	if !hasPrometheusKEDATrigger(llmisvc, log) {
+		log.V(1).Info("No direct KEDA Prometheus trigger found, KEDA auth resources not required by this LLMInferenceService. Ensuring LLMInferenceService is removed from owner references.")
+		return k.auth.removeOwnerReferenceIfPresent(ctx, log, llmisvc.Namespace, AsLLMIsvcOwnerRef(llmisvc))
+	}
+
+	log.Info("Reconciling resources")
+	if err := k.auth.reconcile(ctx, log, llmisvc.Namespace, AsLLMIsvcOwnerRef(llmisvc), llmisvc.Annotations); err != nil {
+		return err
+	}
+	log.Info("Successfully reconciled KEDA resources")
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go" language="go">
+        <function name="NewKserveMetricsDashboardReconciler" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewKserveMetricsDashboardReconciler(client client.Client) *KserveMetricsDashboardReconciler {
+	return &KserveMetricsDashboardReconciler{
+		client:           client,
+		configMapHandler: resources.NewConfigMapHandler(client),
+		deltaProcessor:   processors.NewDeltaProcessor(),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="72"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[func (r *KserveMetricsDashboardReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+
+	// Create Desired resource
+	desiredResource, err := r.createDesiredResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go" language="go">
+        <function name="NewKServeRawMetricsServiceReconciler" kind="function">
+          <source line="48"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewKServeRawMetricsServiceReconciler(client client.Client) *KserveRawMetricsServiceReconciler {
+	return &KserveRawMetricsServiceReconciler{
+		client:         client,
+		serviceHandler: resources.NewServiceHandler(client),
+		deltaProcessor: processors.NewDeltaProcessor(),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *KserveRawMetricsServiceReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	log.V(1).Info("Reconciling Metrics Service for InferenceService, checking if there are resource for deletion")
+
+	// Create Desired resource
+	desiredResource, err := r.createDesiredResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go" language="go">
+        <function name="NewKServeRawMetricsServiceMonitorReconciler" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewKServeRawMetricsServiceMonitorReconciler(client client.Client) *KserveRawMetricsServiceMonitorReconciler {
+	return &KserveRawMetricsServiceMonitorReconciler{
+		client:                client,
+		serviceMonitorHandler: resources.NewServiceMonitorHandler(client),
+		deltaProcessor:        processors.NewDeltaProcessor(),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="57"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *KserveRawMetricsServiceMonitorReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	log.V(1).Info("Reconciling Metrics ServiceMonitor for InferenceService")
+
+	// Create Desired resource
+	desiredResource, err := r.createDesiredResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_clusterrolebinding_reconciler.go" language="go">
+        <function name="NewKserveRawClusterRoleBindingReconciler" kind="function">
+          <source line="41"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func NewKserveRawClusterRoleBindingReconciler(client client.Client) *KserveRawClusterRoleBindingReconciler {
+	return &KserveRawClusterRoleBindingReconciler{
+		client:                    client,
+		clusterRoleBindingHandler: resources.NewClusterRoleBindingHandler(client),
+		deltaProcessor:            processors.NewDeltaProcessor(),
+		serviceAccountName:        constants.KserveServiceAccountName,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[func (r *KserveRawClusterRoleBindingReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	log.V(1).Info("Reconciling ClusterRoleBinding for InferenceService")
+	// Create Desired resource
+	desiredResource, err := r.createDesiredResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" language="go">
+        <function name="NewKserveRawInferenceGraphNetworkPolicyReconciler" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func NewKserveRawInferenceGraphNetworkPolicyReconciler(client client.Client) *KserveRawInferenceGraphNetworkPolicyReconciler {
+	return &KserveRawInferenceGraphNetworkPolicyReconciler{client: client}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="graph" type="*kservev1alpha1.InferenceGraph"/>
+          </params>
+          <metrics complexity="2" lines="16"/>
+          <code><![CDATA[func (r *KserveRawInferenceGraphNetworkPolicyReconciler) Reconcile(
+	ctx context.Context,
+	log logr.Logger,
+	graph *kservev1alpha1.InferenceGraph,
+) error {
+	desired, err := r.desiredNetworkPolicy(graph)
+	if err != nil {
+		return err
+	}
+
+	// KServe may create the router Pod and Service before this asynchronous
+	// reconciliation creates the policy. During that interval a direct
+	// Service call may be possible; subsequent retries and CNI policy
+	// propagation converge the workload to the policy below.
+	return r.reconcileNetworkPolicy(ctx, log, graph, desired)
+}]]></code>
+        </function>
+        <function name="reconcileNetworkPolicy" kind="function">
+          <source line="149"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="graph" type="*kservev1alpha1.InferenceGraph"/>
+            <param name="desired" type="*networkingv1.NetworkPolicy"/>
+          </params>
+          <metrics complexity="10" lines="41"/>
+          <code><![CDATA[func (r *KserveRawInferenceGraphNetworkPolicyReconciler) reconcileNetworkPolicy(
+	ctx context.Context,
+	log logr.Logger,
+	graph *kservev1alpha1.InferenceGraph,
+	desired *networkingv1.NetworkPolicy,
+) error {
+	key := client.ObjectKeyFromObject(desired)
+	existing := &networkingv1.NetworkPolicy{}
+	if err := r.client.Get(ctx, key, existing); err != nil {
+		if apierrors.IsNotFound(err) {
+			log.V(1).Info("Creating raw InferenceGraph NetworkPolicy", "name", desired.Name)
+			return r.client.Create(ctx, desired)
+		}
+		return fmt.Errorf("failed to get NetworkPolicy %s: %w", key, err)
+	}
+
+	if !isOwnedByInferenceGraph(existing, graph) {
+		return fmt.Errorf("refusing to overwrite NetworkPolicy %s: it is not owned by InferenceGraph %s/%s", key, graph.Namespace, graph.Name)
+	}
+	if !existing.GetDeletionTimestamp().IsZero() {
+		return fmt.Errorf("NetworkPolicy %s is still deleting", key)
+	}
+
+	if equality.Semantic.DeepEqual(existing.Spec, desired.Spec) &&
+		equality.Semantic.DeepEqual(existing.Labels, desired.Labels) &&
+		equality.Semantic.DeepEqual(existing.Annotations, desired.Annotations) &&
+		equality.Semantic.DeepEqual(existing.OwnerReferences, desired.OwnerReferences) {
+		return nil
+	}
+
+	updated := existing.DeepCopy()
+	updated.Labels = desired.Labels
+	updated.Annotations = desired.Annotations
+	updated.OwnerReferences = desired.OwnerReferences
+	updated.Spec = *desired.Spec.DeepCopy()
+	log.V(1).Info("Updating raw InferenceGraph NetworkPolicy", "name", desired.Name)
+	if err := r.client.Update(ctx, updated); err != nil {
+		return fmt.Errorf("failed to update NetworkPolicy %s: %w", key, err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_inferenceservice_reconciler.go" language="go">
+        <function name="NewKServeRawInferenceServiceReconciler" kind="function">
+          <source line="34"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="18"/>
+          <code><![CDATA[func NewKServeRawInferenceServiceReconciler(client client.Client) *KserveRawInferenceServiceReconciler {
+
+	networkPolicyReconciler := NewKserveRawNetworkPolicyReconciler(client)
+	subResourceReconciler := []SubResourceReconciler{
+		NewKserveRawClusterRoleBindingReconciler(client),
+		networkPolicyReconciler,
+		NewKserveRawRouteReconciler(client),
+		NewKServeRawMetricsServiceReconciler(client),
+		NewKServeRawMetricsServiceMonitorReconciler(client),
+		NewKserveMetricsDashboardReconciler(client),
+		NewKServeKEDAReconciler(client),
+	}
+
+	return &KserveRawInferenceServiceReconciler{
+		client:                 client,
+		subResourceReconcilers: subResourceReconciler,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="6" lines="29"/>
+          <code><![CDATA[func (r *KserveRawInferenceServiceReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	var reconcileErrors *multierror.Error
+	networkPolicyFailed := false
+	for _, reconciler := range r.subResourceReconcilers {
+		if networkPolicyFailed {
+			if routeReconciler, isRouteReconciler := reconciler.(*KserveRawRouteReconciler); isRouteReconciler {
+				// Preserve existing exposure on policy errors, but still honor an
+				// explicit request to remove it. Only Route create/update is gated;
+				// independent metrics, dashboard, and KEDA reconciliation continues.
+				reconcileErr := routeReconciler.DeleteOwnedRouteIfNotExposed(ctx, log, isvc)
+				reconcileErrors = multierror.Append(reconcileErrors, reconcileErr)
+				continue
+			}
+		}
+
+		reconcileErr := reconciler.Reconcile(ctx, log, isvc)
+		reconcileErrors = multierror.Append(reconcileErrors, reconcileErr)
+		if reconcileErr != nil {
+			if _, isNetworkPolicyReconciler := reconciler.(*KserveRawNetworkPolicyReconciler); isNetworkPolicyReconciler {
+				// Route create/update must wait until the component policy is
+				// successfully created or repaired. Route removal and independent
+				// subreconcilers are handled in the gated path above.
+				networkPolicyFailed = true
+			}
+		}
+	}
+
+	return reconcileErrors.ErrorOrNil()
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" language="go">
+        <function name="NewKserveRawNetworkPolicyReconciler" kind="function">
+          <source line="75"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func NewKserveRawNetworkPolicyReconciler(client client.Client) *KserveRawNetworkPolicyReconciler {
+	return &KserveRawNetworkPolicyReconciler{client: client}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="79"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="10" lines="49"/>
+          <code><![CDATA[func (r *KserveRawNetworkPolicyReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	services, err := r.listComponentServices(ctx, isvc)
+	if err != nil {
+		return err
+	}
+
+	metricsPorts, err := r.metricsPorts(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	graphIngressRules, err := r.graphIngressRules(ctx, isvc, services)
+	if err != nil {
+		return err
+	}
+
+	hasTransformer := isvc.Spec.Transformer != nil || len(services[transformerNetworkPolicyComponent]) > 0
+	// KServe currently creates multi-node worker/head resources only for the
+	// stable predictor. Keep the all-port peer scoped to that concrete resource
+	// shape; a canary WorkerSpec is not materialized by the raw KServe builder.
+	multiNode := isvc.Spec.Predictor.WorkerSpec != nil
+	components := make([]string, 0, 2)
+	components = append(components, predictorNetworkPolicyComponent)
+	if hasTransformer {
+		components = append(components, transformerNetworkPolicyComponent)
+	}
+
+	var reconcileErrors *multierror.Error
+	for _, component := range components {
+		desired, err := r.desiredNetworkPolicy(isvc, component, services, metricsPorts, multiNode, graphIngressRules[component])
+		if err != nil {
+			reconcileErrors = multierror.Append(reconcileErrors, err)
+			continue
+		}
+		if err := r.reconcileNetworkPolicy(ctx, log, isvc, desired); err != nil {
+			reconcileErrors = multierror.Append(reconcileErrors, err)
+		}
+	}
+	// A transformer may have been removed. Delete its old policy after building
+	// the desired set, while preserving a same-name policy owned by another
+	// object.
+	if !hasTransformer {
+		if err := r.deleteOwnedNetworkPolicy(ctx, log, isvc, transformerNetworkPolicyComponent); err != nil {
+			reconcileErrors = multierror.Append(reconcileErrors, err)
+		}
+	}
+
+	return reconcileErrors.ErrorOrNil()
+}]]></code>
+        </function>
+        <function name="reconcileNetworkPolicy" kind="function">
+          <source line="564"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+            <param name="desired" type="*networkingv1.NetworkPolicy"/>
+          </params>
+          <metrics complexity="10" lines="41"/>
+          <code><![CDATA[func (r *KserveRawNetworkPolicyReconciler) reconcileNetworkPolicy(
+	ctx context.Context,
+	log logr.Logger,
+	isvc *kservev1beta1.InferenceService,
+	desired *networkingv1.NetworkPolicy,
+) error {
+	key := client.ObjectKeyFromObject(desired)
+	existing := &networkingv1.NetworkPolicy{}
+	if err := r.client.Get(ctx, key, existing); err != nil {
+		if apierrors.IsNotFound(err) {
+			log.V(1).Info("Creating raw InferenceService NetworkPolicy", "name", desired.Name)
+			return r.client.Create(ctx, desired)
+		}
+		return fmt.Errorf("failed to get NetworkPolicy %s: %w", key, err)
+	}
+
+	if !isOwnedByInferenceService(existing, isvc) {
+		return fmt.Errorf("refusing to overwrite NetworkPolicy %s: it is not owned by InferenceService %s/%s", key, isvc.Namespace, isvc.Name)
+	}
+	if !existing.GetDeletionTimestamp().IsZero() {
+		return fmt.Errorf("NetworkPolicy %s is still deleting", key)
+	}
+
+	if equality.Semantic.DeepEqual(existing.Spec, desired.Spec) &&
+		equality.Semantic.DeepEqual(existing.Labels, desired.Labels) &&
+		equality.Semantic.DeepEqual(existing.Annotations, desired.Annotations) &&
+		equality.Semantic.DeepEqual(existing.OwnerReferences, desired.OwnerReferences) {
+		return nil
+	}
+
+	updated := existing.DeepCopy()
+	updated.Labels = desired.Labels
+	updated.Annotations = desired.Annotations
+	updated.OwnerReferences = desired.OwnerReferences
+	updated.Spec = *desired.Spec.DeepCopy()
+	log.V(1).Info("Updating raw InferenceService NetworkPolicy", "name", desired.Name)
+	if err := r.client.Update(ctx, updated); err != nil {
+		return fmt.Errorf("failed to update NetworkPolicy %s: %w", key, err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler_test.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="logr.Logger"/>
+            <param name="_" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *recordingSubReconciler) Reconcile(_ context.Context, _ logr.Logger, _ *kservev1beta1.InferenceService) error {
+	return r.reconcile()
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" language="go">
+        <function name="NewKserveRawRouteReconciler" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="client" type="client.Client"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewKserveRawRouteReconciler(client client.Client) *KserveRawRouteReconciler {
+	return &KserveRawRouteReconciler{
+		client:         client,
+		routeHandler:   resources.NewRouteHandler(client),
+		deltaProcessor: processors.NewDeltaProcessor(),
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="58"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *KserveRawRouteReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	log.V(1).Info("Reconciling Generic Route for Kserve Raw InferenceService")
+
+	// Create Desired resource
+	desiredResource, err := r.createDesiredResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/model_registry_reconciler.go" language="go">
+        <function name="NewModelRegistryInferenceServiceReconciler" kind="function">
+          <source line="76"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="skipTLSVerify" type="bool"/>
+            <param name="bearerToken" type="string"/>
+          </params>
+          <metrics complexity="4" lines="40"/>
+          <code><![CDATA[func NewModelRegistryInferenceServiceReconciler(client client.Client, log logr.Logger, skipTLSVerify bool, bearerToken string) (*infrctrl.InferenceServiceController, error) {
+	dscList, err := utils.ListUnstructuredByGroupKind(context.Background(), client, utils.GroupKind.DataScienceCluster)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errGetDSC, err)
+	}
+
+	if len(dscList.Items) != 1 {
+		return nil, fmt.Errorf("%w: only one DataScienceCluster is allowed", errGetDSC)
+	}
+
+	mrNamespaceFromDSC, err := modelRegistryNamespace(&dscList.Items[0])
+	if err != nil {
+		return nil, err
+	}
+
+	log.Info("Model Registry Namespace from DataScienceCluster", "Namespace", mrNamespaceFromDSC)
+
+	// The Model Registry endpoint must only be resolved from Services in the
+	// namespace configured in the DataScienceCluster. The namespace label and the
+	// URL annotation on the InferenceService are user-controlled, so their keys are
+	// intentionally left empty to make the library ignore them.
+	mrController := infrctrl.NewInferenceServiceController(
+		client,
+		log,
+		false, // TLS settings are applied by OverrideHTTPClient below
+		bearerToken,
+		constants.ModelRegistryInferenceServiceIdLabel,
+		constants.ModelRegistryRegisteredModelIdLabel,
+		constants.ModelRegistryModelVersionIdLabel,
+		"", // namespace label: not honored
+		constants.ModelRegistryNameLabel,
+		"", // URL annotation: not honored
+		constants.ModelRegistryFinalizer,
+		constants.ModelRegistryServiceAnnotation,
+		mrNamespaceFromDSC,
+	)
+	mrController.OverrideHTTPClient(mrHTTPClients[skipTLSVerify])
+
+	return mrController, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/serviceaccount_reconciler.go" language="go">
+        <function name="NewServiceAccountReconciler" kind="function">
+          <source line="43"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="serviceAccountName" type="string"/>
+          </params>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func NewServiceAccountReconciler(client client.Client, serviceAccountName string) *ServiceAccountReconciler {
+	return &ServiceAccountReconciler{
+		client:                client,
+		serviceAccountHandler: resources.NewServiceAccountHandler(client),
+		deltaProcessor:        processors.NewDeltaProcessor(),
+		serviceAccountName:    serviceAccountName,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="3" lines="17"/>
+          <code><![CDATA[func (r *ServiceAccountReconciler) Reconcile(ctx context.Context, log logr.Logger, isvc *kservev1beta1.InferenceService) error {
+	log.V(1).Info("Reconciling ServiceAccount for InferenceService")
+	// Create Desired resource
+	desiredResource := r.createDesiredResource(isvc)
+
+	// Get Existing resource
+	existingResource, err := r.getExistingResource(ctx, log, isvc)
+	if err != nil {
+		return err
+	}
+
+	// Process Delta
+	if err = r.processDelta(ctx, log, desiredResource, existingResource); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/suite_test.go" language="go">
+        <function name="TestReconcilers" kind="function">
+          <source line="26"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func TestReconcilers(t *testing.T) {
+	RegisterFailHandler(Fail)
+	RunSpecs(t, "Reconcilers Suite")
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/servingruntime_controller.go" language="go">
+        <function name="reconcileRoleBinding" kind="function">
+          <source line="148"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+            <param name="monitoringNs" type="string"/>
+          </params>
+          <metrics complexity="13" lines="80"/>
+          <code><![CDATA[func (r *ServingRuntimeReconciler) reconcileRoleBinding(ctx context.Context, req ctrl.Request, monitoringNs string) error {
+	logger := log.FromContext(ctx)
+
+	ns := &corev1.Namespace{}
+	err := r.Client.Get(ctx, types.NamespacedName{Name: req.Namespace}, ns)
+	if err != nil {
+		return err
+	}
+
+	monitoringNS := r.monitoringThisNameSpace(req.Namespace, monitoringNs)
+
+	if !monitoringNS {
+		logger.Info("Namespace is not configured for monitoring, skipping.")
+		return nil
+	}
+
+	// We are also adding RoleBindings in  OpenShift Monitoring
+	// handle this case separately
+	if monitoringNS {
+		// Create an RB in OCP monitoring NS for federation
+		actualRB := &k8srbacv1.RoleBinding{}
+		roleBindingExists, err := r.foundRB(ctx, actualRB, req.Namespace)
+		if err != nil {
+			return err
+		}
+		desiredRB := buildDesiredRB(req.Namespace, monitoringNs)
+		err = r.createRBIfDNE(ctx, roleBindingExists, desiredRB, actualRB)
+		if err != nil {
+			return err
+		}
+		return nil
+	}
+
+	// Get ServingRuntimes
+	servingRuntimes := &servingv1alpha1.ServingRuntimeList{}
+	listOptions := client.ListOptions{
+		Namespace: req.Namespace,
+	}
+	err = r.List(ctx, servingRuntimes, &listOptions)
+	noServingRuntimes := len(servingRuntimes.Items) == 0
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			noServingRuntimes = true
+		} else {
+			logger.Error(err, "Unable to fetch the ServingRuntimes")
+			return err
+		}
+	}
+
+	// Fetch RoleBinding in this Namespace
+	actualRB := &k8srbacv1.RoleBinding{}
+	roleBindingExists, err := r.foundRB(ctx, actualRB, req.Namespace)
+	if err != nil {
+		return err
+	}
+
+	// If there are no ServingRuntimes in this NS, remove RB
+	if noServingRuntimes {
+		if roleBindingExists {
+			err := r.Delete(ctx, actualRB)
+			if err != nil {
+				logger.Error(err, "Failed to delete monitoring Rolebinding"+RoleBindingName)
+				return err
+			}
+			logger.Info("No Serving Runtimes detected in this namespace, deleted monitoring RoleBinding : " + RoleBindingName)
+		}
+		return nil
+	}
+
+	// The RoleBinding we expect to exist in this NS
+	desiredRB := buildDesiredRB(req.Namespace, monitoringNs)
+
+	// If it does not exist create it
+	err = r.createRBIfDNE(ctx, roleBindingExists, desiredRB, actualRB)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="238"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="39"/>
+          <code><![CDATA[func (r *ServingRuntimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Initialize logger format
+	logger := log.Log.WithValues("ResourceName", req.Name, "Namespace", req.Namespace)
+
+	controllerNamespace = os.Getenv("POD_NAMESPACE")
+	monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+	ns := &corev1.Namespace{}
+	namespacedName := types.NamespacedName{
+		Name: req.Namespace,
+	}
+	err := r.Client.Get(ctx, namespacedName, ns)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	if monitoringNs == "" {
+		logger.Info("No monitoring namespace detected, skipping monitoring reconciliation.")
+	} else {
+		logger.Info("Monitoring Controller reconciling.")
+		err = r.reconcileRoleBinding(ctx, req, monitoringNs)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		logger.Info("Monitoring Controller reconciled successfully.")
+	}
+
+	var servingRuntimeList servingv1alpha1.ServingRuntimeList
+	if err := r.Client.List(ctx, &servingRuntimeList, &client.ListOptions{Namespace: req.Namespace}); err != nil {
+		return ctrl.Result{}, err
+	}
+	multiNodeSRExistInNS := existMultiNodeServingRuntimeInNs(servingRuntimeList)
+	logger.Info("Multi Node reconciling.")
+	if err = r.reconcileMultiNodeSR(ctx, logger, req.Name, multiNodeSRExistInNS, req.Namespace); err != nil {
+		return ctrl.Result{}, err
+	}
+	logger.Info("Multi Node reconciled successfully.")
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodeSR" kind="function">
+          <source line="279"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="reqName" type="string"/>
+            <param name="multiNodeSRExistInNS" type="bool"/>
+            <param name="targetNamespace" type="string"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func (r *ServingRuntimeReconciler) reconcileMultiNodeSR(ctx context.Context, logger logr.Logger, reqName string, multiNodeSRExistInNS bool, targetNamespace string) error {
+	// recnocile Ray Ca Cert
+	createCaCertErr := utils.CreateSelfSignedCACertificate(ctx, r.Client, constants.RayCASecretName, "", controllerNamespace)
+	if createCaCertErr != nil {
+		logger.Error(createCaCertErr, "fail to create/update ray ca cert secret", "secret", constants.RayCASecretName, "namespace", controllerNamespace)
+		return createCaCertErr
+	}
+	caCertSecret := &corev1.Secret{}
+	err := r.Client.Get(ctx, types.NamespacedName{Name: constants.RayCASecretName, Namespace: controllerNamespace}, caCertSecret)
+	if err != nil {
+		logger.Error(err, "fail to get ray ca cert secret", "secret", constants.RayCASecretName, "namespace", controllerNamespace)
+		return err
+	}
+	// reconcile a default ray tls secret
+	createServerCertErr := r.reconcileDefaultRayServerCertSecretInUserNS(ctx, logger, reqName, targetNamespace, caCertSecret, multiNodeSRExistInNS)
+	if createServerCertErr != nil {
+		return createServerCertErr
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileDefaultRayServerCertSecretInUserNS" kind="function">
+          <source line="301"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="logger" type="logr.Logger"/>
+            <param name="reqName" type="string"/>
+            <param name="targetNamespace" type="string"/>
+            <param name="caCertSecret" type="*corev1.Secret"/>
+            <param name="multiNodeSRExistInNS" type="bool"/>
+          </params>
+          <metrics complexity="17" lines="79"/>
+          <code><![CDATA[func (r *ServingRuntimeReconciler) reconcileDefaultRayServerCertSecretInUserNS(ctx context.Context, logger logr.Logger, reqName, targetNamespace string, caCertSecret *corev1.Secret, multiNodeSRExistInNS bool) error {
+
+	rayDefaultSecret := getDesiredRayDefaultSecret(targetNamespace, caCertSecret)
+	if targetNamespace == controllerNamespace {
+		logger.Info("ray ca tls secret modified so ray tls cert need to be updated to sync ca.crt")
+		var servingRuntimeList servingv1alpha1.ServingRuntimeList
+		if err := r.Client.List(ctx, &servingRuntimeList); err != nil {
+			return err
+		}
+		for _, sr := range servingRuntimeList.Items {
+			if isMultiNodeServingRuntime(sr) {
+				// Get existing secret from this namespace
+				existingSecret := &corev1.Secret{}
+				err := r.Client.Get(ctx, types.NamespacedName{
+					Name:      constants.RayTLSSecretName,
+					Namespace: sr.Namespace,
+				}, existingSecret)
+
+				if err != nil {
+					if apierrs.IsNotFound(err) {
+						// Secret doesn't exist, skip
+						continue
+					}
+					logger.Error(err, "fail to get ray tls secret", "secret", constants.RayTLSSecretName, "namespace", sr.Namespace)
+					return err
+				}
+
+				// Update the data of the EXISTING secret
+				existingSecret.Data = map[string][]byte{
+					rayCaCertNameInUserNS: caCertSecret.Data[corev1.TLSCertKey],
+				}
+
+				if err := r.Client.Update(ctx, existingSecret); err != nil {
+					logger.Error(err, "fail to update ray tls secret", "secret", constants.RayTLSSecretName, "namespace", sr.Namespace)
+					return err
+				}
+				logger.Info(fmt.Sprintf("Secret(%s) in namespace(%s) updated successfully", existingSecret.Name, sr.Namespace))
+			}
+		}
+	}
+
+	if multiNodeSRExistInNS {
+		// it creates a ray tls secret with ca cert in the user namespace where multinode runtime created.
+		defaultCertSecret := &corev1.Secret{}
+		if err := r.Client.Get(ctx, types.NamespacedName{Name: constants.RayTLSSecretName, Namespace: targetNamespace}, defaultCertSecret); err != nil {
+			if apierrs.IsNotFound(err) {
+				if err := r.Client.Create(ctx, rayDefaultSecret); err != nil {
+					logger.Error(err, "fail to create ray tls secret", "secret", constants.RayTLSSecretName, "namespace", targetNamespace)
+					return err
+				}
+			} else {
+				logger.Error(err, "fail to get ray tls secret", "secret", constants.RayTLSSecretName, "namespace", targetNamespace)
+				return err
+			}
+		} else {
+			// If the ca secret is updated, it updates the ca cert in default ray tls secret in the user namespace
+			if !bytes.Equal(caCertSecret.Data[corev1.TLSCertKey], defaultCertSecret.Data[rayCaCertNameInUserNS]) {
+				updatedDefaultCertSecret := defaultCertSecret.DeepCopy()
+				updatedDefaultCertSecret.Data[rayCaCertNameInUserNS] = caCertSecret.Data[corev1.TLSCertKey]
+				if err := r.Client.Update(ctx, updatedDefaultCertSecret); err != nil {
+					logger.Error(err, "fail to update ray tls secret", "secret", constants.RayTLSSecretName, "namespace", targetNamespace)
+					return err
+				}
+			}
+		}
+	} else {
+		if !utils.IsRayTLSSecret(reqName) {
+			if err := r.Client.Delete(ctx, rayDefaultSecret); err != nil {
+				if apierrs.IsNotFound(err) {
+					return nil
+				}
+				logger.Error(err, "fail to delete ray tls secret", "secret", constants.RayTLSSecretName, "namespace", targetNamespace)
+				return err
+			}
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/hardwareprofile/dra.go" language="go">
+        <function name="ReconcileDRAClaims" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="podClaims" type="*[]corev1.PodResourceClaim"/>
+            <param name="resources" type="*corev1.ResourceRequirements"/>
+            <param name="oldProfileSelected" type="bool"/>
+            <param name="selectedTemplate" type="string"/>
+            <param name="referenceChanged" type="bool"/>
+          </params>
+          <metrics complexity="11" lines="34"/>
+          <code><![CDATA[func ReconcileDRAClaims(
+	podClaims *[]corev1.PodResourceClaim,
+	resources *corev1.ResourceRequirements,
+	oldProfileSelected bool,
+	selectedTemplate string,
+	referenceChanged bool,
+) error {
+	if !referenceChanged {
+		return nil
+	}
+
+	claimPresent := hasPodClaim(*podClaims) || (resources != nil && hasContainerClaim(resources.Claims))
+	if !oldProfileSelected && selectedTemplate != "" && claimPresent && !hasPodClaimFor(*podClaims, selectedTemplate) {
+		return fmt.Errorf("claim name %q is already used by a workload claim", DRAClaimName)
+	}
+
+	if oldProfileSelected {
+		*podClaims = removePodClaim(*podClaims)
+		if resources != nil {
+			resources.Claims = removeContainerClaim(resources.Claims)
+		}
+	}
+
+	if selectedTemplate == "" {
+		return nil
+	}
+	if resources == nil {
+		return fmt.Errorf("HardwareProfile DRA requires a target container")
+	}
+
+	*podClaims = setPodClaim(*podClaims, selectedTemplate)
+	resources.Claims = setContainerClaim(resources.Claims)
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" language="go">
+        <function name="reconcileLLMHardwareProfileDRA" kind="function">
+          <source line="527"/>
+          <params>
+            <param name="template" type="**corev1.PodSpec"/>
+            <param name="oldProfileSelected" type="bool"/>
+            <param name="selectedTemplate" type="string"/>
+            <param name="referenceChanged" type="bool"/>
+          </params>
+          <metrics complexity="13" lines="38"/>
+          <code><![CDATA[func reconcileLLMHardwareProfileDRA(
+	template **corev1.PodSpec, oldProfileSelected bool,
+	selectedTemplate string, referenceChanged bool,
+) error {
+	if !referenceChanged {
+		return nil
+	}
+	if selectedTemplate != "" && *template == nil {
+		*template = &corev1.PodSpec{}
+	}
+	if *template == nil {
+		var claims []corev1.PodResourceClaim
+		return hardwareprofile.ReconcileDRAClaims(&claims, nil, oldProfileSelected, selectedTemplate, referenceChanged)
+	}
+	if oldProfileSelected {
+		hardwareprofile.RemoveDRAContainerClaims((*template).Containers, (*template).InitContainers,
+			(*template).EphemeralContainers)
+	}
+	if selectedTemplate != "" && len((*template).Containers) == 0 {
+		(*template).Containers = []corev1.Container{{Name: hardwareprofile.LLMIsvcMainContainerName}}
+	}
+	var resources *corev1.ResourceRequirements
+	idx := mainContainerIndex((*template).Containers)
+	if idx >= 0 {
+		resources = &(*template).Containers[idx].Resources
+	}
+	if selectedTemplate != "" && resources == nil {
+		return fmt.Errorf("HardwareProfile DRA requires a %q container in spec.template.containers", hardwareprofile.LLMIsvcMainContainerName)
+	}
+	if selectedTemplate != "" {
+		if err := hardwareprofile.ValidateDRAContainerClaims((*template).Containers, (*template).InitContainers,
+			(*template).EphemeralContainers, idx); err != nil {
+			return err
+		}
+	}
+	return hardwareprofile.ReconcileDRAClaims(&(*template).ResourceClaims, resources,
+		oldProfileSelected, selectedTemplate, referenceChanged)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" language="go">
+        <function name="reconcileISVCHardwareProfileDRA" kind="function">
+          <source line="481"/>
+          <params>
+            <param name="isvc" type="*servingv1beta1.InferenceService"/>
+            <param name="oldProfileSelected" type="bool"/>
+            <param name="selectedTemplate" type="string"/>
+            <param name="referenceChanged" type="bool"/>
+          </params>
+          <metrics complexity="7" lines="24"/>
+          <code><![CDATA[func reconcileISVCHardwareProfileDRA(isvc *servingv1beta1.InferenceService, oldProfileSelected bool, selectedTemplate string, referenceChanged bool) error {
+	predictor := &isvc.Spec.Predictor
+	if !referenceChanged {
+		return nil
+	}
+	if oldProfileSelected {
+		hardwareprofile.RemoveDRAContainerClaims(predictor.Containers, predictor.InitContainers, predictor.EphemeralContainers)
+	}
+	if selectedTemplate != "" {
+		if predictor.Model == nil {
+			return fmt.Errorf("HardwareProfile DRA requires spec.predictor.model")
+		}
+		if err := hardwareprofile.ValidateDRAContainerClaims(predictor.Containers, predictor.InitContainers,
+			predictor.EphemeralContainers, -1); err != nil {
+			return err
+		}
+	}
+	var resources *corev1.ResourceRequirements
+	if predictor.Model != nil {
+		resources = &predictor.Model.Resources
+	}
+	return hardwareprofile.ReconcileDRAClaims(&predictor.ResourceClaims, resources,
+		oldProfileSelected, selectedTemplate, referenceChanged)
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/tls/watcher.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="37"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="5" lines="21"/>
+          <code><![CDATA[func (w *ProfileWatcher) Reconcile(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
+	if req.Name != apiServerName {
+		return reconcile.Result{}, nil
+	}
+
+	apiServer := &configv1.APIServer{}
+	if err := w.Get(ctx, req.NamespacedName, apiServer); err != nil {
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	currentProfile := *resolveProfileSpec(apiServer.Spec.TLSSecurityProfile)
+	rawChanged := !reflect.DeepEqual(w.lastRaw, apiServer.Spec.TLSSecurityProfile)
+	if w.OnProfileChange != nil && (rawChanged || !reflect.DeepEqual(w.lastProfile, currentProfile)) {
+		old := w.lastProfile
+		w.lastProfile = currentProfile
+		w.lastRaw = apiServer.Spec.TLSSecurityProfile
+		w.OnProfileChange(ctx, old, currentProfile)
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="Account">
+        <source file="config/crd/bases/nim.opendatahub.io_accounts.yaml" line="0"/>
+        <api-group>nim.opendatahub.io</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>57</field-count>
+      </resource>
+      <resource kind="Service" name="model-serving-api">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets odh-model-controller, ports: https/%!d(float64=443), metrics/%!d(float64=8080)</summary>
+      </resource>
+      <resource kind="Service" name="odh-model-controller-metrics-service">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets odh-model-controller, ports: https/%!d(float64=8443)</summary>
+      </resource>
+      <resource kind="Service" name="odh-model-controller-webhook-service">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets odh-model-controller, ports: /%!d(float64=443)</summary>
+      </resource>
+      <resource kind="Deployment" name="model-serving-api">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>containers: server, sa=model-serving-api</summary>
+      </resource>
+      <resource kind="Deployment" name="odh-model-controller">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>containers: manager, sa=odh-model-controller</summary>
+      </resource>
+      <resource kind="Webhook" name="connection-llmisvc-v1alpha1.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-serving-kserve-io-v1alpha1-llminferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="connection-llmisvc-v1alpha2.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-serving-kserve-io-v1alpha2-llminferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="minferencegraph-v1alpha1.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-serving-kserve-io-v1alpha1-inferencegraph</summary>
+      </resource>
+      <resource kind="Webhook" name="minferenceservice-v1beta1.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-serving-kserve-io-v1beta1-inferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="mutating.pod.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate--v1-pod</summary>
+      </resource>
+      <resource kind="Webhook" name="validating.isvc.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-serving-kserve-io-v1beta1-inferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="validating.llmisvc-v1alpha1.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-serving-kserve-io-v1alpha1-llminferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="validating.llmisvc-v1alpha2.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-serving-kserve-io-v1alpha2-llminferenceservice</summary>
+      </resource>
+      <resource kind="Webhook" name="validating.nim.account.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-nim-opendatahub-io-v1-account</summary>
+      </resource>
+      <resource kind="Webhook" name="vinferencegraph-v1alpha1.odh-model-controller.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-serving-kserve-io-v1alpha1-inferencegraph</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:115"/>
+        <to resource="nim/v1/Account"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="ConfigMapReconciler" file="internal/controller/core/configmap_controller.go:171"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1032"/>
+        <to resource="apis/v1/Gateway"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:104"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferenceGraphReconciler" file="internal/controller/serving/inferencegraph_controller.go:90"/>
+        <to resource="serving/v1alpha1/InferenceGraph"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:201"/>
+        <to resource="serving/v1beta1/InferenceService"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:160"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="PodReconciler" file="internal/controller/core/pod_controller.go:53"/>
+        <to resource="/v1/Pod"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="SecretReconciler" file="internal/controller/core/secret_controller.go:251"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:418"/>
+        <to resource="serving/v1alpha1/ServingRuntime"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:134"/>
+        <to resource="template/v1/Template"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:133"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:132"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1035"/>
+        <to resource="networking/v1alpha3/EnvoyFilter"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1041"/>
+        <to resource="monitoring/v1/PodMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1038"/>
+        <to resource="api/v1/AuthPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:105"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:105"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:105"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:107"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceGraphReconciler" file="internal/controller/serving/inferencegraph_controller.go:91"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:211"/>
+        <to resource="monitoring/v1/ServiceMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:207"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:202"/>
+        <to resource="serving/v1alpha1/ServingRuntime"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:204"/>
+        <to resource="route/v1/Route"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:214"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:213"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:209"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:210"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:212"/>
+        <to resource="monitoring/v1/PodMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:276"/>
+        <to resource="keda/v1alpha1/TriggerAuthentication"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:205"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:206"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:208"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:203"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:162"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:202"/>
+        <to resource="keda/v1alpha1/TriggerAuthentication"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:163"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:161"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:164"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:420"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:135"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="AccountReconciler" file="internal/controller/nim/account_controller.go:116"/>
+        <to resource="nim/v1/Account"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1045"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1063"/>
+        <to resource="serving/v1alpha2/LLMInferenceServiceConfig"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GatewayReconciler" file="internal/controller/serving/llm/gateway_controller.go:1078"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:108"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:109"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:110"/>
+        <to resource="serving/v1alpha2/LLMInferenceServiceConfig"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="GridInferenceProviderReconciler" file="internal/controller/serving/llm/grid_controller.go:130"/>
+        <to resource="apis/v1/Gateway"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:216"/>
+        <to resource="serving/v1alpha1/ServingRuntime"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:246"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go:267"/>
+        <to resource="serving/v1alpha1/InferenceGraph"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:190"/>
+        <to resource="api/v1beta1/Kuadrant"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:172"/>
+        <to resource="api/v1/AuthPolicy"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="LLMInferenceServiceReconciler" file="internal/controller/serving/llm/llm_inferenceservice_controller.go:196"/>
+        <to resource="api/v1beta1/Authorino"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:452"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="ServingRuntimeReconciler" file="internal/controller/serving/servingruntime_controller.go:437"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="BuildS3URI" file="internal/webhook/connectionapi/utils.go:282"/>
+        <to resource="s3"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="InferenceServiceReconciler" file="internal/controller/serving/inferenceservice_controller.go"/>
+        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="KserveMetricsDashboardReconciler" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="KserveRawClusterRoleBindingReconciler" file="internal/controller/serving/reconcilers/kserve_raw_clusterrolebinding_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_clusterrolebinding_reconciler.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="KserveRawMetricsServiceMonitorReconciler" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="KserveRawMetricsServiceReconciler" file="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="KserveRawRouteReconciler" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="SecretReconciler" file="internal/controller/core/secret_controller.go"/>
+        <to function="ReconcileStorageSecret" file="internal/controller/core/secret_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="ServiceAccountReconciler" file="internal/controller/serving/reconcilers/serviceaccount_reconciler.go"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/serviceaccount_reconciler.go"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

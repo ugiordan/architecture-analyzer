@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/modelmesh-serving">
+      <commit sha="7d72d6616da2efbaa45bf0ed1f9c3190b2cca3c4"/>
+    </repository>
+    <component>modelmesh-serving</component>
+    <extracted>2026-12-17T05:26:11Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="CGA-N02-001" domain="netpolicy" severity="low" rule="CGA-N02">
+        <source file="kustomize:config/overlays/odh"/>
+        <title>NetworkPolicy "etcd" allows ingress from tenant namespace (log.Info: modelmesh-enabled). Restriction: podSelector + ports. Tenant workloads (model serving) can reach control plane services.</title>
+        <description>NetworkPolicy "etcd" allows ingress from tenant namespace (log.Info: modelmesh-enabled). Restriction: podSelector + ports. Tenant workloads (model serving) can reach control plane services.</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="kustomize:config/overlays/odh"/>
+        <title>NetworkPolicy "etcd" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "etcd" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="kustomize:config/overlays/odh"/>
+        <title>NetworkPolicy "modelmesh-controller" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "modelmesh-controller" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="config/rbac/common/networkpolicy-runtimes.yaml"/>
+        <title>NetworkPolicy "modelmesh-runtimes" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "modelmesh-runtimes" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="kustomize:config/overlays/odh"/>
+        <title>NetworkPolicy "modelmesh-webhook" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "modelmesh-webhook" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="etcd">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:modelmesh-enabled=true;pod:*" ports="2379/TCP"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="modelmesh-controller">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 2 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="8443/TCP"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="modelmesh-runtimes">
+        <source file="config/rbac/common/networkpolicy-runtimes.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 3 ingress, 0 egress, 3 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="pod:app.kubernetes.io/managed-by=modelmesh-controller" ports="8033/TCP,8080/TCP"/>
+        <ingress-rule from="any" ports="8033/TCP,8008/TCP"/>
+        <ingress-rule from="any" ports="2112/TCP"/>
+        <issue>ingress rule 2 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>ingress rule 3 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="modelmesh-webhook">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 2 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="9443/TCP"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

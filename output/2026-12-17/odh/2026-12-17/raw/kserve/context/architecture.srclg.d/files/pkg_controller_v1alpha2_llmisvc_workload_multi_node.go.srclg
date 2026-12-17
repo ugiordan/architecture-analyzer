@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/workload_multi_node.go" language="go">
+        <function name="reconcileMultiNodeWorkload" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+            <param name="useDisaggregatedSet" type="bool"/>
+          </params>
+          <metrics complexity="6" lines="21"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodeWorkload(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config, useDisaggregatedSet bool) error {
+	log.FromContext(ctx).Info("Reconciling multi-node workload")
+
+	if err := r.reconcileManagedDRA(ctx, llmSvc); err != nil {
+		return fmt.Errorf("failed to reconcile managed DRA: %w", err)
+	}
+
+	if err := r.reconcileMultiNodeMainServiceAccount(ctx, llmSvc, config); err != nil {
+		return fmt.Errorf("failed to reconcile multi-node service account: %w", err)
+	}
+	if err := r.reconcileMultiNodePrefillServiceAccount(ctx, llmSvc); err != nil {
+		return fmt.Errorf("failed to reconcile multi-node service account: %w", err)
+	}
+	if err := r.reconcileMultiNodeMainWorkload(ctx, llmSvc, config, useDisaggregatedSet); err != nil {
+		return fmt.Errorf("failed to reconcile multi-node main workload: %w", err)
+	}
+	if err := r.reconcileMultiNodePrefillWorkload(ctx, llmSvc, config, useDisaggregatedSet); err != nil {
+		return fmt.Errorf("failed to reconcile multi-node prefill workload: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodeMainWorkload" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+            <param name="useDisaggregatedSet" type="bool"/>
+          </params>
+          <metrics complexity="5" lines="24"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodeMainWorkload(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config, useDisaggregatedSet bool) error {
+	if isStopped := utils.GetForceStopRuntime(llmSvc); isStopped || llmSvc.Spec.Worker == nil || useDisaggregatedSet {
+		if isStopped {
+			llmSvc.MarkWorkerWorkloadNotReady("Stopped", "Service is stopped")
+		} else {
+			llmSvc.MarkWorkerWorkloadUnset()
+		}
+		return Delete(ctx, r, llmSvc, &lwsapi.LeaderWorkerSet{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      mainLWSName(llmSvc),
+				Namespace: llmSvc.GetNamespace(),
+			},
+		})
+	}
+
+	expected, err := r.expectedMainMultiNodeLWS(ctx, llmSvc, config)
+	if err != nil {
+		return fmt.Errorf("failed to build the expected main LWS: %w", err)
+	}
+	if err := Reconcile(ctx, r, llmSvc, &lwsapi.LeaderWorkerSet{}, expected, semanticLWSIsEqual, PreserveLWSReplicas()); err != nil {
+		return err
+	}
+	return r.propagateLeaderWorkerSetStatus(ctx, expected, llmSvc.MarkWorkerWorkloadReady, llmSvc.MarkWorkerWorkloadNotReady)
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodePrefillWorkload" kind="function">
+          <source line="89"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+            <param name="useDisaggregatedSet" type="bool"/>
+          </params>
+          <metrics complexity="5" lines="24"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodePrefillWorkload(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config, useDisaggregatedSet bool) error {
+	if isStopped := utils.GetForceStopRuntime(llmSvc); isStopped || llmSvc.Spec.Prefill == nil || llmSvc.Spec.Prefill.Worker == nil || useDisaggregatedSet {
+		if isStopped {
+			llmSvc.MarkPrefillWorkerWorkloadNotReady("Stopped", "Service is stopped")
+		} else {
+			llmSvc.MarkPrefillWorkerWorkloadUnset()
+		}
+		return Delete(ctx, r, llmSvc, &lwsapi.LeaderWorkerSet{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      prefillLWSName(llmSvc),
+				Namespace: llmSvc.GetNamespace(),
+			},
+		})
+	}
+
+	expected, err := r.expectedPrefillMultiNodeLWS(ctx, llmSvc, config)
+	if err != nil {
+		return fmt.Errorf("failed to build the expected prefill LWS: %w", err)
+	}
+	if err := Reconcile(ctx, r, llmSvc, &lwsapi.LeaderWorkerSet{}, expected, semanticLWSIsEqual, PreserveLWSReplicas()); err != nil {
+		return err
+	}
+	return r.propagateLeaderWorkerSetStatus(ctx, expected, llmSvc.MarkPrefillWorkerWorkloadReady, llmSvc.MarkPrefillWorkerWorkloadNotReady)
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodeMainServiceAccount" kind="function">
+          <source line="533"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="6" lines="20"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodeMainServiceAccount(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	serviceAccount, useExistingServiceAccount, err := r.expectedMultiNodeMainServiceAccount(ctx, llmSvc)
+	if err != nil {
+		return fmt.Errorf("failed to create expected multi node service account: %w", err)
+	}
+	if !useExistingServiceAccount {
+		if utils.GetForceStopRuntime(llmSvc) || llmSvc.Spec.Worker == nil {
+			return Delete(ctx, r, llmSvc, serviceAccount)
+		}
+
+		if err := Reconcile(ctx, r, llmSvc, &corev1.ServiceAccount{}, serviceAccount, semanticServiceAccountIsEqual); err != nil {
+			return fmt.Errorf("failed to reconcile multi node service account %s/%s: %w", serviceAccount.GetNamespace(), serviceAccount.GetName(), err)
+		}
+	}
+	if err := r.reconcileMultiNodeMainRole(ctx, llmSvc, config); err != nil {
+		return err
+	}
+
+	return r.reconcileMultiNodeMainRoleBinding(ctx, llmSvc, serviceAccount, config)
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodePrefillServiceAccount" kind="function">
+          <source line="554"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="5" lines="34"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodePrefillServiceAccount(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService) error {
+	serviceAccount, useExistingServiceAccount, err := r.expectedMultiNodePrefillServiceAccount(ctx, llmSvc)
+	if err != nil {
+		return fmt.Errorf("failed to create expected multi node service account: %w", err)
+	}
+	if useExistingServiceAccount {
+		// The prefill workload runs with an existing ServiceAccount. Delete
+		// the managed ServiceAccount that an earlier reconcile may have
+		// created, so that switching to the existing ServiceAccount does not
+		// leave a stale one behind. Delete is a no-op when it does not
+		// exist.
+		managedServiceAccount := &corev1.ServiceAccount{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      prefillLWSName(llmSvc),
+				Namespace: llmSvc.GetNamespace(),
+			},
+		}
+		return r.deleteManagedPrefillServiceAccount(ctx, llmSvc, managedServiceAccount)
+	}
+	if utils.GetForceStopRuntime(llmSvc) || llmSvc.Spec.Prefill == nil || llmSvc.Spec.Prefill.Worker == nil {
+		// The prefill workload is gone. The managed ServiceAccount it ran
+		// with is deleted through the same guarded path: the prefill
+		// LeaderWorkerSet is deleted after this step, so the workload and
+		// the pods of a slow or failed shutdown must not lose the
+		// ServiceAccount they still run with.
+		return r.deleteManagedPrefillServiceAccount(ctx, llmSvc, serviceAccount)
+	}
+
+	if err := Reconcile(ctx, r, llmSvc, &corev1.ServiceAccount{}, serviceAccount, semanticServiceAccountIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile multi node service account %s/%s: %w", serviceAccount.GetNamespace(), serviceAccount.GetName(), err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodeMainRole" kind="function">
+          <source line="589"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="5" lines="17"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodeMainRole(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	lws, err := r.expectedMainMultiNodeLWS(ctx, llmSvc, config)
+	if err != nil {
+		return fmt.Errorf("failed to build the expected main LWS for building the Role: %w", err)
+	}
+
+	role := r.expectedMultiNodeMainRole(llmSvc)
+	if !hasRoutingSidecar(lws.Spec.LeaderWorkerTemplate.WorkerTemplate.Spec) && (lws.Spec.LeaderWorkerTemplate.LeaderTemplate == nil || !hasRoutingSidecar(lws.Spec.LeaderWorkerTemplate.LeaderTemplate.Spec)) {
+		return Delete(ctx, r, llmSvc, role)
+	}
+
+	if err := Reconcile(ctx, r, llmSvc, &rbacv1.Role{}, role, semanticRoleIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile multi node role %s/%s: %w", role.GetNamespace(), role.GetName(), err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileMultiNodeMainRoleBinding" kind="function">
+          <source line="607"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="sa" type="*corev1.ServiceAccount"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="5" lines="17"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMultiNodeMainRoleBinding(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, sa *corev1.ServiceAccount, config *Config) error {
+	lws, err := r.expectedMainMultiNodeLWS(ctx, llmSvc, config)
+	if err != nil {
+		return fmt.Errorf("failed to build the expected main LWS for building the RoleBinding: %w", err)
+	}
+
+	roleBinding := r.expectedMultiNodeRoleBinding(llmSvc, sa)
+	if !hasRoutingSidecar(lws.Spec.LeaderWorkerTemplate.WorkerTemplate.Spec) && (lws.Spec.LeaderWorkerTemplate.LeaderTemplate == nil || !hasRoutingSidecar(lws.Spec.LeaderWorkerTemplate.LeaderTemplate.Spec)) {
+		return Delete(ctx, r, llmSvc, roleBinding)
+	}
+
+	if err := Reconcile(ctx, r, llmSvc, &rbacv1.RoleBinding{}, roleBinding, semanticRoleBindingIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile multi node rolebinding %s/%s: %w", roleBinding.GetNamespace(), roleBinding.GetName(), err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

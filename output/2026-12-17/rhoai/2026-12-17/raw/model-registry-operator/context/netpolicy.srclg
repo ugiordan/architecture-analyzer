@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/model-registry-operator">
+      <commit sha="3e79fcb5131605a646155be52772a12ece58a893"/>
+    </repository>
+    <component>model-registry-operator</component>
+    <extracted>2026-12-17T05:28:22Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="internal/controller/config/templates/catalog/catalog-kube-rbac-proxy-network-policy.yaml.tmpl"/>
+        <title>NetworkPolicy "template-value-https-route" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "template-value-https-route" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="internal/controller/config/templates/ingress-network-policy.yaml.tmpl"/>
+        <title>NetworkPolicy "template-value-https-route" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "template-value-https-route" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="internal/controller/config/templates/catalog/catalog-postgres-network-policy.yaml.tmpl"/>
+        <title>NetworkPolicy "template-value-postgres" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "template-value-postgres" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="internal/controller/config/templates/postgres-network-policy.yaml.tmpl"/>
+        <title>NetworkPolicy "template-value-postgres" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "template-value-postgres" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="catalog-controller-manager">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 1 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=" ports="9443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="model-registry-operator-controller-manager">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring;namespace:kubernetes.io/metadata.name=openshift-user-workload-monitoring;namespace:kubernetes.io/metadata.name=redhat-ods-monitoring;namespace:kubernetes.io/metadata.name=opendatahub-monitoring" ports="8443/TCP"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=" ports="9443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-egress">
+        <source file="internal/controller/config/templates/catalog/catalog-egress-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 1 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-egress">
+        <source file="internal/controller/config/templates/egress-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 1 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-https-route">
+        <source file="internal/controller/config/templates/catalog/catalog-kube-rbac-proxy-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=ingress;namespace:kubernetes.io/metadata.name=template-value;pod:deployment=model-registry-ui" ports="template-value/TCP"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-https-route">
+        <source file="internal/controller/config/templates/ingress-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=ingress;namespace:opendatahub.io/generated-namespace=true;pod:deployment=automl-ui" ports="template-valuetemplate-value/TCP"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-postgres">
+        <source file="internal/controller/config/templates/catalog/catalog-postgres-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="pod:app.kubernetes.io/name=template-value,app=template-value,component=model-catalog" ports="5432/TCP"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-postgres">
+        <source file="internal/controller/config/templates/postgres-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="pod:app.kubernetes.io/name=template-value,app=template-value,component=model-registry" ports="5432/TCP"/>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-postgres-egress">
+        <source file="internal/controller/config/templates/catalog/catalog-postgres-egress-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 0 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="template-value-postgres-egress">
+        <source file="internal/controller/config/templates/postgres-egress-network-policy.yaml.tmpl" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 0 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+      </resource>
+    </layer>
+  </body>
+</srclang>

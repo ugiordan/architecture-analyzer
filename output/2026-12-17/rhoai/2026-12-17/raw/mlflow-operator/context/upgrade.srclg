@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/mlflow-operator">
+      <commit sha="c64a34a7b3102e52d61c88837170ea84d152d140"/>
+    </repository>
+    <component>mlflow-operator</component>
+    <extracted>2026-12-17T05:28:41Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="cmd/main.go" line="89"/>
+        <title>Pre-release API usage: modulev1alpha1.AddToScheme at cmd/main.go:89 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: modulev1alpha1.AddToScheme at cmd/main.go:89 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-002" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/mlflowoperator_controller.go" line="147"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;modulev1alpha1.MLflowOperator{}).
+		Watches(
+			&amp;mlflowv1.MLflow{},
+			handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
+				return []reconcile.Request{{
+					NamespacedName: types.NamespacedName{Name: modulev1alpha1.MLflowOperatorInstanceName},
+				}}
+			}),
+		).
+		Watches at internal/controller/mlflowoperator_controller.go:147 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;modulev1alpha1.MLflowOperator{}).
+		Watches(
+			&amp;mlflowv1.MLflow{},
+			handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
+				return []reconcile.Request{{
+					NamespacedName: types.NamespacedName{Name: modulev1alpha1.MLflowOperatorInstanceName},
+				}}
+			}),
+		).
+		Watches at internal/controller/mlflowoperator_controller.go:147 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-003" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/mlflowoperator_controller.go" line="147"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;modulev1alpha1.MLflowOperator{}).
+		Watches at internal/controller/mlflowoperator_controller.go:147 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;modulev1alpha1.MLflowOperator{}).
+		Watches at internal/controller/mlflowoperator_controller.go:147 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="cmd/main.go" language="go">
+        <function name="init" kind="function">
+          <source line="87"/>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func init() {
+	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
+	utilruntime.Must(modulev1alpha1.AddToScheme(scheme))
+	utilruntime.Must(mlflowv1.AddToScheme(scheme))
+	utilruntime.Must(configv1.Install(scheme))
+	utilruntime.Must(consolev1.AddToScheme(scheme))
+	utilruntime.Must(monitoringv1.AddToScheme(scheme))
+	utilruntime.Must(gatewayv1.Install(scheme))
+	// +kubebuilder:scaffold:scheme
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/assets/mlflow_db_migrate.py" language="python">
+        <function name="migrate_store" kind="function">
+          <source line="73"/>
+          <params>
+            <param name="name"/>
+            <param name="uri"/>
+          </params>
+          <metrics complexity="3" lines="20"/>
+          <code><![CDATA[def migrate_store(name, uri):
+    engine = db_utils.create_sqlalchemy_engine_with_retry(uri)
+    maybe_fix_backend_migration_gap(name, engine)
+    current_rev = db_utils._get_schema_version(engine)
+    print(f"{name} store current revision: {current_rev!r}")
+    if not current_rev:
+        print(f"{name} store has no Alembic revision; bootstrapping schema")
+        db_utils._initialize_tables(engine)
+    else:
+        print(f"{name} store upgrading from revision {current_rev!r}")
+        db_utils._upgrade_db(engine)
+
+    final_rev = db_utils._get_schema_version(engine)
+    latest_rev = db_utils._get_latest_schema_revision()
+    if final_rev != latest_rev:
+        fail(
+            f"{name} store schema revision {final_rev!r} does not match head {latest_rev!r}",
+            EXIT_REVISION_MISMATCH,
+        )
+    print(f"{name} store migrated to revision {final_rev!r}")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="internal/controller/migration.go" language="go">
+        <function name="hasForceMigrateAnnotation" kind="function">
+          <source line="92"/>
+          <params>
+            <param name="mlflow" type="*mlflowv1.MLflow"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func hasForceMigrateAnnotation(mlflow *mlflowv1.MLflow) bool {
+	if mlflow.Annotations == nil {
+		return false
+	}
+	_, ok := mlflow.Annotations[forceMigrateAnnotation]
+	return ok
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="clearForceMigrateAnnotation" kind="function">
+          <source line="543"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mlflow" type="*mlflowv1.MLflow"/>
+          </params>
+          <metrics complexity="3" lines="22"/>
+          <code><![CDATA[func (r *MLflowReconciler) clearForceMigrateAnnotation(ctx context.Context, mlflow *mlflowv1.MLflow) error {
+	if !hasForceMigrateAnnotation(mlflow) {
+		return nil
+	}
+
+	patchBytes, err := json.Marshal(map[string]any{
+		"metadata": map[string]any{
+			"annotations": map[string]any{
+				forceMigrateAnnotation: nil,
+			},
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("marshal force-migrate annotation clear patch: %w", err)
+	}
+
+	return r.Patch(
+		ctx,
+		&mlflowv1.MLflow{ObjectMeta: metav1.ObjectMeta{Name: mlflow.Name, Namespace: mlflow.Namespace}},
+		client.RawPatch(types.MergePatchType, patchBytes),
+	)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="internal/controller/mlflowoperator_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="146"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="23"/>
+          <code><![CDATA[func (r *MLflowOperatorReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	builder := ctrl.NewControllerManagedBy(mgr).
+		For(&modulev1alpha1.MLflowOperator{}).
+		Watches(
+			&mlflowv1.MLflow{},
+			handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
+				return []reconcile.Request{{
+					NamespacedName: types.NamespacedName{Name: modulev1alpha1.MLflowOperatorInstanceName},
+				}}
+			}),
+		).
+		Watches(
+			&corev1.ConfigMap{},
+			handler.EnqueueRequestsFromMapFunc(r.platformConfigToMLflowOperatorRequests),
+			controllerbuilder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
+				return obj.GetName() == platformConfigMapName
+			})),
+		)
+	if r.ServiceMonitorAvailable {
+		builder = builder.Owns(&monitoringv1.ServiceMonitor{})
+	}
+	return builder.Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="mlflow-tests/images/test_artifact_settings.py" language="python">
+        <function name="test_reused_upgrade_keeps_tracking_uri_shape" kind="function">
+          <source line="391"/>
+          <params>
+            <param name="tmp_path"/>
+            <param name="artifact_settings_harness"/>
+            <param name="phase"/>
+            <param name="version"/>
+            <param name="expected_uri"/>
+          </params>
+          <metrics complexity="1" lines="16"/>
+          <code><![CDATA[def test_reused_upgrade_keeps_tracking_uri_shape(
+    tmp_path: Path,
+    artifact_settings_harness: Callable[..., subprocess.CompletedProcess[str]],
+    phase: str,
+    version: str,
+    expected_uri: str,
+) -> None:
+    result = artifact_settings_harness(
+        {"MLFLOW_TEST_SUPPORTED_VERSION": version}, ("-m", phase)
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    exported = read_exports(tmp_path)
+    assert exported["MLFLOW_TRACKING_URI"] == expected_uri
+    assert exported["artifacts_server"] == "false"
+    assert exported["serve_artifacts"] == "true"
+    assert exported["artifacts_server_gateway"] == "false"]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="170" resolved="false"/>
+        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1011" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="168" resolved="false"/>
+        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="408" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1034" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="544" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="940" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="895" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="987" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1062" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.clearForceMigrateAnnotation" file="internal/controller/migration.go" line="600" resolved="false"/>
+        <to function="clearForceMigrateAnnotation" file="internal/controller/migration.go" line="543"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="581" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controller.NamespaceRBACReconciler{&#10;&#9;&#9;&#9;Client:              mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:              mgr.GetScheme(),&#10;&#9;&#9;&#9;ViewRBWatchCache:    viewRBWatchCache,&#10;&#9;&#9;&#9;EditRBWatchCache:    editRBWatchCache,&#10;&#9;&#9;&#9;ViewClusterRoleName: namePrefix + controller.ViewClusterRoleBaseName,&#10;&#9;&#9;&#9;EditClusterRoleName: namePrefix + controller.EditClusterRoleBaseName,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="460" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="internal/tls/tls.go" line="243" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controller.MLflowOperatorReconciler{&#10;&#9;&#9;&#9;Client:                  mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:                  mgr.GetScheme(),&#10;&#9;&#9;&#9;ApplicationsNamespace:   namespace,&#10;&#9;&#9;&#9;ServiceMonitorAvailable: serviceMonitorAvailable,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="428" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controller.MLflowReconciler{&#10;&#9;&#9;Client:                  mgr.GetClient(),&#10;&#9;&#9;APIReader:               mgr.GetAPIReader(),&#10;&#9;&#9;Scheme:                  mgr.GetScheme(),&#10;&#9;&#9;Namespace:               namespace,&#10;&#9;&#9;ChartPath:               &quot;charts/mlflow&quot;,&#10;&#9;&#9;ConsoleLinkAvailable:    consoleLinkAvailable,&#10;&#9;&#9;HTTPRouteAvailable:      httpRouteAvailable,&#10;&#9;&#9;ServiceMonitorAvailable: serviceMonitorAvailable,&#10;&#9;&#9;GCRBACWatchCache:        gcRBACWatchCache,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="412" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="178" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="926" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
