@@ -1,0 +1,4007 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/vllm-cpu">
+      <commit sha="c74ec57b8d670988d37c86515c0e90c31269a9ea"/>
+    </repository>
+    <component>vllm-cpu</component>
+    <extracted>2026-12-18T04:57:47Z</extracted>
+    <layer name="codegen"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+    <index>
+      <shard type="findings" path="findings.srclg" count="200"/>
+      <shard type="functions" path="files/benchmarks_attention_benchmarks_benchmark.py.srclg" file="benchmarks/attention_benchmarks/benchmark.py" count="2"/>
+      <shard type="functions" path="files/tools_pre_commit_generate_attention_backend_docs.py.srclg" file="tools/pre_commit/generate_attention_backend_docs.py" count="5"/>
+      <shard type="functions" path="files/vllm_benchmarks_serve.py.srclg" file="vllm/benchmarks/serve.py" count="3"/>
+      <shard type="functions" path="files/vllm_entrypoints_openai_chat_completion_serving.py.srclg" file="vllm/entrypoints/openai/chat_completion/serving.py" count="2"/>
+      <shard type="functions" path="files/vllm_tool_parsers_seed_oss_tool_parser.py.srclg" file="vllm/tool_parsers/seed_oss_tool_parser.py" count="1"/>
+      <shard type="functions" path="files/vllm_v1_core_sched_scheduler.py.srclg" file="vllm/v1/core/sched/scheduler.py" count="3"/>
+      <shard type="functions" path="files/vllm_v1_sample_ops_topk_topp_triton.py.srclg" file="vllm/v1/sample/ops/topk_topp_triton.py" count="1"/>
+    </index>
+  </head>
+  <body>
+    <layer name="codegen">
+      <finding id="CGA-012-001" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/anthropic/api_router.py" line="61"/>
+        <title>Untrusted endpoint create_messages (POST /v1/messages) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-002" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/anthropic/api_router.py" line="107"/>
+        <title>Untrusted endpoint count_tokens (POST /v1/messages/count_tokens) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-003" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/api_server.py" line="41"/>
+        <title>Untrusted endpoint health (GET /health) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-004" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/api_server.py" line="47"/>
+        <title>Untrusted endpoint generate (POST /generate) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-005" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/generate/generative_scoring/api_router.py" line="39"/>
+        <title>Untrusted endpoint create_generative_scoring (POST /generative_scoring) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-006" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/chat_completion/api_router.py" line="53"/>
+        <title>Untrusted endpoint create_chat_completion (POST /v1/chat/completions) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-007" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/chat_completion/api_router.py" line="90"/>
+        <title>Untrusted endpoint create_batch_chat_completion (POST /v1/chat/completions/batch) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-008" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/completion/api_router.py" line="46"/>
+        <title>Untrusted endpoint create_completion (POST /v1/completions) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-009" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/dp_supervisor.py" line="225"/>
+        <title>Untrusted endpoint health (GET /health) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-010" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/dp_supervisor.py" line="230"/>
+        <title>Untrusted endpoint ready (GET /ready) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-011" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/generative_scoring/api_router.py" line="45"/>
+        <title>Untrusted endpoint create_generative_scoring (POST /generative_scoring) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-012" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/models/api_router.py" line="21"/>
+        <title>Untrusted endpoint show_available_models (GET /v1/models) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-013" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/responses/api_router.py" line="60"/>
+        <title>Untrusted endpoint create_responses (POST /v1/responses) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-014" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/responses/api_router.py" line="82"/>
+        <title>Untrusted endpoint retrieve_responses (GET /v1/responses/{response_id}) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-015" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/openai/responses/api_router.py" line="112"/>
+        <title>Untrusted endpoint cancel_responses (POST /v1/responses/{response_id}/cancel) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-016" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/classify/api_router.py" line="26"/>
+        <title>Untrusted endpoint create_classify (POST /classify) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-017" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/embed/api_router.py" line="35"/>
+        <title>Untrusted endpoint create_embedding (POST /v1/embeddings) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-018" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/embed/api_router.py" line="56"/>
+        <title>Untrusted endpoint create_cohere_embedding (POST /v2/embed) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-019" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/pooling/api_router.py" line="34"/>
+        <title>Untrusted endpoint create_pooling (POST /pooling) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-020" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/scoring/api_router.py" line="41"/>
+        <title>Untrusted endpoint create_score (POST /score) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-021" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/scoring/api_router.py" line="59"/>
+        <title>Untrusted endpoint create_score_v1 (POST /v1/score) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-022" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/scoring/api_router.py" line="78"/>
+        <title>Untrusted endpoint do_rerank (POST /rerank) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-023" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/scoring/api_router.py" line="95"/>
+        <title>Untrusted endpoint do_rerank_v1 (POST /v1/rerank) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-024" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/pooling/scoring/api_router.py" line="114"/>
+        <title>Untrusted endpoint do_rerank_v2 (POST /v2/rerank) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-025" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/cache/api_router.py" line="21"/>
+        <title>Untrusted endpoint reset_prefix_cache (POST /reset_prefix_cache) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-026" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/cache/api_router.py" line="47"/>
+        <title>Untrusted endpoint reset_mm_cache (POST /reset_mm_cache) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-027" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/cache/api_router.py" line="58"/>
+        <title>Untrusted endpoint reset_encoder_cache (POST /reset_encoder_cache) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-028" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="30"/>
+        <title>Untrusted endpoint pause_generation (POST /pause) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-029" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="75"/>
+        <title>Untrusted endpoint resume_generation (POST /resume) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-030" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="95"/>
+        <title>Untrusted endpoint is_paused (GET /is_paused) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-031" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="113"/>
+        <title>Untrusted endpoint init_weight_transfer_engine (POST /init_weight_transfer_engine) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-032" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="131"/>
+        <title>Untrusted endpoint start_weight_update (POST /start_weight_update) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-033" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="144"/>
+        <title>Untrusted endpoint update_weights (POST /update_weights) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-034" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="162"/>
+        <title>Untrusted endpoint finish_weight_update (POST /finish_weight_update) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-035" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rlhf/api_router.py" line="168"/>
+        <title>Untrusted endpoint get_world_size (GET /get_world_size) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-036" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/rpc/api_router.py" line="24"/>
+        <title>Untrusted endpoint collective_rpc (POST /collective_rpc) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-037" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/server_info/api_router.py" line="44"/>
+        <title>Untrusted endpoint show_server_info (GET /server_info) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-038" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="22"/>
+        <title>Untrusted endpoint sleep (POST /sleep) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-039" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="33"/>
+        <title>Untrusted endpoint wake_up (POST /wake_up) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-040" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/dev/sleep/api_router.py" line="46"/>
+        <title>Untrusted endpoint is_sleeping (GET /is_sleeping) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-041" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/disagg/api_router.py" line="61"/>
+        <title>Untrusted endpoint generate (POST /inference/v1/generate) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-042" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/disagg/api_router.py" line="83"/>
+        <title>Untrusted endpoint abort_requests (POST /abort_requests) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-043" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/elastic_ep/api_router.py" line="42"/>
+        <title>Untrusted endpoint scale_elastic_ep (POST /scale_elastic_ep) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-044" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/elastic_ep/api_router.py" line="91"/>
+        <title>Untrusted endpoint is_scaling_elastic_ep (POST /is_scaling_elastic_ep) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-045" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/instrumentator/basic.py" line="31"/>
+        <title>Untrusted endpoint get_server_load_metrics (GET /load) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-046" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/instrumentator/basic.py" line="54"/>
+        <title>Untrusted endpoint show_version (GET /version) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-047" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/instrumentator/health.py" line="23"/>
+        <title>Untrusted endpoint health (GET /health) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-048" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/instrumentator/offline_docs.py" line="37"/>
+        <title>Untrusted endpoint custom_swagger_ui_html (GET /docs) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-049" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/instrumentator/offline_docs.py" line="47"/>
+        <title>Untrusted endpoint swagger_ui_redirect (GET ) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-050" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/lora/api_router.py" line="44"/>
+        <title>Untrusted endpoint load_lora_adapter (POST /v1/load_lora_adapter) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-051" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/lora/api_router.py" line="62"/>
+        <title>Untrusted endpoint unload_lora_adapter (POST /v1/unload_lora_adapter) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-052" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/profile/api_router.py" line="22"/>
+        <title>Untrusted endpoint start_profile (POST /start_profile) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-053" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/profile/api_router.py" line="30"/>
+        <title>Untrusted endpoint stop_profile (POST /stop_profile) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-054" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/render/api_router.py" line="46"/>
+        <title>Untrusted endpoint render_chat_completion (POST /v1/chat/completions/render) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-055" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/render/api_router.py" line="71"/>
+        <title>Untrusted endpoint render_completion (POST /v1/completions/render) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-056" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/render/api_router.py" line="94"/>
+        <title>Untrusted endpoint derender_chat_completion (POST /v1/chat/completions/derender) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-057" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/render/api_router.py" line="119"/>
+        <title>Untrusted endpoint derender_completion (POST /v1/completions/derender) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-058" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/sagemaker/api_router.py" line="51"/>
+        <title>Untrusted endpoint ping (POST /ping) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-059" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/sagemaker/api_router.py" line="67"/>
+        <title>Untrusted endpoint invocations (POST /invocations) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-060" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/tokenize/api_router.py" line="47"/>
+        <title>Untrusted endpoint tokenize (POST /tokenize) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-061" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/tokenize/api_router.py" line="72"/>
+        <title>Untrusted endpoint detokenize (POST /detokenize) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-062" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/serve/tokenize/api_router.py" line="99"/>
+        <title>Untrusted endpoint get_tokenizer_info (GET /tokenizer_info) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-063" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/speech_to_text/transcription/api_router.py" line="42"/>
+        <title>Untrusted endpoint create_transcriptions (POST /v1/audio/transcriptions) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="CGA-012-064" domain="security" severity="high" rule="CGA-012">
+        <source file="vllm/entrypoints/speech_to_text/translation/api_router.py" line="42"/>
+        <title>Untrusted endpoint create_translations (POST /v1/audio/translations) has no NetworkPolicy restricting ingress</title>
+      </finding>
+      <finding id="SEC-EVAL-001-001" domain="security" severity="high" rule="SEC-EVAL-001">
+        <source file=".github/workflows/release.yml"/>
+        <title>Workflow "release" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+      </finding>
+      <finding id="ext-GHA_MISSING_PERMISSIONS-001" domain="extraction" severity="high" rule="GHA_MISSING_PERMISSIONS">
+        <source file=".github/workflows/release.yml"/>
+        <title>Workflow "release" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+      </finding>
+      <finding id="CGA-010-001" domain="security" severity="medium" rule="CGA-010">
+        <source file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="458"/>
+        <title>Security-sensitive function _parse_vllm_env_txt has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-002" domain="security" severity="medium" rule="CGA-010">
+        <source file=".buildkite/performance-benchmarks/scripts/compare-json-results.py" line="1087"/>
+        <title>Security-sensitive function write_report_group_first has high cyclomatic complexity (29), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-003" domain="security" severity="medium" rule="CGA-010">
+        <source file=".buildkite/scripts/generate-nightly-index.py" line="151"/>
+        <title>Security-sensitive function generate_index_and_metadata has high cyclomatic complexity (23), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-004" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/attention_benchmarks/batch_spec.py" line="105"/>
+        <title>Security-sensitive function format_batch_spec has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-005" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/attention_benchmarks/benchmark.py" line="467"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (92), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-006" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/backend_request_func.py" line="267"/>
+        <title>Security-sensitive function async_request_openai_completions has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-007" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/backend_request_func.py" line="367"/>
+        <title>Security-sensitive function async_request_openai_chat_completions has high cyclomatic complexity (18), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-008" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/backend_request_func.py" line="476"/>
+        <title>Security-sensitive function async_request_openai_audio has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-009" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/benchmark_serving_structured_output.py" line="115"/>
+        <title>Security-sensitive function sample_requests has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-010" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/benchmark_serving_structured_output.py" line="348"/>
+        <title>Security-sensitive function calculate_metrics has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-011" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/benchmark_serving_structured_output.py" line="461"/>
+        <title>Security-sensitive function benchmark has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-012" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/benchmark_serving_structured_output.py" line="790"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-013" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/kernels/benchmark_flydsl_moe_w4a16.py" line="79"/>
+        <title>Security-sensitive function tune_flydsl_moe_w4a16 has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-014" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/multi_turn/bench_dataset.py" line="400"/>
+        <title>Security-sensitive function generate_conversations has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-015" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/multi_turn/benchmark_serving_multi_turn.py" line="1311"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-016" domain="security" severity="medium" rule="CGA-010">
+        <source file="benchmarks/multi_turn/convert_sharegpt_to_openai.py" line="108"/>
+        <title>Security-sensitive function convert_sharegpt_to_openai has high cyclomatic complexity (37), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-017" domain="security" severity="medium" rule="CGA-010">
+        <source file="csrc/libtorch_stable/moe/marlin_moe_wna16/generate_kernels.py" line="173"/>
+        <title>Security-sensitive function generate_new_kernels has high cyclomatic complexity (30), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-018" domain="security" severity="medium" rule="CGA-010">
+        <source file="csrc/libtorch_stable/quantization/marlin/generate_kernels.py" line="173"/>
+        <title>Security-sensitive function generate_new_kernels has high cyclomatic complexity (31), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-019" domain="security" severity="medium" rule="CGA-010">
+        <source file="rust/src/chat/src/multimodal.rs" line="154"/>
+        <title>Security-sensitive function from_paths has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-020" domain="security" severity="medium" rule="CGA-010">
+        <source file="rust/src/server/src/grpc/convert.rs" line="220"/>
+        <title>Security-sensitive function convert_structured_output has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-021" domain="security" severity="medium" rule="CGA-010">
+        <source file="rust/src/tokenizer/src/tiktoken.rs" line="340"/>
+        <title>Security-sensitive function load has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-022" domain="security" severity="medium" rule="CGA-010">
+        <source file="setup.py" line="239"/>
+        <title>Security-sensitive function configure has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-023" domain="security" severity="medium" rule="CGA-010">
+        <source file="setup.py" line="737"/>
+        <title>Security-sensitive function extract_precompiled_and_patch_package has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-024" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/generate_cmake_presets.py" line="29"/>
+        <title>Security-sensitive function generate_presets has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-025" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/check_init_lazy_imports.py" line="44"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-026" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/check_spdx_header.py" line="27"/>
+        <title>Security-sensitive function check_spdx_header_status has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-027" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="321"/>
+        <title>Security-sensitive function parse_mla_prefill_priorities has high cyclomatic complexity (24), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-028" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="430"/>
+        <title>Security-sensitive function parse_mla_prefill_backend_file has high cyclomatic complexity (26), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-029" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="796"/>
+        <title>Security-sensitive function analyze_backend has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-030" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="874"/>
+        <title>Security-sensitive function _parse_fa4_supported_caps has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-031" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="913"/>
+        <title>Security-sensitive function parse_flash_attn_features has high cyclomatic complexity (54), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-032" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/pre_commit/generate_attention_backend_docs.py" line="1197"/>
+        <title>Security-sensitive function parse_cuda_priority_lists has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-033" domain="security" severity="medium" rule="CGA-010">
+        <source file="tools/vllm-rocm/pin_rocm_dependencies.py" line="94"/>
+        <title>Security-sensitive function pin_dependencies_in_requirements has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-034" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/datasets/datasets.py" line="2625"/>
+        <title>Security-sensitive function load_data has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-035" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/datasets/datasets.py" line="2890"/>
+        <title>Security-sensitive function sample has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-036" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/datasets/datasets.py" line="4078"/>
+        <title>Security-sensitive function sample has high cyclomatic complexity (19), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-037" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/datasets/datasets.py" line="4526"/>
+        <title>Security-sensitive function sample has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-038" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/lib/endpoint_request_func.py" line="158"/>
+        <title>Security-sensitive function async_request_openai_completions has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-039" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/lib/endpoint_request_func.py" line="341"/>
+        <title>Security-sensitive function async_request_openai_chat_completions has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-040" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/lib/endpoint_request_func.py" line="437"/>
+        <title>Security-sensitive function async_request_openai_audio has high cyclomatic complexity (19), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-041" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/serve.py" line="391"/>
+        <title>Security-sensitive function get_request has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-042" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/serve.py" line="551"/>
+        <title>Security-sensitive function calculate_metrics has high cyclomatic complexity (25), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-043" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/serve.py" line="763"/>
+        <title>Security-sensitive function benchmark has high cyclomatic complexity (67), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-044" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/serve.py" line="1874"/>
+        <title>Security-sensitive function main_async has high cyclomatic complexity (62), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-045" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/throughput.py" line="93"/>
+        <title>Security-sensitive function _run_vllm_requests has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-046" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/benchmarks/throughput.py" line="1135"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (18), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-047" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/compilation/backends.py" line="1015"/>
+        <title>Security-sensitive function __call__ has high cyclomatic complexity (24), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-048" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/compilation/wrapper.py" line="210"/>
+        <title>Security-sensitive function bytecode_hook has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-049" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py" line="1141"/>
+        <title>Security-sensitive function get_num_new_matched_tokens has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-050" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/moriio/moriio_connector.py" line="442"/>
+        <title>Security-sensitive function update_state_after_alloc has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-051" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="34"/>
+        <title>Security-sensitive function get_num_new_matched_tokens has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-052" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py" line="112"/>
+        <title>Security-sensitive function update_state_after_alloc has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-053" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/nixl/push_worker.py" line="563"/>
+        <title>Security-sensitive function _xfer_blocks has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-054" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py" line="683"/>
+        <title>Security-sensitive function update_state_after_alloc has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-055" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/anthropic/serving.py" line="227"/>
+        <title>Security-sensitive function _convert_system_message has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-056" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/generate/beam_search/offline.py" line="58"/>
+        <title>Security-sensitive function beam_search has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-057" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/generate/beam_search/online.py" line="28"/>
+        <title>Security-sensitive function beam_search has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-058" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/generate/generative_scoring/serving.py" line="172"/>
+        <title>Security-sensitive function create_generative_scoring has high cyclomatic complexity (24), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-059" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/chat_completion/batch_serving.py" line="201"/>
+        <title>Security-sensitive function chat_completion_full_generator_batch has high cyclomatic complexity (18), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-060" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/chat_completion/serving.py" line="251"/>
+        <title>Security-sensitive function _create_chat_completion has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-061" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/chat_completion/serving.py" line="409"/>
+        <title>Security-sensitive function chat_completion_stream_generator has high cyclomatic complexity (68), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-062" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/chat_completion/serving.py" line="818"/>
+        <title>Security-sensitive function chat_completion_full_generator has high cyclomatic complexity (54), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-063" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/completion/serving.py" line="129"/>
+        <title>Security-sensitive function _create_completion has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-064" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/completion/serving.py" line="280"/>
+        <title>Security-sensitive function completion_stream_generator has high cyclomatic complexity (27), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-065" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/completion/serving.py" line="477"/>
+        <title>Security-sensitive function request_output_to_completion_response has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-066" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/generative_scoring/serving.py" line="172"/>
+        <title>Security-sensitive function create_generative_scoring has high cyclomatic complexity (24), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-067" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/responses/serving.py" line="346"/>
+        <title>Security-sensitive function _create_responses has high cyclomatic complexity (36), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-068" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/responses/serving.py" line="790"/>
+        <title>Security-sensitive function responses_full_generator has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-069" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/responses/serving.py" line="1155"/>
+        <title>Security-sensitive function _construct_input_messages_with_harmony has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-070" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/openai/responses/serving.py" line="1368"/>
+        <title>Security-sensitive function _process_simple_streaming_events has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-071" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/serve/disagg/serving.py" line="100"/>
+        <title>Security-sensitive function serve_tokens has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-072" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/serve/disagg/serving.py" line="240"/>
+        <title>Security-sensitive function serve_tokens_full_generator has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-073" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/serve/disagg/serving.py" line="352"/>
+        <title>Security-sensitive function serve_tokens_stream_generator has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-074" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/serve/render/serving.py" line="322"/>
+        <title>Security-sensitive function render_chat has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-075" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/serve/render/serving.py" line="575"/>
+        <title>Security-sensitive function derender_chat_response has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-076" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/speech_to_text/base/serving.py" line="413"/>
+        <title>Security-sensitive function _create_speech_to_text has high cyclomatic complexity (29), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-077" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/entrypoints/speech_to_text/base/serving.py" line="665"/>
+        <title>Security-sensitive function _speech_to_text_stream_generator has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-078" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/logger.py" line="156"/>
+        <title>Security-sensitive function _configure_vllm_root_logger has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-079" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/model_executor/model_loader/weight_utils.py" line="240"/>
+        <title>Security-sensitive function get_quant_config has high cyclomatic complexity (28), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-080" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/model_executor/model_loader/weight_utils.py" line="431"/>
+        <title>Security-sensitive function download_weights_from_hf has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-081" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/model_executor/model_loader/weight_utils.py" line="820"/>
+        <title>Security-sensitive function safetensors_weights_iterator has high cyclomatic complexity (25), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-082" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/model_executor/warmup/flashinfer_sparse_mla_warmup.py" line="85"/>
+        <title>Security-sensitive function _run_flashinfer_sparse_mla_decode_autotune has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-083" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/parser/abstract_parser.py" line="378"/>
+        <title>Security-sensitive function _extract_tool_calls has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-084" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/parser/abstract_parser.py" line="744"/>
+        <title>Security-sensitive function parse_delta has high cyclomatic complexity (29), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-085" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/parser/harmony.py" line="113"/>
+        <title>Security-sensitive function parse has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-086" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/parser/harmony.py" line="188"/>
+        <title>Security-sensitive function parse_delta has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-087" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/platforms/cpu.py" line="336"/>
+        <title>Security-sensitive function discover_numa_topology has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-088" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/reasoning/cohere_command_reasoning_parser.py" line="483"/>
+        <title>Security-sensitive function adjust_request has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-089" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/apertus_tool_parser.py" line="176"/>
+        <title>Security-sensitive function extract_tool_calls has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-090" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/cohere_command_tool_parser.py" line="55"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-091" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/deepseekv31_tool_parser.py" line="122"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (40), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-092" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/deepseekv3_tool_parser.py" line="125"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (40), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-093" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/ernie45_tool_parser.py" line="118"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (19), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-094" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/functiongemma_tool_parser.py" line="86"/>
+        <title>Security-sensitive function extract_tool_calls has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-095" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/functiongemma_tool_parser.py" line="167"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (25), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-096" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/gigachat3_tool_parser.py" line="67"/>
+        <title>Security-sensitive function extract_tool_calls has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-097" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/gigachat3_tool_parser.py" line="121"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (21), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-098" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/granite_20b_fc_tool_parser.py" line="115"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (21), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-099" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/granite_tool_parser.py" line="102"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-100" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/hy_v3_tool_parser.py" line="396"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-101" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/hy_v3_tool_parser.py" line="488"/>
+        <title>Security-sensitive function _extract_streaming_incremental has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-102" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/internlm2_tool_parser.py" line="57"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (18), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-103" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/jamba_tool_parser.py" line="127"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (23), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-104" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/lfm2_tool_parser.py" line="195"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (32), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-105" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/llama4_pythonic_tool_parser.py" line="122"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (23), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-106" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/llama_tool_parser.py" line="170"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (21), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-107" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/minicpm5xml_tool_parser.py" line="726"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (24), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-108" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/mistral_tool_parser.py" line="144"/>
+        <title>Security-sensitive function adjust_request has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-109" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/olmo3_tool_parser.py" line="132"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (23), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-110" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/poolside_v1_tool_parser.py" line="229"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (42), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-111" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/pythonic_tool_parser.py" line="117"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-112" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/seed_oss_tool_parser.py" line="234"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (68), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-113" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/step3_tool_parser.py" line="115"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (25), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-114" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/step3_tool_parser.py" line="255"/>
+        <title>Security-sensitive function extract_tool_calls has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-115" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/step3p5_tool_parser.py" line="1444"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-116" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/tool_parsers/xlam_tool_parser.py" line="188"/>
+        <title>Security-sensitive function extract_tool_calls_streaming has high cyclomatic complexity (54), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-117" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/attention/ops/prefix_prefill.py" line="39"/>
+        <title>Security-sensitive function _fwd_kernel has high cyclomatic complexity (15), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-118" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/block_pool.py" line="226"/>
+        <title>Security-sensitive function cache_full_blocks has high cyclomatic complexity (19), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-119" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/block_pool.py" line="358"/>
+        <title>Security-sensitive function cache_partial_block has high cyclomatic complexity (12), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-120" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/kv_cache_manager.py" line="244"/>
+        <title>Security-sensitive function allocate_slots has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-121" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/sched/scheduler.py" line="1280"/>
+        <title>Security-sensitive function _try_schedule_encoder_inputs has high cyclomatic complexity (17), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-122" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/sched/scheduler.py" line="1988"/>
+        <title>Security-sensitive function finish_requests has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-123" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/core/single_type_kv_cache_manager.py" line="1178"/>
+        <title>Security-sensitive function allocate_new_blocks has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-124" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/engine/async_llm.py" line="280"/>
+        <title>Security-sensitive function add_request has high cyclomatic complexity (14), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-125" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/engine/async_llm.py" line="524"/>
+        <title>Security-sensitive function generate has high cyclomatic complexity (18), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-126" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/engine/async_llm.py" line="803"/>
+        <title>Security-sensitive function encode has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-127" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/engine/input_processor.py" line="242"/>
+        <title>Security-sensitive function process_inputs has high cyclomatic complexity (16), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-128" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/engine/output_processor.py" line="450"/>
+        <title>Security-sensitive function abort_requests has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-129" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/simple_kv_offload/manager.py" line="282"/>
+        <title>Security-sensitive function update_state_after_alloc has high cyclomatic complexity (11), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-130" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/structured_output/__init__.py" line="204"/>
+        <title>Security-sensitive function grammar_bitmask has high cyclomatic complexity (20), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-131" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/structured_output/backend_guidance.py" line="219"/>
+        <title>Security-sensitive function serialize_guidance_grammar has high cyclomatic complexity (13), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-132" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/worker/gpu_input_batch.py" line="336"/>
+        <title>Security-sensitive function add_request has high cyclomatic complexity (22), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-010-133" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm/v1/worker/tpu_input_batch.py" line="173"/>
+        <title>Security-sensitive function add_request has high cyclomatic complexity (19), increasing review difficulty</title>
+      </finding>
+      <finding id="CGA-014-001" domain="security" severity="medium" rule="CGA-014">
+        <source file="vllm/connections.py" line="236"/>
+        <title>Function get_response makes external connections with no NetworkPolicy restricting egress</title>
+      </finding>
+      <file path=".buildkite/performance-benchmarks/scripts/compare-json-results.py" language="python">
+        <function name="compare_data_columns" kind="function">
+          <source line="78"/>
+          <params>
+            <param name="files"/>
+            <param name="name_column"/>
+            <param name="data_column"/>
+            <param name="info_cols"/>
+            <param name="drop_column"/>
+            <param name="debug"/>
+          </params>
+          <metrics complexity="30"/>
+        </function>
+        <function name="build_valid_max_concurrency_summary_html" kind="function">
+          <source line="613"/>
+          <params>
+            <param name="tput_group_df"/>
+            <param name="ttft_group_df"/>
+            <param name="tpot_group_df"/>
+            <param name="conc_col"/>
+            <param name="args"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+        <function name="build_valid_max_concurrency_summary_df" kind="function">
+          <source line="736"/>
+          <params>
+            <param name="tput_group_df"/>
+            <param name="ttft_group_df"/>
+            <param name="tpot_group_df"/>
+            <param name="conc_col"/>
+            <param name="args"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+        <function name="write_report_group_first" kind="function">
+          <source line="1087"/>
+          <params>
+            <param name="files"/>
+            <param name="info_cols"/>
+            <param name="plan"/>
+            <param name="args"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path=".buildkite/scripts/generate-nightly-index.py" language="python">
+        <function name="generate_index_and_metadata" kind="function">
+          <source line="151"/>
+          <params>
+            <param name="whl_files"/>
+            <param name="wheel_base_dir"/>
+            <param name="index_base_dir"/>
+            <param name="default_variant"/>
+            <param name="alias_to_default"/>
+            <param name="comment"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="benchmarks/attention_benchmarks/benchmark.py" language="python">
+        <function name="run_model_parameter_sweep" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="backends"/>
+            <param name="batch_specs"/>
+            <param name="base_config_args"/>
+            <param name="sweep"/>
+            <param name="console"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+        <function name="main" kind="function">
+          <source line="467"/>
+          <metrics complexity="92"/>
+        </function>
+      </file>
+      <file path="benchmarks/attention_benchmarks/mla_runner.py" language="python">
+        <function name="_run_single_benchmark" kind="function">
+          <source line="701"/>
+          <params>
+            <param name="config"/>
+            <param name="impl"/>
+            <param name="layer"/>
+            <param name="builder_instance"/>
+            <param name="backend_cfg"/>
+            <param name="mla_dims"/>
+            <param name="device"/>
+            <param name="indexer"/>
+            <param name="kv_cache_dtype"/>
+            <param name="output_scale"/>
+            <param name="fuse_quant_op"/>
+          </params>
+          <metrics complexity="33"/>
+        </function>
+      </file>
+      <file path="benchmarks/kernels/benchmark_fused_collective.py" language="python">
+        <function name="run_benchmarks" kind="function">
+          <source line="432"/>
+          <params>
+            <param name="num_tokens"/>
+            <param name="hidden_dim"/>
+            <param name="dtype"/>
+            <param name="use_residual"/>
+            <param name="allreduce_params"/>
+            <param name="workspaces"/>
+            <param name="quant_modes"/>
+            <param name="no_oneshot"/>
+          </params>
+          <metrics complexity="32"/>
+        </function>
+        <function name="prepare_results_with_speedups" kind="function">
+          <source line="717"/>
+          <params>
+            <param name="results_dict"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="benchmarks/kernels/benchmark_marlin.py" language="python">
+        <function name="bench_run" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="results"/>
+            <param name="model"/>
+            <param name="act_order"/>
+            <param name="is_k_full"/>
+            <param name="quant_type"/>
+            <param name="group_size"/>
+            <param name="size_m"/>
+            <param name="size_k"/>
+            <param name="size_n"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+        <function name="main" kind="function">
+          <source line="270"/>
+          <params>
+            <param name="args"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="benchmarks/kernels/benchmark_moe.py" language="python">
+        <function name="prune_rocm_configs" kind="function">
+          <source line="425"/>
+          <params>
+            <param name="M"/>
+            <param name="N"/>
+            <param name="K"/>
+            <param name="configs"/>
+            <param name="is_fp16"/>
+          </params>
+          <metrics complexity="32"/>
+        </function>
+      </file>
+      <file path="benchmarks/multi_turn/benchmark_serving_multi_turn.py" language="python">
+        <function name="send_request" kind="function">
+          <source line="237"/>
+          <params>
+            <param name="session"/>
+            <param name="messages"/>
+            <param name="chat_url"/>
+            <param name="model"/>
+            <param name="stream"/>
+            <param name="min_tokens"/>
+            <param name="max_tokens"/>
+            <param name="timeout_sec"/>
+            <param name="conversation_id"/>
+            <param name="headers"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+        <function name="client_main" kind="function">
+          <source line="587"/>
+          <params>
+            <param name="args"/>
+            <param name="req_args"/>
+            <param name="client_id"/>
+            <param name="tokenizer"/>
+            <param name="stop_event"/>
+            <param name="task_queue"/>
+            <param name="result_queue"/>
+            <param name="conv_queue"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="benchmarks/multi_turn/convert_sharegpt_to_openai.py" language="python">
+        <function name="convert_sharegpt_to_openai" kind="function">
+          <source line="108"/>
+          <params>
+            <param name="seed"/>
+            <param name="input_file"/>
+            <param name="output_file"/>
+            <param name="max_items"/>
+            <param name="min_content_len"/>
+            <param name="max_content_len"/>
+            <param name="min_turns"/>
+            <param name="max_turns"/>
+            <param name="model"/>
+          </params>
+          <metrics complexity="37"/>
+        </function>
+      </file>
+      <file path="csrc/libtorch_stable/moe/marlin_moe_wna16/generate_kernels.py" language="python">
+        <function name="generate_new_kernels" kind="function">
+          <source line="173"/>
+          <metrics complexity="30"/>
+        </function>
+      </file>
+      <file path="csrc/libtorch_stable/quantization/marlin/generate_kernels.py" language="python">
+        <function name="generate_new_kernels" kind="function">
+          <source line="173"/>
+          <metrics complexity="31"/>
+        </function>
+      </file>
+      <file path="rust/src/chat/src/renderer/deepseek_v4/encoding.rs" language="rust">
+        <function name="render_request" kind="function">
+          <source line="46"/>
+          <params>
+            <param name="request"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="rust/src/chat/src/renderer/hf/format.rs" language="rust">
+        <function name="visit_stmt" kind="function">
+          <source line="99"/>
+          <params>
+            <param name="stmt"/>
+            <param name="assignments"/>
+            <param name="loops"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="rust/src/engine-core-client/src/mock_engine.rs" language="rust">
+        <function name="connect_to_frontend" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="engine_handshake"/>
+            <param name="engine_id"/>
+            <param name="config"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="rust/src/engine-core-client/src/transport.rs" language="rust">
+        <function name="connect_handshake" kind="function">
+          <source line="140"/>
+          <params>
+            <param name="handshake_address"/>
+            <param name="engine_count"/>
+            <param name="local_host"/>
+            <param name="local_input_address"/>
+            <param name="local_output_address"/>
+            <param name="enable_inproc_coordinator"/>
+            <param name="ready_timeout"/>
+          </params>
+          <metrics complexity="30"/>
+        </function>
+      </file>
+      <file path="rust/src/server/src/grpc/convert.rs" language="rust">
+        <function name="build_sampling_params" kind="function">
+          <source line="98"/>
+          <params>
+            <param name="temperature"/>
+            <param name="sampling"/>
+            <param name="decoding"/>
+            <param name="stopping"/>
+            <param name="response"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="rust/src/server/src/routes/openai/chat_completions.rs" language="rust">
+        <function name="chat_completion_chunk_stream" kind="function">
+          <source line="232"/>
+          <params>
+            <param name="stream"/>
+            <param name="request_id"/>
+            <param name="response_model"/>
+            <param name="created"/>
+            <param name="y"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+      </file>
+      <file path="rust/src/server/src/routes/openai/chat_completions/types.rs" language="rust">
+        <function name="validate_chat_cross_parameters" kind="function">
+          <source line="436"/>
+          <params>
+            <param name="req"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="rust/src/server/src/routes/openai/chat_completions/validate.rs" language="rust">
+        <function name="validate_request_compat" kind="function">
+          <source line="6"/>
+          <params>
+            <param name="request"/>
+            <param name="served_model_names"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="rust/src/server/src/routes/openai/completions.rs" language="rust">
+        <function name="completion_chunk_stream" kind="function">
+          <source line="214"/>
+          <params>
+            <param name="stream"/>
+            <param name="request_id"/>
+            <param name="response_model"/>
+            <param name="created"/>
+            <param name="y"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="rust/src/text/src/output/decoded.rs" language="rust">
+        <function name="decoded_text_event_stream" kind="function">
+          <source line="90"/>
+          <params>
+            <param name="request_id"/>
+            <param name="tokenizer"/>
+            <param name="raw_stream"/>
+            <param name="decode_options"/>
+            <param name="intermediate"/>
+            <param name="y"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="tools/pre_commit/generate_attention_backend_docs.py" language="python">
+        <function name="parse_mla_prefill_priorities" kind="function">
+          <source line="321"/>
+          <metrics complexity="24"/>
+        </function>
+        <function name="parse_mla_prefill_backend_file" kind="function">
+          <source line="430"/>
+          <params>
+            <param name="class_path"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+        <function name="parse_compute_capability" kind="function">
+          <source line="639"/>
+          <params>
+            <param name="node"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="parse_flash_attn_features" kind="function">
+          <source line="913"/>
+          <metrics complexity="54"/>
+        </function>
+        <function name="_get_backends_from_return" kind="function">
+          <source line="1250"/>
+          <params>
+            <param name="stmts"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="tools/profiler/visualize_layerwise_profile.py" language="python">
+        <function name="group_trace_by_operations" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="trace_df"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/_xpu_ops.py" language="python">
+        <function name="_selective_scan_fwd_kernel" kind="function">
+          <source line="418"/>
+          <params>
+            <param name="u_ptr"/>
+            <param name="delta_ptr"/>
+            <param name="A_ptr"/>
+            <param name="B_ptr"/>
+            <param name="C_ptr"/>
+            <param name="D_ptr"/>
+            <param name="z_ptr"/>
+            <param name="delta_bias_ptr"/>
+            <param name="out_ptr"/>
+            <param name="out_z_ptr"/>
+            <param name="ssm_states_ptr"/>
+            <param name="query_start_loc_ptr"/>
+            <param name="cache_indices_ptr"/>
+            <param name="has_initial_state_ptr"/>
+            <param name="block_idx_first_ptr"/>
+            <param name="block_idx_last_ptr"/>
+            <param name="initial_state_idx_ptr"/>
+            <param name="cu_chunk_seqlen_ptr"/>
+            <param name="last_chunk_indices_ptr"/>
+            <param name="batch"/>
+            <param name="dim"/>
+            <param name="seqlen"/>
+            <param name="dstate"/>
+            <param name="n_groups"/>
+            <param name="dim_ngroups_ratio"/>
+            <param name="u_batch_stride"/>
+            <param name="u_d_stride"/>
+            <param name="delta_batch_stride"/>
+            <param name="delta_d_stride"/>
+            <param name="A_d_stride"/>
+            <param name="A_dstate_stride"/>
+            <param name="B_batch_stride"/>
+            <param name="B_group_stride"/>
+            <param name="B_dstate_stride"/>
+            <param name="C_batch_stride"/>
+            <param name="C_group_stride"/>
+            <param name="C_dstate_stride"/>
+            <param name="z_batch_stride"/>
+            <param name="z_d_stride"/>
+            <param name="out_batch_stride"/>
+            <param name="out_d_stride"/>
+            <param name="out_z_batch_stride"/>
+            <param name="out_z_d_stride"/>
+            <param name="ssm_batch_stride"/>
+            <param name="ssm_dim_stride"/>
+            <param name="ssm_dstate_stride"/>
+            <param name="cache_indices_stride"/>
+            <param name="null_block_id"/>
+            <param name="block_size"/>
+            <param name="delta_softplus"/>
+            <param name="HAS_D"/>
+            <param name="HAS_Z"/>
+            <param name="HAS_DELTA_BIAS"/>
+            <param name="IS_VARLEN"/>
+            <param name="HAS_CACHE_INDICES"/>
+            <param name="CACHE_ENABLED"/>
+            <param name="BLOCK_DSTATE"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/benchmarks/datasets/datasets.py" language="python">
+        <function name="get_samples" kind="function">
+          <source line="2085"/>
+          <params>
+            <param name="args"/>
+            <param name="tokenizer"/>
+          </params>
+          <metrics complexity="46"/>
+        </function>
+      </file>
+      <file path="vllm/benchmarks/serve.py" language="python">
+        <function name="calculate_metrics" kind="function">
+          <source line="551"/>
+          <params>
+            <param name="input_requests"/>
+            <param name="outputs"/>
+            <param name="dur_s"/>
+            <param name="tokenizer"/>
+            <param name="selected_percentiles"/>
+            <param name="goodput_config_dict"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+        <function name="benchmark" kind="function">
+          <source line="763"/>
+          <params>
+            <param name="task_type"/>
+            <param name="endpoint_type"/>
+            <param name="api_url"/>
+            <param name="base_url"/>
+            <param name="model_id"/>
+            <param name="model_name"/>
+            <param name="tokenizer"/>
+            <param name="input_requests"/>
+            <param name="logprobs"/>
+            <param name="request_rate"/>
+            <param name="burstiness"/>
+            <param name="disable_tqdm"/>
+            <param name="num_warmups"/>
+            <param name="profile"/>
+            <param name="selected_percentile_metrics"/>
+            <param name="selected_percentiles"/>
+            <param name="ignore_eos"/>
+            <param name="goodput_config_dict"/>
+            <param name="max_concurrency"/>
+            <param name="lora_modules"/>
+            <param name="extra_headers"/>
+            <param name="extra_body"/>
+            <param name="lora_assignment"/>
+            <param name="ramp_up_strategy"/>
+            <param name="ramp_up_start_rps"/>
+            <param name="ramp_up_end_rps"/>
+            <param name="ready_check_timeout_sec"/>
+            <param name="ssl_context"/>
+            <param name="self_timed"/>
+          </params>
+          <metrics complexity="67"/>
+        </function>
+        <function name="main_async" kind="function">
+          <source line="1874"/>
+          <params>
+            <param name="args"/>
+          </params>
+          <metrics complexity="62"/>
+        </function>
+      </file>
+      <file path="vllm/benchmarks/sweep/plot.py" language="python">
+        <function name="_plot_fig" kind="function">
+          <source line="237"/>
+          <params>
+            <param name="fig_dir"/>
+            <param name="fig_group_data"/>
+            <param name="row_by"/>
+            <param name="col_by"/>
+            <param name="curve_by"/>
+            <param name="var_x"/>
+            <param name="var_y"/>
+            <param name="filter_by"/>
+            <param name="bin_by"/>
+            <param name="scale_x"/>
+            <param name="scale_y"/>
+            <param name="dry_run"/>
+            <param name="fig_name"/>
+            <param name="error_bars"/>
+            <param name="fig_height"/>
+            <param name="fig_dpi"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/benchmarks/throughput.py" language="python">
+        <function name="get_requests" kind="function">
+          <source line="517"/>
+          <params>
+            <param name="args"/>
+            <param name="tokenizer"/>
+          </params>
+          <metrics complexity="33"/>
+        </function>
+        <function name="validate_args" kind="function">
+          <source line="712"/>
+          <params>
+            <param name="args"/>
+          </params>
+          <metrics complexity="52"/>
+        </function>
+      </file>
+      <file path="vllm/collect_env.py" language="python">
+        <function name="pretty_str" kind="function">
+          <source line="881"/>
+          <params>
+            <param name="envinfo"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/compilation/backends.py" language="python">
+        <function name="__call__" kind="method">
+          <source line="1015"/>
+          <receiver type="VllmBackend"/>
+          <params>
+            <param name="graph"/>
+            <param name="example_inputs"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/compilation/decorators.py" language="python">
+        <function name="_support_torch_compile" kind="function">
+          <source line="331"/>
+          <params>
+            <param name="dynamic_arg_dims"/>
+            <param name="mark_unbacked_dims"/>
+            <param name="enable_if"/>
+            <param name="is_encoder"/>
+          </params>
+          <metrics complexity="51"/>
+        </function>
+        <function name="_mark_dynamic_inputs" kind="function">
+          <source line="414"/>
+          <params>
+            <param name="mod"/>
+            <param name="ds_type"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/compilation/passes/utility/fix_functionalization.py" language="python">
+        <function name="__call__" kind="method">
+          <source line="29"/>
+          <receiver type="FixFunctionalizationPass"/>
+          <params>
+            <param name="graph"/>
+          </params>
+          <metrics complexity="36"/>
+        </function>
+      </file>
+      <file path="vllm/config/model.py" language="python">
+        <function name="_get_and_verify_max_len" kind="function">
+          <source line="2092"/>
+          <params>
+            <param name="hf_config"/>
+            <param name="model_arch_config"/>
+            <param name="tokenizer_config"/>
+            <param name="max_model_len"/>
+            <param name="disable_sliding_window"/>
+            <param name="sliding_window"/>
+            <param name="spec_target_max_model_len"/>
+            <param name="encoder_config"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/config/utils.py" language="python">
+        <function name="normalize_value" kind="function">
+          <source line="230"/>
+          <params>
+            <param name="x"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/device_communicators/cuda_communicator.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="27"/>
+          <receiver type="CudaCommunicator"/>
+          <params>
+            <param name="cpu_group"/>
+            <param name="device"/>
+            <param name="device_group"/>
+            <param name="unique_name"/>
+            <param name="global_ranks"/>
+            <param name="global_world_size"/>
+            <param name="tcp_store_group"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/eplb/eplb_communicator.py" language="python">
+        <function name="create_eplb_communicator" kind="function">
+          <source line="658"/>
+          <params>
+            <param name="group_coordinator"/>
+            <param name="backend"/>
+            <param name="expert_weights"/>
+            <param name="expert_buffer"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/eplb/eplb_state.py" language="python">
+        <function name="step" kind="method">
+          <source line="478"/>
+          <receiver type="EplbState"/>
+          <params>
+            <param name="is_dummy"/>
+            <param name="is_profile"/>
+            <param name="log_stats"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py" language="python">
+        <function name="send_kv_to_decode" kind="method">
+          <source line="1073"/>
+          <receiver type="MooncakeConnectorWorker"/>
+          <params>
+            <param name="identity"/>
+            <param name="sock"/>
+            <param name="meta"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/kv_transfer/kv_connector/v1/mooncake/store/worker.py" language="python">
+        <function name="_handle_request" kind="method">
+          <source line="510"/>
+          <receiver type="KVCacheStoreSendingThread"/>
+          <params>
+            <param name="req_meta"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+        <function name="__init__" kind="method">
+          <source line="920"/>
+          <receiver type="MooncakeStoreWorker"/>
+          <params>
+            <param name="vllm_config"/>
+            <param name="kv_cache_config"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/kv_transfer/kv_connector/v1/nixl/base_worker.py" language="python">
+        <function name="register_kv_caches" kind="method">
+          <source line="927"/>
+          <receiver type="NixlBaseConnectorWorker"/>
+          <params>
+            <param name="kv_caches"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+        <function name="_validate_remote_agent_handshake" kind="method">
+          <source line="1596"/>
+          <receiver type="NixlBaseConnectorWorker"/>
+          <params>
+            <param name="nixl_agent_meta"/>
+            <param name="remote_tp_size"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py" language="python">
+        <function name="_lookup" kind="method">
+          <source line="452"/>
+          <receiver type="OffloadingConnectorScheduler"/>
+          <params>
+            <param name="req_status"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+        <function name="_build_store_jobs" kind="method">
+          <source line="831"/>
+          <receiver type="OffloadingConnectorScheduler"/>
+          <params>
+            <param name="scheduler_output"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/distributed/parallel_state.py" language="python">
+        <function name="init_distributed_environment" kind="function">
+          <source line="1536"/>
+          <params>
+            <param name="world_size"/>
+            <param name="rank"/>
+            <param name="distributed_init_method"/>
+            <param name="local_rank"/>
+            <param name="backend"/>
+            <param name="timeout"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/engine/arg_utils.py" language="python">
+        <function name="_compute_kwargs" kind="function">
+          <source line="288"/>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/anthropic/serving.py" language="python">
+        <function name="message_stream_converter" kind="method">
+          <source line="674"/>
+          <receiver type="AnthropicServingMessages"/>
+          <params>
+            <param name="generator"/>
+          </params>
+          <metrics complexity="47"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/chat_utils.py" language="python">
+        <function name="_parse_chat_message_content_part" kind="function">
+          <source line="1659"/>
+          <params>
+            <param name="part"/>
+            <param name="mm_parser"/>
+            <param name="wrap_dicts"/>
+            <param name="interleave_strings"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+        <function name="_parse_chat_message_content" kind="function">
+          <source line="1779"/>
+          <params>
+            <param name="message"/>
+            <param name="mm_tracker"/>
+            <param name="content_format"/>
+            <param name="interleave_strings"/>
+            <param name="mm_processor_kwargs"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/cli/serve.py" language="python">
+        <function name="cmd" kind="method">
+          <source line="50"/>
+          <receiver type="ServeSubcommand"/>
+          <params>
+            <param name="args"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/generate/beam_search/offline.py" language="python">
+        <function name="_beam_search_step" kind="method">
+          <source line="193"/>
+          <receiver type="BeamSearchOfflineMixin"/>
+          <params>
+            <param name="instances_batch"/>
+            <param name="base_sampling_params"/>
+            <param name="eos_token_id"/>
+            <param name="ignore_eos"/>
+            <param name="beam_width"/>
+            <param name="sort_beams_key"/>
+            <param name="structured_output_backend"/>
+            <param name="structured_output_key"/>
+            <param name="structured_output_bitmask"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/generate/generative_scoring/serving.py" language="python">
+        <function name="create_generative_scoring" kind="method">
+          <source line="172"/>
+          <receiver type="ServingGenerativeScoring"/>
+          <params>
+            <param name="request"/>
+            <param name="raw_request"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/chat_completion/serving.py" language="python">
+        <function name="chat_completion_stream_generator" kind="method">
+          <source line="409"/>
+          <receiver type="OpenAIServingChat"/>
+          <params>
+            <param name="request"/>
+            <param name="result_generator"/>
+            <param name="request_id"/>
+            <param name="model_name"/>
+            <param name="conversation"/>
+            <param name="tokenizer"/>
+            <param name="request_metadata"/>
+            <param name="chat_template_kwargs"/>
+            <param name="mm_token_counts"/>
+          </params>
+          <metrics complexity="68"/>
+        </function>
+        <function name="chat_completion_full_generator" kind="method">
+          <source line="818"/>
+          <receiver type="OpenAIServingChat"/>
+          <params>
+            <param name="request"/>
+            <param name="result_generator"/>
+            <param name="request_id"/>
+            <param name="model_name"/>
+            <param name="conversation"/>
+            <param name="tokenizer"/>
+            <param name="request_metadata"/>
+            <param name="parser"/>
+            <param name="mm_token_counts"/>
+          </params>
+          <metrics complexity="54"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/completion/serving.py" language="python">
+        <function name="completion_stream_generator" kind="method">
+          <source line="280"/>
+          <receiver type="OpenAIServingCompletion"/>
+          <params>
+            <param name="request"/>
+            <param name="engine_inputs"/>
+            <param name="result_generator"/>
+            <param name="request_id"/>
+            <param name="created_time"/>
+            <param name="model_name"/>
+            <param name="num_prompts"/>
+            <param name="tokenizer"/>
+            <param name="request_metadata"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/generative_scoring/serving.py" language="python">
+        <function name="create_generative_scoring" kind="method">
+          <source line="172"/>
+          <receiver type="OpenAIServingGenerativeScoring"/>
+          <params>
+            <param name="request"/>
+            <param name="raw_request"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/responses/protocol.py" language="python">
+        <function name="input_item_parsing" kind="method">
+          <source line="471"/>
+          <receiver type="ResponsesRequest"/>
+          <params>
+            <param name="data"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/responses/serving.py" language="python">
+        <function name="_create_responses" kind="method">
+          <source line="346"/>
+          <receiver type="OpenAIServingResponses"/>
+          <params>
+            <param name="request"/>
+            <param name="raw_request"/>
+          </params>
+          <metrics complexity="36"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/openai/responses/utils.py" language="python">
+        <function name="_construct_message_from_response_item" kind="function">
+          <source line="215"/>
+          <params>
+            <param name="item"/>
+            <param name="prev_msg"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/entrypoints/speech_to_text/base/serving.py" language="python">
+        <function name="_create_speech_to_text" kind="method">
+          <source line="413"/>
+          <receiver type="OpenAISpeechToText"/>
+          <params>
+            <param name="audio_data"/>
+            <param name="request"/>
+            <param name="raw_request"/>
+            <param name="response_class"/>
+            <param name="stream_generator_method"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="vllm/lora/lora_model.py" language="python">
+        <function name="from_local_checkpoint" kind="method">
+          <source line="167"/>
+          <receiver type="LoRAModel"/>
+          <params>
+            <param name="lora_dir"/>
+            <param name="expected_lora_modules"/>
+            <param name="peft_helper"/>
+            <param name="lora_model_id"/>
+            <param name="device"/>
+            <param name="dtype"/>
+            <param name="model_vocab_size"/>
+            <param name="weights_mapper"/>
+            <param name="tensorizer_config_dict"/>
+            <param name="skip_prefixes"/>
+            <param name="moe_ep_spec"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/lora/model_manager.py" language="python">
+        <function name="_create_merged_loras_inplace" kind="method">
+          <source line="731"/>
+          <receiver type="LoRAModelManager"/>
+          <params>
+            <param name="lora_model"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/lora/ops/triton_ops/fused_moe_lora_fp8_op.py" language="python">
+        <function name="_fused_moe_lora_shrink_fp8" kind="function">
+          <source line="343"/>
+          <params>
+            <param name="a_intermediate_cache1"/>
+            <param name="qcurr_hidden_states"/>
+            <param name="lora_a_stacked"/>
+            <param name="topk_weights"/>
+            <param name="sorted_token_ids"/>
+            <param name="expert_ids"/>
+            <param name="num_tokens_post_padded"/>
+            <param name="token_lora_mapping"/>
+            <param name="top_k_num"/>
+            <param name="lora_ids"/>
+            <param name="adapter_enabled"/>
+            <param name="device"/>
+            <param name="N"/>
+            <param name="M"/>
+            <param name="EM"/>
+            <param name="K"/>
+            <param name="num_tokens"/>
+            <param name="num_experts"/>
+            <param name="num_slices"/>
+            <param name="block_size_m"/>
+            <param name="block_size_n"/>
+            <param name="block_size_k"/>
+            <param name="group_size_m"/>
+            <param name="num_warps"/>
+            <param name="num_stages"/>
+            <param name="split_k"/>
+            <param name="num_active_loras"/>
+            <param name="lora_a_scale_stacked"/>
+            <param name="mul_routed_weight"/>
+            <param name="use_gdc"/>
+            <param name="act_scale"/>
+            <param name="use_fp8_w8a8"/>
+            <param name="use_int8_w8a8"/>
+            <param name="use_int8_w8a16"/>
+            <param name="per_channel_quant"/>
+            <param name="block_shape"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/lora/ops/triton_ops/fused_moe_lora_op.py" language="python">
+        <function name="_fused_moe_lora_kernel" kind="function">
+          <source line="895"/>
+          <params>
+            <param name="a_ptr"/>
+            <param name="a_desc"/>
+            <param name="b_ptr"/>
+            <param name="b_desc"/>
+            <param name="c_ptr"/>
+            <param name="topk_weights_ptr"/>
+            <param name="sorted_token_ids_ptr"/>
+            <param name="expert_ids_ptr"/>
+            <param name="num_tokens_post_padded_ptr"/>
+            <param name="token_lora_mapping_ptr"/>
+            <param name="N"/>
+            <param name="K"/>
+            <param name="EM"/>
+            <param name="num_valid_tokens"/>
+            <param name="num_experts"/>
+            <param name="top_k_num"/>
+            <param name="lora_ids"/>
+            <param name="adapter_enabled"/>
+            <param name="max_loras"/>
+            <param name="stride_am"/>
+            <param name="stride_ak"/>
+            <param name="stride_bl"/>
+            <param name="stride_be"/>
+            <param name="stride_bk"/>
+            <param name="stride_bn"/>
+            <param name="stride_cm"/>
+            <param name="stride_cn"/>
+            <param name="stride_tl"/>
+            <param name="stride_el"/>
+            <param name="slice_a_size"/>
+            <param name="slice_c_size"/>
+            <param name="num_slice_a"/>
+            <param name="num_slice_c"/>
+            <param name="token_mapping_factor"/>
+            <param name="naive_block_assignment"/>
+            <param name="MUL_ROUTED_WEIGHT"/>
+            <param name="ADD_INPUTS"/>
+            <param name="USE_B_L2_CACHE"/>
+            <param name="BLOCK_SIZE_M"/>
+            <param name="BLOCK_SIZE_N"/>
+            <param name="BLOCK_SIZE_K"/>
+            <param name="GROUP_SIZE_M"/>
+            <param name="SPLIT_K"/>
+            <param name="USE_GDC"/>
+            <param name="launch_pdl"/>
+            <param name="IS_PRIMARY"/>
+            <param name="USE_TMA"/>
+            <param name="sort_c"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/kernels/mhc/tilelang_kernels.py" language="python">
+        <function name="mhc_pre_big_fuse_with_norm_tilelang" kind="function">
+          <source line="197"/>
+          <params>
+            <param name="gemm_out_mul"/>
+            <param name="gemm_out_sqrsum"/>
+            <param name="hc_scale"/>
+            <param name="hc_base"/>
+            <param name="residual"/>
+            <param name="post_mix"/>
+            <param name="comb_mix"/>
+            <param name="layer_input"/>
+            <param name="norm_weight"/>
+            <param name="hidden_size"/>
+            <param name="rms_eps"/>
+            <param name="hc_pre_eps"/>
+            <param name="hc_sinkhorn_eps"/>
+            <param name="hc_post_mult_value"/>
+            <param name="sinkhorn_repeat"/>
+            <param name="norm_eps"/>
+            <param name="n_splits"/>
+            <param name="hc_mult"/>
+            <param name="gemm_last_dim"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+        <function name="mhc_fused_tilelang" kind="function">
+          <source line="359"/>
+          <params>
+            <param name="comb_mix"/>
+            <param name="residual_in"/>
+            <param name="post_mix"/>
+            <param name="x_in"/>
+            <param name="weight_t"/>
+            <param name="yp_out"/>
+            <param name="rp_out"/>
+            <param name="residual_out"/>
+            <param name="hc"/>
+            <param name="hidden"/>
+            <param name="n_out"/>
+            <param name="n_thr"/>
+            <param name="h_blk"/>
+            <param name="tile_n"/>
+            <param name="split_k"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+        <function name="hc_prenorm_gemm_block_m_tilelang" kind="function">
+          <source line="623"/>
+          <params>
+            <param name="x"/>
+            <param name="fn"/>
+            <param name="out"/>
+            <param name="sqrsum"/>
+            <param name="hidden_size"/>
+            <param name="hc_mult"/>
+            <param name="n_out"/>
+            <param name="n_thr"/>
+            <param name="tile_n"/>
+            <param name="block_m"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/attention/attention.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="204"/>
+          <receiver type="Attention"/>
+          <params>
+            <param name="num_heads"/>
+            <param name="head_size"/>
+            <param name="scale"/>
+            <param name="num_kv_heads"/>
+            <param name="alibi_slopes"/>
+            <param name="use_alibi_sqrt"/>
+            <param name="cache_config"/>
+            <param name="quant_config"/>
+            <param name="logits_soft_cap"/>
+            <param name="per_layer_sliding_window"/>
+            <param name="prefix"/>
+            <param name="attn_type"/>
+            <param name="kv_sharing_target_layer_name"/>
+            <param name="attn_backend"/>
+            <param name="head_size_v"/>
+            <param name="extra_impl_args"/>
+          </params>
+          <metrics complexity="43"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/attention/mla_attention.py" language="python">
+        <function name="forward_impl" kind="method">
+          <source line="624"/>
+          <receiver type="MLAAttention"/>
+          <params>
+            <param name="q"/>
+            <param name="k_c_normed"/>
+            <param name="k_pe"/>
+            <param name="kv_cache"/>
+            <param name="attn_metadata"/>
+            <param name="output"/>
+            <param name="output_scale"/>
+            <param name="output_block_scale"/>
+            <param name="quant_group_size"/>
+            <param name="quant_scale_ue8m0"/>
+            <param name="quant_col_major"/>
+            <param name="quant_tma_aligned"/>
+          </params>
+          <metrics complexity="35"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fla/ops/chunk_delta_h.py" language="python">
+        <function name="chunk_gated_delta_rule_fwd_kernel_h_blockdim64" kind="function">
+          <source line="43"/>
+          <params>
+            <param name="k"/>
+            <param name="v"/>
+            <param name="w"/>
+            <param name="v_new"/>
+            <param name="g"/>
+            <param name="gk"/>
+            <param name="h"/>
+            <param name="h0"/>
+            <param name="ht"/>
+            <param name="cu_seqlens"/>
+            <param name="chunk_offsets"/>
+            <param name="T"/>
+            <param name="H"/>
+            <param name="Hg"/>
+            <param name="K"/>
+            <param name="V"/>
+            <param name="BT"/>
+            <param name="BV"/>
+            <param name="USE_G"/>
+            <param name="USE_GK"/>
+            <param name="USE_INITIAL_STATE"/>
+            <param name="STORE_FINAL_STATE"/>
+            <param name="SAVE_NEW_VALUE"/>
+            <param name="IS_VARLEN"/>
+            <param name="USE_EXP2"/>
+          </params>
+          <metrics complexity="40"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fla/ops/fused_recurrent.py" language="python">
+        <function name="fused_recurrent_gated_delta_rule_packed_decode" kind="function">
+          <source line="339"/>
+          <params>
+            <param name="mixed_qkv"/>
+            <param name="a"/>
+            <param name="b"/>
+            <param name="A_log"/>
+            <param name="dt_bias"/>
+            <param name="scale"/>
+            <param name="initial_state"/>
+            <param name="out"/>
+            <param name="ssm_state_indices"/>
+            <param name="use_qk_l2norm_in_kernel"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/all2all_utils.py" language="python">
+        <function name="maybe_make_prepare_finalize" kind="function">
+          <source line="117"/>
+          <params>
+            <param name="moe"/>
+            <param name="quant_config"/>
+            <param name="routing_tables"/>
+            <param name="allow_new_interface"/>
+            <param name="use_monolithic"/>
+            <param name="eep_stage"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py" language="python">
+        <function name="rocm_aiter_fused_experts" kind="function">
+          <source line="234"/>
+          <params>
+            <param name="hidden_states"/>
+            <param name="w1"/>
+            <param name="w2"/>
+            <param name="topk_weights"/>
+            <param name="topk_ids"/>
+            <param name="moe_config"/>
+            <param name="activation"/>
+            <param name="apply_router_weight_on_input"/>
+            <param name="expert_map"/>
+            <param name="quant_config"/>
+            <param name="a1q_scale"/>
+            <param name="num_local_tokens"/>
+            <param name="output_dtype"/>
+            <param name="moe_sorting_dispatch_policy"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/experts/triton_moe.py" language="python">
+        <function name="apply" kind="method">
+          <source line="198"/>
+          <receiver type="TritonExperts"/>
+          <params>
+            <param name="output"/>
+            <param name="hidden_states"/>
+            <param name="w1"/>
+            <param name="w2"/>
+            <param name="topk_weights"/>
+            <param name="topk_ids"/>
+            <param name="activation"/>
+            <param name="global_num_experts"/>
+            <param name="expert_map"/>
+            <param name="a1q_scale"/>
+            <param name="a2_scale"/>
+            <param name="workspace13"/>
+            <param name="workspace2"/>
+            <param name="expert_tokens_meta"/>
+            <param name="apply_router_weight_on_input"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/fused_moe.py" language="python">
+        <function name="fused_moe_kernel_gptq_awq" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="a_ptr"/>
+            <param name="b_ptr"/>
+            <param name="c_ptr"/>
+            <param name="b_scale_ptr"/>
+            <param name="b_zp_ptr"/>
+            <param name="topk_weights_ptr"/>
+            <param name="sorted_token_ids_ptr"/>
+            <param name="expert_ids_ptr"/>
+            <param name="num_tokens_post_padded_ptr"/>
+            <param name="N"/>
+            <param name="K"/>
+            <param name="EM"/>
+            <param name="num_valid_tokens"/>
+            <param name="stride_am"/>
+            <param name="stride_ak"/>
+            <param name="stride_be"/>
+            <param name="stride_bk"/>
+            <param name="stride_bn"/>
+            <param name="stride_cm"/>
+            <param name="stride_cn"/>
+            <param name="stride_bse"/>
+            <param name="stride_bsk"/>
+            <param name="stride_bsn"/>
+            <param name="stride_bze"/>
+            <param name="stride_bzk"/>
+            <param name="stride_bzn"/>
+            <param name="block_k_diviable"/>
+            <param name="group_size"/>
+            <param name="BLOCK_SIZE_M"/>
+            <param name="BLOCK_SIZE_N"/>
+            <param name="BLOCK_SIZE_K"/>
+            <param name="GROUP_SIZE_M"/>
+            <param name="SPLIT_K"/>
+            <param name="MUL_ROUTED_WEIGHT"/>
+            <param name="top_k"/>
+            <param name="compute_type"/>
+            <param name="has_zp"/>
+            <param name="use_int4_w4a16"/>
+            <param name="use_int8_w8a16"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+        <function name="fused_moe_kernel" kind="function">
+          <source line="293"/>
+          <params>
+            <param name="a_ptr"/>
+            <param name="b_ptr"/>
+            <param name="c_ptr"/>
+            <param name="b_bias_ptr"/>
+            <param name="a_scale_ptr"/>
+            <param name="b_scale_ptr"/>
+            <param name="topk_weights_ptr"/>
+            <param name="sorted_token_ids_ptr"/>
+            <param name="expert_ids_ptr"/>
+            <param name="num_tokens_post_padded_ptr"/>
+            <param name="N"/>
+            <param name="K"/>
+            <param name="EM"/>
+            <param name="num_valid_tokens"/>
+            <param name="stride_am"/>
+            <param name="stride_ak"/>
+            <param name="stride_be"/>
+            <param name="stride_bk"/>
+            <param name="stride_bn"/>
+            <param name="stride_cm"/>
+            <param name="stride_cn"/>
+            <param name="stride_asm"/>
+            <param name="stride_ask"/>
+            <param name="stride_bse"/>
+            <param name="stride_bsk"/>
+            <param name="stride_bsn"/>
+            <param name="stride_bbe"/>
+            <param name="stride_bbn"/>
+            <param name="group_n"/>
+            <param name="group_k"/>
+            <param name="naive_block_assignment"/>
+            <param name="BLOCK_SIZE_M"/>
+            <param name="BLOCK_SIZE_N"/>
+            <param name="BLOCK_SIZE_K"/>
+            <param name="GROUP_SIZE_M"/>
+            <param name="SPLIT_K"/>
+            <param name="MUL_ROUTED_WEIGHT"/>
+            <param name="top_k"/>
+            <param name="compute_type"/>
+            <param name="use_fp8_w8a8"/>
+            <param name="use_int8_w8a8"/>
+            <param name="use_int8_w8a16"/>
+            <param name="per_channel_quant"/>
+            <param name="HAS_BIAS"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+        <function name="get_default_config" kind="function">
+          <source line="1203"/>
+          <params>
+            <param name="M"/>
+            <param name="E"/>
+            <param name="N"/>
+            <param name="K"/>
+            <param name="topk"/>
+            <param name="dtype"/>
+            <param name="block_shape"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/moe_fused_mul_sum.py" language="python">
+        <function name="_heuristic_config" kind="function">
+          <source line="66"/>
+          <params>
+            <param name="num_tokens"/>
+            <param name="top_k"/>
+            <param name="size"/>
+            <param name="element_size"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/oracle/fp8.py" language="python">
+        <function name="select_fp8_moe_backend" kind="function">
+          <source line="242"/>
+          <params>
+            <param name="config"/>
+            <param name="weight_key"/>
+            <param name="activation_key"/>
+            <param name="allow_vllm_cutlass"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/oracle/mxfp4.py" language="python">
+        <function name="convert_gpt_oss_weight_to_mxfp4_moe_kernel_format" kind="function">
+          <source line="668"/>
+          <params>
+            <param name="mxfp4_backend"/>
+            <param name="layer"/>
+            <param name="w13_weight"/>
+            <param name="w2_weight"/>
+            <param name="w13_weight_scale"/>
+            <param name="w2_weight_scale"/>
+            <param name="w13_bias"/>
+            <param name="w2_bias"/>
+            <param name="_cache_permute_indices"/>
+          </params>
+          <metrics complexity="32"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/fused_moe/router/fused_topk_bias_router.py" language="python">
+        <function name="fused_topk_bias" kind="function">
+          <source line="159"/>
+          <params>
+            <param name="hidden_states"/>
+            <param name="gating_output"/>
+            <param name="scoring_func"/>
+            <param name="e_score_correction_bias"/>
+            <param name="topk"/>
+            <param name="renormalize"/>
+            <param name="indices_type"/>
+            <param name="input_tokens"/>
+            <param name="hash_indices_table"/>
+            <param name="routed_scaling_factor"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/mamba/ops/causal_conv1d.py" language="python">
+        <function name="_causal_conv1d_fwd_kernel" kind="function">
+          <source line="16"/>
+          <params>
+            <param name="x_ptr"/>
+            <param name="w_ptr"/>
+            <param name="bias_ptr"/>
+            <param name="initial_states_ptr"/>
+            <param name="cache_indices_ptr"/>
+            <param name="has_initial_states_ptr"/>
+            <param name="query_start_loc_ptr"/>
+            <param name="batch_ptr"/>
+            <param name="token_chunk_offset_ptr"/>
+            <param name="block_idx_first_scheduled_token"/>
+            <param name="block_idx_last_scheduled_token"/>
+            <param name="initial_state_idx"/>
+            <param name="num_computed_tokens"/>
+            <param name="o_ptr"/>
+            <param name="dim"/>
+            <param name="num_cache_lines"/>
+            <param name="stride_x_dim"/>
+            <param name="stride_x_token"/>
+            <param name="stride_w_dim"/>
+            <param name="stride_w_width"/>
+            <param name="stride_istate_seq"/>
+            <param name="stride_istate_dim"/>
+            <param name="stride_istate_token"/>
+            <param name="stride_cache_indices"/>
+            <param name="stride_o_dim"/>
+            <param name="stride_o_token"/>
+            <param name="stride_block_m"/>
+            <param name="pad_slot_id"/>
+            <param name="null_block_id"/>
+            <param name="HAS_BIAS"/>
+            <param name="KERNEL_WIDTH"/>
+            <param name="SILU_ACTIVATION"/>
+            <param name="IS_APC_ENABLED"/>
+            <param name="HAS_NULL_BLOCK"/>
+            <param name="NP2_STATELEN"/>
+            <param name="BLOCK_M"/>
+            <param name="BLOCK_N"/>
+          </params>
+          <metrics complexity="42"/>
+        </function>
+        <function name="causal_conv1d_fn" kind="function">
+          <source line="468"/>
+          <params>
+            <param name="x"/>
+            <param name="weight"/>
+            <param name="bias"/>
+            <param name="conv_states"/>
+            <param name="query_start_loc"/>
+            <param name="cache_indices"/>
+            <param name="has_initial_state"/>
+            <param name="activation"/>
+            <param name="pad_slot_id"/>
+            <param name="null_block_id"/>
+            <param name="block_idx_first_scheduled_token"/>
+            <param name="block_idx_last_scheduled_token"/>
+            <param name="initial_state_idx"/>
+            <param name="num_computed_tokens"/>
+            <param name="block_size_to_align"/>
+            <param name="metadata"/>
+            <param name="validate_data"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+        <function name="_causal_conv1d_update_kernel" kind="function">
+          <source line="749"/>
+          <params>
+            <param name="x_ptr"/>
+            <param name="w_ptr"/>
+            <param name="bias_ptr"/>
+            <param name="conv_state_ptr"/>
+            <param name="conv_state_indices_ptr"/>
+            <param name="num_accepted_tokens_ptr"/>
+            <param name="query_start_loc_ptr"/>
+            <param name="block_idx_last_scheduled_token"/>
+            <param name="initial_state_idx"/>
+            <param name="o_ptr"/>
+            <param name="batch"/>
+            <param name="dim"/>
+            <param name="seqlen"/>
+            <param name="state_len"/>
+            <param name="num_cache_lines"/>
+            <param name="stride_x_seq"/>
+            <param name="stride_x_dim"/>
+            <param name="stride_x_token"/>
+            <param name="stride_w_dim"/>
+            <param name="stride_w_width"/>
+            <param name="stride_conv_state_seq"/>
+            <param name="stride_conv_state_dim"/>
+            <param name="stride_conv_state_tok"/>
+            <param name="stride_state_indices"/>
+            <param name="stride_o_seq"/>
+            <param name="stride_o_dim"/>
+            <param name="stride_o_token"/>
+            <param name="null_block_id"/>
+            <param name="HAS_BIAS"/>
+            <param name="KERNEL_WIDTH"/>
+            <param name="SILU_ACTIVATION"/>
+            <param name="IS_VARLEN"/>
+            <param name="IS_APC_ENABLED"/>
+            <param name="IS_SPEC_DECODING"/>
+            <param name="NP2_STATELEN"/>
+            <param name="HAS_NULL_BLOCK"/>
+            <param name="BLOCK_N"/>
+          </params>
+          <metrics complexity="48"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/mamba/ops/gdn_chunk_cutedsl/kernel_h.py" language="python">
+        <function name="kernel" kind="method">
+          <source line="137"/>
+          <receiver type="Sm100ChunkHKernel"/>
+          <params>
+            <param name="K_args"/>
+            <param name="V_args"/>
+            <param name="W_args"/>
+            <param name="V_new_args"/>
+            <param name="H0_args"/>
+            <param name="HT_args"/>
+            <param name="H_args"/>
+            <param name="g_cu"/>
+            <param name="cu_seqlens"/>
+            <param name="chunk_offsets"/>
+          </params>
+          <metrics complexity="53"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/mamba/ops/gdn_chunk_cutedsl/kernel_kkt_inv_uw.py" language="python">
+        <function name="kernel" kind="method">
+          <source line="119"/>
+          <receiver type="Sm100ChunkUWKernel"/>
+          <params>
+            <param name="K_args"/>
+            <param name="V_args"/>
+            <param name="U_args"/>
+            <param name="W_args"/>
+            <param name="g"/>
+            <param name="beta"/>
+            <param name="g_cu"/>
+            <param name="cu_seqlens"/>
+            <param name="chunk_indices"/>
+            <param name="total_chunks"/>
+          </params>
+          <metrics complexity="53"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/mamba/ops/gdn_chunk_cutedsl/kernel_o.py" language="python">
+        <function name="kernel" kind="method">
+          <source line="136"/>
+          <receiver type="Sm100ChunkOKernel"/>
+          <params>
+            <param name="Q_args"/>
+            <param name="K_args"/>
+            <param name="V_args"/>
+            <param name="H_args"/>
+            <param name="O_args"/>
+            <param name="g_cu"/>
+            <param name="o"/>
+            <param name="cu_seqlens"/>
+            <param name="chunk_indices"/>
+            <param name="total_chunks"/>
+            <param name="scale"/>
+          </params>
+          <metrics complexity="37"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/mamba/ops/mamba_ssm.py" language="python">
+        <function name="_selective_scan_update_kernel" kind="function">
+          <source line="240"/>
+          <params>
+            <param name="state_ptr"/>
+            <param name="rand_seed_ptr"/>
+            <param name="x_ptr"/>
+            <param name="dt_ptr"/>
+            <param name="dt_bias_ptr"/>
+            <param name="A_ptr"/>
+            <param name="B_ptr"/>
+            <param name="C_ptr"/>
+            <param name="D_ptr"/>
+            <param name="z_ptr"/>
+            <param name="out_ptr"/>
+            <param name="state_batch_indices_ptr"/>
+            <param name="dst_state_batch_indices_ptr"/>
+            <param name="null_block_id"/>
+            <param name="num_accepted_tokens_ptr"/>
+            <param name="cu_seqlens_ptr"/>
+            <param name="N"/>
+            <param name="nheads"/>
+            <param name="dim"/>
+            <param name="dstate"/>
+            <param name="nheads_ngroups_ratio"/>
+            <param name="stride_state_batch"/>
+            <param name="stride_state_head"/>
+            <param name="stride_state_dim"/>
+            <param name="stride_state_dstate"/>
+            <param name="stride_x_batch"/>
+            <param name="stride_x_head"/>
+            <param name="stride_x_dim"/>
+            <param name="stride_dt_batch"/>
+            <param name="stride_dt_head"/>
+            <param name="stride_dt_dim"/>
+            <param name="stride_dt_bias_head"/>
+            <param name="stride_dt_bias_dim"/>
+            <param name="stride_A_head"/>
+            <param name="stride_A_dim"/>
+            <param name="stride_A_dstate"/>
+            <param name="stride_B_batch"/>
+            <param name="stride_B_group"/>
+            <param name="stride_B_dstate"/>
+            <param name="stride_C_batch"/>
+            <param name="stride_C_group"/>
+            <param name="stride_C_dstate"/>
+            <param name="stride_D_head"/>
+            <param name="stride_D_dim"/>
+            <param name="stride_z_batch"/>
+            <param name="stride_z_head"/>
+            <param name="stride_z_dim"/>
+            <param name="stride_out_batch"/>
+            <param name="stride_out_head"/>
+            <param name="stride_out_dim"/>
+            <param name="stride_state_indices_batch"/>
+            <param name="stride_state_indices_T"/>
+            <param name="stride_dst_state_indices_batch"/>
+            <param name="stride_dst_state_indices_T"/>
+            <param name="DT_SOFTPLUS"/>
+            <param name="TIE_HDIM"/>
+            <param name="BLOCK_SIZE_M"/>
+            <param name="HAS_DT_BIAS"/>
+            <param name="HAS_D"/>
+            <param name="HAS_Z"/>
+            <param name="HAS_STATE_BATCH_INDICES"/>
+            <param name="IS_SPEC_DECODING"/>
+            <param name="IS_VARLEN"/>
+            <param name="BLOCK_SIZE_DSTATE"/>
+            <param name="USE_RS_ROUNDING"/>
+            <param name="PHILOX_ROUNDS"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+        <function name="selective_state_update" kind="function">
+          <source line="496"/>
+          <params>
+            <param name="state"/>
+            <param name="x"/>
+            <param name="dt"/>
+            <param name="A"/>
+            <param name="B"/>
+            <param name="C"/>
+            <param name="D"/>
+            <param name="dt_bias"/>
+            <param name="z"/>
+            <param name="dt_softplus"/>
+            <param name="state_batch_indices"/>
+            <param name="dst_state_batch_indices"/>
+            <param name="null_block_id"/>
+            <param name="out"/>
+            <param name="num_accepted_tokens"/>
+            <param name="cu_seqlens"/>
+            <param name="is_blackwell"/>
+            <param name="enable_stochastic_rounding"/>
+            <param name="cache_philox_rounds"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py" language="python">
+        <function name="_get_scheme_from_parts" kind="method">
+          <source line="692"/>
+          <receiver type="CompressedTensorsConfig"/>
+          <params>
+            <param name="weight_quant"/>
+            <param name="input_quant"/>
+            <param name="output_quant"/>
+            <param name="format"/>
+            <param name="layer_name"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_moe/compressed_tensors_moe.py" language="python">
+        <function name="get_moe_method" kind="method">
+          <source line="32"/>
+          <receiver type="CompressedTensorsMoEMethod"/>
+          <params>
+            <param name="quant_config"/>
+            <param name="layer"/>
+            <param name="layer_name"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/inc/config_parser.py" language="python">
+        <function name="_resolve_raw" kind="method">
+          <source line="70"/>
+          <receiver type="INCConfigParser"/>
+          <params>
+            <param name="layer"/>
+            <param name="layer_name"/>
+          </params>
+          <metrics complexity="39"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/kv_cache.py" language="python">
+        <function name="process_weights_after_loading" kind="method">
+          <source line="74"/>
+          <receiver type="BaseKVCacheMethod"/>
+          <params>
+            <param name="layer"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/moe_wna16.py" language="python">
+        <function name="get_weight_loader" kind="method">
+          <source line="367"/>
+          <receiver type="MoeWNA16Method"/>
+          <params>
+            <param name="layer"/>
+            <param name="weight_loader"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/mxfp4.py" language="python">
+        <function name="_setup_kernel" kind="method">
+          <source line="277"/>
+          <receiver type="GptOssMxfp4MoEMethod"/>
+          <params>
+            <param name="layer"/>
+            <param name="w13"/>
+            <param name="w2"/>
+            <param name="w13_scale"/>
+            <param name="w2_scale"/>
+            <param name="w13_bias"/>
+            <param name="w2_bias"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+        <function name="_setup_kernel" kind="method">
+          <source line="621"/>
+          <receiver type="Mxfp4MoEMethod"/>
+          <params>
+            <param name="layer"/>
+            <param name="w13"/>
+            <param name="w2"/>
+            <param name="w13_scale"/>
+            <param name="w2_scale"/>
+            <param name="w13_bias"/>
+            <param name="w2_bias"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/utils/marlin_utils_fp4.py" language="python">
+        <function name="prepare_moe_fp4_layer_for_marlin" kind="function">
+          <source line="448"/>
+          <params>
+            <param name="layer"/>
+            <param name="input_dtype"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/quantization/utils/ocp_mx_utils.py" language="python">
+        <function name="from_quant_dtype" kind="method">
+          <source line="36"/>
+          <receiver type="OCP_MX_Scheme"/>
+          <params>
+            <param name="input_dtype"/>
+            <param name="weight_dtype"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/rotary_embedding/__init__.py" language="python">
+        <function name="get_rope" kind="function">
+          <source line="33"/>
+          <params>
+            <param name="head_size"/>
+            <param name="max_position"/>
+            <param name="is_neox_style"/>
+            <param name="rope_parameters"/>
+            <param name="dtype"/>
+            <param name="dual_chunk_attention_config"/>
+          </params>
+          <metrics complexity="40"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/sparse_attn_indexer.py" language="python">
+        <function name="sparse_attn_indexer" kind="function">
+          <source line="82"/>
+          <params>
+            <param name="hidden_states"/>
+            <param name="k_cache_prefix"/>
+            <param name="kv_cache"/>
+            <param name="q_quant"/>
+            <param name="q_scale"/>
+            <param name="k"/>
+            <param name="weights"/>
+            <param name="quant_block_size"/>
+            <param name="scale_fmt"/>
+            <param name="topk_tokens"/>
+            <param name="head_dim"/>
+            <param name="max_model_len"/>
+            <param name="total_seq_lens"/>
+            <param name="topk_indices_buffer"/>
+            <param name="skip_k_cache_insert"/>
+            <param name="use_fp4_cache"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/layers/utils.py" language="python">
+        <function name="rocm_unquantized_gemm_impl" kind="function">
+          <source line="122"/>
+          <params>
+            <param name="x"/>
+            <param name="weight"/>
+            <param name="bias"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/model_loader/weight_utils.py" language="python">
+        <function name="get_quant_config" kind="function">
+          <source line="240"/>
+          <params>
+            <param name="model_config"/>
+            <param name="load_config"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+        <function name="safetensors_weights_iterator" kind="function">
+          <source line="820"/>
+          <params>
+            <param name="hf_weights_files"/>
+            <param name="use_tqdm_on_load"/>
+            <param name="safetensors_load_strategy"/>
+            <param name="local_expert_ids"/>
+            <param name="safetensors_prefetch_num_threads"/>
+            <param name="safetensors_prefetch_block_size"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/ernie45_vl_moe.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="643"/>
+          <receiver type="Ernie4_5_VLMoeForCausalLM"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/glm4_moe_lite_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="255"/>
+          <receiver type="Glm4MoeLiteMTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/glm_ocr_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="168"/>
+          <receiver type="GlmOcrMTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/hy_v3_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="268"/>
+          <receiver type="HYV3MTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="43"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/longcat_flash_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="173"/>
+          <receiver type="LongCatFlashMTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="21"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/mimo_v2_omni.py" language="python">
+        <function name="_call_hf_processor" kind="method">
+          <source line="908"/>
+          <receiver type="MiMoV2OmniMultiModalProcessor"/>
+          <params>
+            <param name="prompt"/>
+            <param name="mm_data"/>
+            <param name="mm_kwargs"/>
+            <param name="tok_kwargs"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/nemotron_h_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="390"/>
+          <receiver type="NemotronHMTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/param2moe.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="557"/>
+          <receiver type="Param2MoEModel"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/phi4mm_utils.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="1042"/>
+          <receiver type="NemoConvSubsampling"/>
+          <params>
+            <param name="feat_in"/>
+            <param name="feat_out"/>
+            <param name="subsampling_factor"/>
+            <param name="subsampling"/>
+            <param name="conv_channels"/>
+            <param name="subsampling_conv_chunking_factor"/>
+            <param name="activation"/>
+            <param name="is_causal"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/model_executor/models/step3p5_mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="175"/>
+          <receiver type="Step3p5MTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="vllm/models/deepseek_v4/amd/mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="299"/>
+          <receiver type="DeepSeekV4MTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/models/deepseek_v4/nvidia/mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="293"/>
+          <receiver type="DeepSeekV4MTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="vllm/models/deepseek_v4/nvidia/ops/sparse_attn_compress_cutedsl.py" language="python">
+        <function name="kernel" kind="method">
+          <source line="147"/>
+          <receiver type="SparseAttnCompressNormRopeStoreC4Kernel"/>
+          <params>
+            <param name="state_cache"/>
+            <param name="token_to_req_indices"/>
+            <param name="positions"/>
+            <param name="slot_mapping"/>
+            <param name="block_table"/>
+            <param name="block_size"/>
+            <param name="rms_norm_weight"/>
+            <param name="rms_norm_eps"/>
+            <param name="cos_sin_cache"/>
+            <param name="k_cache"/>
+            <param name="kv_slot_mapping"/>
+            <param name="kv_cache_block_size"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="kernel" kind="method">
+          <source line="576"/>
+          <receiver type="SparseAttnCompressNormRopeStoreFullC4Kernel"/>
+          <params>
+            <param name="state_cache"/>
+            <param name="token_to_req_indices"/>
+            <param name="positions"/>
+            <param name="slot_mapping"/>
+            <param name="block_table"/>
+            <param name="block_size"/>
+            <param name="rms_norm_weight"/>
+            <param name="rms_norm_eps"/>
+            <param name="cos_sin_cache"/>
+            <param name="k_cache"/>
+            <param name="kv_slot_mapping"/>
+            <param name="kv_cache_block_size"/>
+            <param name="fp8_scale"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="kernel" kind="method">
+          <source line="976"/>
+          <receiver type="SparseAttnCompressC128Block8Kernel"/>
+          <params>
+            <param name="state_cache"/>
+            <param name="token_to_req_indices"/>
+            <param name="positions"/>
+            <param name="slot_mapping"/>
+            <param name="block_table"/>
+            <param name="compressed_kv"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/models/deepseek_v4/xpu/mtp.py" language="python">
+        <function name="load_weights" kind="method">
+          <source line="295"/>
+          <receiver type="DeepSeekV4MTP"/>
+          <params>
+            <param name="weights"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="vllm/parser/abstract_parser.py" language="python">
+        <function name="parse_delta" kind="method">
+          <source line="744"/>
+          <receiver type="DelegatingParser"/>
+          <params>
+            <param name="delta_text"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+            <param name="prompt_token_ids"/>
+            <param name="finished"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+      </file>
+      <file path="vllm/parser/engine/parser_engine.py" language="python">
+        <function name="_safe_arg_prefix" kind="method">
+          <source line="269"/>
+          <receiver type="ParserEngine"/>
+          <params>
+            <param name="json_str"/>
+            <param name="string_keys"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/parser/engine/token_id_scanner.py" language="python">
+        <function name="scan" kind="method">
+          <source line="66"/>
+          <receiver type="TokenIDScanner"/>
+          <params>
+            <param name="delta_text"/>
+            <param name="delta_token_ids"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+      </file>
+      <file path="vllm/parser/gemma4.py" language="python">
+        <function name="_parse_gemma4_args" kind="function">
+          <source line="96"/>
+          <params>
+            <param name="args_str"/>
+            <param name="partial"/>
+          </params>
+          <metrics complexity="43"/>
+        </function>
+        <function name="_parse_gemma4_array" kind="function">
+          <source line="232"/>
+          <params>
+            <param name="arr_str"/>
+            <param name="partial"/>
+          </params>
+          <metrics complexity="30"/>
+        </function>
+      </file>
+      <file path="vllm/platforms/cpu.py" language="python">
+        <function name="check_and_update_config" kind="method">
+          <source line="116"/>
+          <receiver type="CpuPlatform"/>
+          <params>
+            <param name="vllm_config"/>
+          </params>
+          <metrics complexity="35"/>
+        </function>
+      </file>
+      <file path="vllm/sampling_params.py" language="python">
+        <function name="_verify_args" kind="method">
+          <source line="487"/>
+          <receiver type="SamplingParams"/>
+          <metrics complexity="31"/>
+        </function>
+        <function name="_validate_structured_outputs" kind="method">
+          <source line="862"/>
+          <receiver type="SamplingParams"/>
+          <params>
+            <param name="model_config"/>
+            <param name="structured_outputs_config"/>
+            <param name="tokenizer"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tokenizers/deepseek_v32_encoding.py" language="python">
+        <function name="render_message" kind="function">
+          <source line="154"/>
+          <params>
+            <param name="index"/>
+            <param name="messages"/>
+            <param name="thinking_mode"/>
+          </params>
+          <metrics complexity="35"/>
+        </function>
+      </file>
+      <file path="vllm/tokenizers/deepseek_v4_encoding.py" language="python">
+        <function name="render_message" kind="function">
+          <source line="229"/>
+          <params>
+            <param name="index"/>
+            <param name="messages"/>
+            <param name="thinking_mode"/>
+            <param name="drop_thinking"/>
+            <param name="reasoning_effort"/>
+          </params>
+          <metrics complexity="40"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/deepseekv31_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="122"/>
+          <receiver type="DeepSeekV31ToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="40"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/deepseekv32_tool_parser.py" language="python">
+        <function name="_process_streaming_buffer" kind="method">
+          <source line="395"/>
+          <receiver type="DeepSeekV32ToolParser"/>
+          <params>
+            <param name="content_parts"/>
+            <param name="tool_call_deltas"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/deepseekv3_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="125"/>
+          <receiver type="DeepSeekV3ToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="40"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/functiongemma_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="167"/>
+          <receiver type="FunctionGemmaToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/hunyuan_a13b_tool_parser.py" language="python">
+        <function name="_handle_tool_args_streaming" kind="method">
+          <source line="312"/>
+          <receiver type="HunyuanA13BToolParser"/>
+          <params>
+            <param name="current_text"/>
+            <param name="current_idx"/>
+            <param name="tool_count"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/jamba_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="127"/>
+          <receiver type="JambaToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/lfm2_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="195"/>
+          <receiver type="Lfm2ToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="32"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/llama4_pythonic_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="122"/>
+          <receiver type="Llama4PythonicToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/minicpm5xml_tool_parser.py" language="python">
+        <function name="_normalize_alias_tool_call" kind="function">
+          <source line="198"/>
+          <params>
+            <param name="func_name"/>
+            <param name="arguments"/>
+            <param name="tool_names"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+        <function name="_parse_function_block" kind="function">
+          <source line="316"/>
+          <params>
+            <param name="block"/>
+            <param name="tool_names"/>
+            <param name="name_to_allowed_props"/>
+            <param name="name_to_required"/>
+            <param name="name_to_tool"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="726"/>
+          <receiver type="MiniCPM5XMLToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/mistral_tool_parser.py" language="python">
+        <function name="_extract_tool_calls_streaming_pre_v11_tokenizer" kind="method">
+          <source line="552"/>
+          <receiver type="MistralToolParser"/>
+          <params>
+            <param name="delta_text"/>
+            <param name="delta_token_ids"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/olmo3_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="132"/>
+          <receiver type="Olmo3PythonicToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/poolside_v1_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="229"/>
+          <receiver type="PoolsideV1ToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="42"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/seed_oss_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="234"/>
+          <receiver type="SeedOssToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="68"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/step3_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="115"/>
+          <receiver type="Step3ToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/step3p5_tool_parser.py" language="python">
+        <function name="parse_single_streaming_chunks" kind="method">
+          <source line="82"/>
+          <receiver type="StreamingXMLToolCallParser"/>
+          <params>
+            <param name="xml_chunk"/>
+          </params>
+          <metrics complexity="34"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/utils.py" language="python">
+        <function name="make_valid_python" kind="function">
+          <source line="405"/>
+          <params>
+            <param name="text"/>
+          </params>
+          <metrics complexity="33"/>
+        </function>
+        <function name="extract_types_from_schema" kind="function">
+          <source line="498"/>
+          <params>
+            <param name="schema"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+      </file>
+      <file path="vllm/tool_parsers/xlam_tool_parser.py" language="python">
+        <function name="extract_tool_calls_streaming" kind="method">
+          <source line="188"/>
+          <receiver type="xLAMToolParser"/>
+          <params>
+            <param name="previous_text"/>
+            <param name="current_text"/>
+            <param name="delta_text"/>
+            <param name="previous_token_ids"/>
+            <param name="current_token_ids"/>
+            <param name="delta_token_ids"/>
+            <param name="request"/>
+          </params>
+          <metrics complexity="54"/>
+        </function>
+      </file>
+      <file path="vllm/transformers_utils/processors/hunyuan_vl_image.py" language="python">
+        <function name="preprocess" kind="method">
+          <source line="237"/>
+          <receiver type="HunYuanVLImageProcessor"/>
+          <params>
+            <param name="images"/>
+            <param name="videos"/>
+            <param name="do_resize"/>
+            <param name="size"/>
+            <param name="min_pixels"/>
+            <param name="max_pixels"/>
+            <param name="resample"/>
+            <param name="do_rescale"/>
+            <param name="rescale_factor"/>
+            <param name="do_normalize"/>
+            <param name="image_mean"/>
+            <param name="image_std"/>
+            <param name="patch_size"/>
+            <param name="temporal_patch_size"/>
+            <param name="merge_size"/>
+            <param name="do_convert_rgb"/>
+            <param name="return_tensors"/>
+            <param name="data_format"/>
+            <param name="input_data_format"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/transformers_utils/processors/mimo_v2_omni.py" language="python">
+        <function name="process" kind="method">
+          <source line="645"/>
+          <receiver type="MiMoVLProcessor"/>
+          <params>
+            <param name="contents"/>
+            <param name="verbose"/>
+          </params>
+          <metrics complexity="33"/>
+        </function>
+        <function name="__call__" kind="method">
+          <source line="1106"/>
+          <receiver type="MiMoOmniProcessor"/>
+          <params>
+            <param name="text"/>
+            <param name="images"/>
+            <param name="videos"/>
+            <param name="audio"/>
+            <param name="video_audio"/>
+            <param name="return_tensors"/>
+          </params>
+          <metrics complexity="42"/>
+        </function>
+      </file>
+      <file path="vllm/utils/argparse_utils.py" language="python">
+        <function name="parse_args" kind="method">
+          <source line="243"/>
+          <receiver type="FlexibleArgumentParser"/>
+          <params>
+            <param name="args"/>
+            <param name="namespace"/>
+          </params>
+          <metrics complexity="45"/>
+        </function>
+      </file>
+      <file path="vllm/v1/attention/backend.py" language="python">
+        <function name="validate_configuration" kind="method">
+          <source line="308"/>
+          <receiver type="AttentionBackend"/>
+          <params>
+            <param name="head_size"/>
+            <param name="dtype"/>
+            <param name="kv_cache_dtype"/>
+            <param name="block_size"/>
+            <param name="use_mla"/>
+            <param name="has_sink"/>
+            <param name="use_sparse"/>
+            <param name="use_mm_prefix"/>
+            <param name="use_per_head_quant_scales"/>
+            <param name="device_capability"/>
+            <param name="attn_type"/>
+            <param name="use_non_causal"/>
+            <param name="use_batch_invariant"/>
+            <param name="use_kv_connector"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/v1/attention/backends/fa_utils.py" language="python">
+        <function name="get_flash_attn_version" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="requires_alibi"/>
+            <param name="head_size"/>
+            <param name="head_size_v"/>
+            <param name="has_sinks"/>
+          </params>
+          <metrics complexity="38"/>
+        </function>
+      </file>
+      <file path="vllm/v1/attention/backends/flashinfer.py" language="python">
+        <function name="build" kind="method">
+          <source line="942"/>
+          <receiver type="FlashInferMetadataBuilder"/>
+          <params>
+            <param name="common_prefix_len"/>
+            <param name="common_attn_metadata"/>
+            <param name="fast_build"/>
+          </params>
+          <metrics complexity="32"/>
+        </function>
+        <function name="forward" kind="method">
+          <source line="1441"/>
+          <receiver type="FlashInferImpl"/>
+          <params>
+            <param name="layer"/>
+            <param name="query"/>
+            <param name="key"/>
+            <param name="value"/>
+            <param name="kv_cache"/>
+            <param name="attn_metadata"/>
+            <param name="output"/>
+            <param name="output_scale"/>
+            <param name="output_block_scale"/>
+          </params>
+          <metrics complexity="53"/>
+        </function>
+      </file>
+      <file path="vllm/v1/attention/backends/gdn_attn.py" language="python">
+        <function name="build" kind="method">
+          <source line="168"/>
+          <receiver type="GDNAttentionMetadataBuilder"/>
+          <params>
+            <param name="common_prefix_len"/>
+            <param name="common_attn_metadata"/>
+            <param name="num_accepted_tokens"/>
+            <param name="num_decode_draft_tokens_cpu"/>
+            <param name="fast_build"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/v1/attention/ops/triton_unified_attention.py" language="python">
+        <function name="kernel_unified_attention" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="output_ptr"/>
+            <param name="query_ptr"/>
+            <param name="key_cache_ptr"/>
+            <param name="value_cache_ptr"/>
+            <param name="sink_ptr"/>
+            <param name="block_tables_ptr"/>
+            <param name="seq_lens_ptr"/>
+            <param name="alibi_slopes_ptr"/>
+            <param name="qq_bias_ptr"/>
+            <param name="scale"/>
+            <param name="q_scale"/>
+            <param name="k_scale"/>
+            <param name="v_scale"/>
+            <param name="out_scale"/>
+            <param name="softcap"/>
+            <param name="num_query_heads"/>
+            <param name="num_queries_per_kv"/>
+            <param name="block_table_stride"/>
+            <param name="query_stride_0"/>
+            <param name="query_stride_1"/>
+            <param name="output_stride_0"/>
+            <param name="output_stride_1"/>
+            <param name="qq_bias_stride_0"/>
+            <param name="BLOCK_SIZE"/>
+            <param name="TILE_SIZE"/>
+            <param name="HEAD_SIZE"/>
+            <param name="HEAD_SIZE_PADDED"/>
+            <param name="USE_ALIBI_SLOPES"/>
+            <param name="USE_ALIBI_SQRT"/>
+            <param name="USE_QQ_BIAS"/>
+            <param name="USE_SOFTCAP"/>
+            <param name="USE_SINKS"/>
+            <param name="SLIDING_WINDOW"/>
+            <param name="USE_CAUSAL"/>
+            <param name="USE_PER_SEQ_CAUSAL"/>
+            <param name="per_seq_causal_ptr"/>
+            <param name="USE_MM_PREFIX"/>
+            <param name="MAX_MM_RANGES"/>
+            <param name="mm_prefix_range_ptr"/>
+            <param name="stride_k_cache_0"/>
+            <param name="stride_k_cache_1"/>
+            <param name="stride_k_cache_2"/>
+            <param name="stride_k_cache_3"/>
+            <param name="stride_v_cache_0"/>
+            <param name="stride_v_cache_1"/>
+            <param name="stride_v_cache_2"/>
+            <param name="stride_v_cache_3"/>
+            <param name="query_start_len_ptr"/>
+            <param name="BLOCK_Q"/>
+            <param name="num_seqs"/>
+            <param name="BLOCK_M"/>
+            <param name="NUM_SEGMENTS_PER_SEQ"/>
+            <param name="USE_FP8"/>
+            <param name="IS_3D"/>
+            <param name="segm_output_ptr"/>
+            <param name="segm_max_ptr"/>
+            <param name="segm_expsum_ptr"/>
+            <param name="k_scale_cache_ptr"/>
+            <param name="v_scale_cache_ptr"/>
+            <param name="stride_ks_blk"/>
+            <param name="stride_ks_slot"/>
+            <param name="stride_ks_head"/>
+            <param name="stride_vs_blk"/>
+            <param name="stride_vs_slot"/>
+            <param name="stride_vs_head"/>
+            <param name="KV_QUANT_MODE"/>
+            <param name="FP8_MIN"/>
+            <param name="FP8_MAX"/>
+            <param name="CHUNK_LOOKBACK"/>
+            <param name="CHUNK_SIZE"/>
+            <param name="USE_TD"/>
+            <param name="USE_TD_QO"/>
+            <param name="Q_IS_FP8"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+        <function name="unified_attention" kind="function">
+          <source line="780"/>
+          <params>
+            <param name="q"/>
+            <param name="k"/>
+            <param name="v"/>
+            <param name="out"/>
+            <param name="cu_seqlens_q"/>
+            <param name="max_seqlen_q"/>
+            <param name="seqused_k"/>
+            <param name="max_seqlen_k"/>
+            <param name="softmax_scale"/>
+            <param name="causal"/>
+            <param name="window_size"/>
+            <param name="block_table"/>
+            <param name="softcap"/>
+            <param name="q_descale"/>
+            <param name="k_descale"/>
+            <param name="v_descale"/>
+            <param name="seq_threshold_3D"/>
+            <param name="num_par_softmax_segments"/>
+            <param name="softmax_segm_output"/>
+            <param name="softmax_segm_max"/>
+            <param name="softmax_segm_expsum"/>
+            <param name="alibi_slopes"/>
+            <param name="output_scale"/>
+            <param name="qq_bias"/>
+            <param name="sinks"/>
+            <param name="mm_prefix_range"/>
+            <param name="use_alibi_sqrt"/>
+            <param name="kv_quant_mode"/>
+            <param name="k_scale_cache"/>
+            <param name="v_scale_cache"/>
+            <param name="chunk_lookback"/>
+            <param name="use_td"/>
+          </params>
+          <metrics complexity="34"/>
+        </function>
+      </file>
+      <file path="vllm/v1/core/sched/scheduler.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="69"/>
+          <receiver type="Scheduler"/>
+          <params>
+            <param name="vllm_config"/>
+            <param name="kv_cache_config"/>
+            <param name="structured_output_manager"/>
+            <param name="block_size"/>
+            <param name="hash_block_size"/>
+            <param name="mm_registry"/>
+            <param name="include_finished_set"/>
+            <param name="log_stats"/>
+          </params>
+          <metrics complexity="31"/>
+        </function>
+        <function name="schedule" kind="method">
+          <source line="388"/>
+          <receiver type="Scheduler"/>
+          <params>
+            <param name="throttle_prefills"/>
+          </params>
+          <metrics complexity="107"/>
+        </function>
+        <function name="update_from_output" kind="method">
+          <source line="1464"/>
+          <receiver type="Scheduler"/>
+          <params>
+            <param name="scheduler_output"/>
+            <param name="model_runner_output"/>
+          </params>
+          <metrics complexity="62"/>
+        </function>
+      </file>
+      <file path="vllm/v1/engine/coordinator.py" language="python">
+        <function name="process_input_socket" kind="method">
+          <source line="188"/>
+          <receiver type="DPCoordinatorProc"/>
+          <params>
+            <param name="front_publish_address"/>
+            <param name="back_output_address"/>
+            <param name="back_publish_address"/>
+            <param name="zmq_addr_pipe"/>
+          </params>
+          <metrics complexity="35"/>
+        </function>
+      </file>
+      <file path="vllm/v1/engine/utils.py" language="python">
+        <function name="create_dp_placement_groups" kind="method">
+          <source line="521"/>
+          <receiver type="CoreEngineActorManager"/>
+          <params>
+            <param name="vllm_config"/>
+          </params>
+          <metrics complexity="23"/>
+        </function>
+        <function name="wait_for_engine_startup" kind="function">
+          <source line="1225"/>
+          <params>
+            <param name="handshake_socket"/>
+            <param name="addresses"/>
+            <param name="core_engines"/>
+            <param name="parallel_config"/>
+            <param name="coordinated_dp"/>
+            <param name="cache_config"/>
+            <param name="proc_manager"/>
+            <param name="coord_process"/>
+          </params>
+          <metrics complexity="33"/>
+        </function>
+      </file>
+      <file path="vllm/v1/executor/ray_executor.py" language="python">
+        <function name="_init_workers_ray" kind="method">
+          <source line="143"/>
+          <receiver type="RayDistributedExecutor"/>
+          <params>
+            <param name="placement_group"/>
+            <param name="ray_remote_kwargs"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/v1/sample/ops/topk_topp_triton.py" language="python">
+        <function name="_topk_topp_kernel" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="LOGITS"/>
+            <param name="LOGITS_STRIDE_0"/>
+            <param name="BUFFER"/>
+            <param name="PERCENTILE_TO_STD_TABLE"/>
+            <param name="NORMAL_CDF_TO_SIGMA_TABLE"/>
+            <param name="K"/>
+            <param name="P"/>
+            <param name="BATCH_SIZE"/>
+            <param name="VOCAB_SIZE"/>
+            <param name="MASK_VALUE"/>
+            <param name="BLOCK_SIZE"/>
+            <param name="BLOCK_SIZE_TRUNC"/>
+            <param name="TOPK_ENABLED"/>
+            <param name="TOPP_ENABLED"/>
+          </params>
+          <metrics complexity="70"/>
+        </function>
+      </file>
+      <file path="vllm/v1/sample/thinking_budget_state.py" language="python">
+        <function name="_update_think_state" kind="method">
+          <source line="234"/>
+          <receiver type="ThinkingBudgetStateHolder"/>
+          <params>
+            <param name="state"/>
+          </params>
+          <metrics complexity="42"/>
+        </function>
+        <function name="_apply_forcing_to_logits" kind="method">
+          <source line="439"/>
+          <receiver type="ThinkingBudgetStateHolder"/>
+          <params>
+            <param name="logits"/>
+            <param name="predict_bonus_token"/>
+            <param name="spec_token_ids_for_layout"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+      </file>
+      <file path="vllm/v1/spec_decode/llm_base_proposer.py" language="python">
+        <function name="propose" kind="method">
+          <source line="443"/>
+          <receiver type="SpecDecodeBaseProposer"/>
+          <params>
+            <param name="num_speculative_tokens"/>
+            <param name="target_token_ids"/>
+            <param name="target_positions"/>
+            <param name="target_hidden_states"/>
+            <param name="next_token_ids"/>
+            <param name="token_indices_to_sample"/>
+            <param name="common_attn_metadata"/>
+            <param name="sampling_metadata"/>
+            <param name="mm_embed_inputs"/>
+            <param name="num_rejected_tokens_gpu"/>
+            <param name="slot_mappings"/>
+          </params>
+          <metrics complexity="27"/>
+        </function>
+        <function name="_maybe_share_lm_head" kind="method">
+          <source line="1394"/>
+          <receiver type="SpecDecodeBaseProposer"/>
+          <params>
+            <param name="target_language_model"/>
+          </params>
+          <metrics complexity="25"/>
+        </function>
+      </file>
+      <file path="vllm/v1/structured_output/backend_outlines.py" language="python">
+        <function name="_prefix_needs_context" kind="function">
+          <source line="207"/>
+          <params>
+            <param name="parsed"/>
+          </params>
+          <metrics complexity="26"/>
+        </function>
+      </file>
+      <file path="vllm/v1/worker/gpu/model_runner.py" language="python">
+        <function name="execute_model" kind="method">
+          <source line="1101"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+            <param name="intermediate_tensors"/>
+            <param name="dummy_run"/>
+            <param name="skip_attn_for_dummy_run"/>
+            <param name="is_profile"/>
+          </params>
+          <metrics complexity="24"/>
+        </function>
+      </file>
+      <file path="vllm/v1/worker/gpu_input_batch.py" language="python">
+        <function name="add_request" kind="method">
+          <source line="336"/>
+          <receiver type="InputBatch"/>
+          <params>
+            <param name="request"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+      </file>
+      <file path="vllm/v1/worker/gpu_model_runner.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="424"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="vllm_config"/>
+            <param name="device"/>
+          </params>
+          <metrics complexity="37"/>
+        </function>
+        <function name="_update_states" kind="method">
+          <source line="1127"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+          </params>
+          <metrics complexity="60"/>
+        </function>
+        <function name="_prepare_inputs" kind="method">
+          <source line="1889"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+            <param name="num_scheduled_tokens"/>
+          </params>
+          <metrics complexity="28"/>
+        </function>
+        <function name="_build_attention_metadata" kind="method">
+          <source line="2216"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="num_tokens"/>
+            <param name="num_reqs"/>
+            <param name="max_query_len"/>
+            <param name="num_tokens_padded"/>
+            <param name="num_reqs_padded"/>
+            <param name="ubatch_slices"/>
+            <param name="logits_indices"/>
+            <param name="use_spec_decode"/>
+            <param name="for_cudagraph_capture"/>
+            <param name="num_scheduled_tokens"/>
+            <param name="cascade_attn_prefix_lens"/>
+            <param name="slot_mappings"/>
+          </params>
+          <metrics complexity="46"/>
+        </function>
+        <function name="_execute_mm_encoder" kind="method">
+          <source line="2892"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="execute_model" kind="method">
+          <source line="4056"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+            <param name="intermediate_tensors"/>
+          </params>
+          <metrics complexity="34"/>
+        </function>
+        <function name="sample_tokens" kind="method">
+          <source line="4435"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="grammar_output"/>
+          </params>
+          <metrics complexity="29"/>
+        </function>
+        <function name="propose_draft_token_ids" kind="method">
+          <source line="4891"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="scheduler_output"/>
+            <param name="sampled_token_ids"/>
+            <param name="sampling_metadata"/>
+            <param name="hidden_states"/>
+            <param name="sample_hidden_states"/>
+            <param name="aux_hidden_states"/>
+            <param name="spec_decode_metadata"/>
+            <param name="common_attn_metadata"/>
+            <param name="slot_mappings"/>
+          </params>
+          <metrics complexity="22"/>
+        </function>
+        <function name="load_model" kind="method">
+          <source line="5182"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="load_dummy_weights"/>
+          </params>
+          <metrics complexity="37"/>
+        </function>
+        <function name="_dummy_run" kind="method">
+          <source line="5697"/>
+          <receiver type="GPUModelRunner"/>
+          <params>
+            <param name="num_tokens"/>
+            <param name="cudagraph_runtime_mode"/>
+            <param name="force_attention"/>
+            <param name="uniform_decode"/>
+            <param name="allow_microbatching"/>
+            <param name="skip_eplb"/>
+            <param name="is_profile"/>
+            <param name="create_mixed_batch"/>
+            <param name="remove_lora"/>
+            <param name="is_graph_capturing"/>
+            <param name="num_active_loras"/>
+            <param name="profile_seq_lens"/>
+          </params>
+          <metrics complexity="34"/>
+        </function>
+      </file>
+      <import module="aiohttp" kind="python-package" path="requirements/common.txt" version="&gt;= 3.13.3"/>
+      <import module="annotated-types" kind="python-package" path="requirements/docs.txt" version="==0.7.0"/>
+      <import module="anthropic" kind="python-package" path="requirements/common.txt" version="&gt;= 0.71.0"/>
+      <import module="apache-tvm-ffi" kind="python-package" path="requirements/cuda.txt" version="==0.1.9"/>
+      <import module="auto-round-lib" kind="python-package" path="requirements/xpu.txt" version="&gt;=0.13.3"/>
+      <import module="babel" kind="python-package" path="requirements/docs.txt" version="==2.18.0"/>
+      <import module="backrefs" kind="python-package" path="requirements/docs.txt" version="==7.0"/>
+      <import module="blake3" kind="python-package" path="requirements/common.txt"/>
+      <import module="bracex" kind="python-package" path="requirements/docs.txt" version="==2.6"/>
+      <import module="cachetools" kind="python-package" path="requirements/common.txt"/>
+      <import module="cbor2" kind="python-package" path="requirements/common.txt"/>
+      <import module="certifi" kind="python-package" path="requirements/docs.txt" version="==2026.4.22"/>
+      <import module="charset-normalizer" kind="python-package" path="requirements/docs.txt" version="==3.4.7"/>
+      <import module="click" kind="python-package" path="requirements/docs.txt" version="==8.3.3"/>
+      <import module="cloudpickle" kind="python-package" path="requirements/common.txt"/>
+      <import module="cmake" kind="python-package" path="requirements/tpu.txt" version="&gt;=3.26.1"/>
+      <import module="colorama" kind="python-package" path="requirements/docs.txt" version="==0.4.6"/>
+      <import module="compressed-tensors" kind="python-package" path="requirements/common.txt" version="== 0.17.1"/>
+      <import module="conch-triton-kernels" kind="python-package" path="requirements/rocm.txt" version="==1.2.1"/>
+      <import module="csscompressor" kind="python-package" path="requirements/docs.txt" version="==0.9.5"/>
+      <import module="cupy-cuda13x" kind="python-package" path="requirements/kv_connectors.txt" version="&lt; 14.1.0"/>
+      <import module="datasets" kind="python-package" path="requirements/rocm.txt"/>
+      <import module="depyf" kind="python-package" path="requirements/common.txt" version="==0.20.0"/>
+      <import module="diskcache" kind="python-package" path="requirements/common.txt" version="== 5.6.3"/>
+      <import module="einops" kind="python-package" path="requirements/common.txt"/>
+      <import module="fastapi" kind="python-package" path="requirements/common.txt" version="&gt;= 0.133.0, &lt; 0.137.0"/>
+      <import module="fastsafetensors" kind="python-package" path="requirements/cuda.txt" version="&gt;= 0.3.2"/>
+      <import module="filelock" kind="python-package" path="requirements/common.txt" version="&gt;= 3.16.1"/>
+      <import module="flashinfer-cubin" kind="python-package" path="requirements/cuda.txt" version="==0.6.12"/>
+      <import module="flashinfer-python" kind="python-package" path="requirements/cuda.txt" version="==0.6.12"/>
+      <import module="ghp-import" kind="python-package" path="requirements/docs.txt" version="==2.1.0"/>
+      <import module="gitdb" kind="python-package" path="requirements/docs.txt" version="==4.0.12"/>
+      <import module="gitpython" kind="python-package" path="requirements/docs.txt" version="==3.1.50"/>
+      <import module="griffelib" kind="python-package" path="requirements/docs.txt" version="==2.0.2"/>
+      <import module="grpcio" kind="python-package" path="requirements/common.txt" version="&gt;=1.76.0"/>
+      <import module="grpcio-reflection" kind="python-package" path="requirements/common.txt" version="&gt;=1.76.0"/>
+      <import module="htmlmin2" kind="python-package" path="requirements/docs.txt" version="==0.1.13"/>
+      <import module="humming-kernels" kind="python-package" path="requirements/cuda.txt" version="==0.1.6"/>
+      <import module="idna" kind="python-package" path="requirements/docs.txt" version="==3.13"/>
+      <import module="ijson" kind="python-package" path="requirements/common.txt"/>
+      <import module="intel-extension-for-pytorch" kind="python-package" path="requirements/cpu.txt" version="==2.7.0"/>
+      <import module="intel-openmp" kind="python-package" path="requirements/cpu.txt" version="==2024.2.1"/>
+      <import module="jinja2" kind="python-package" path="requirements/tpu.txt" version="&gt;=3.1.6"/>
+      <import module="jsmin" kind="python-package" path="requirements/docs.txt" version="==3.0.1"/>
+      <import module="jsonschema" kind="python-package" path="requirements/common.txt" version="&gt;= 4.23.0"/>
+      <import module="lark" kind="python-package" path="requirements/common.txt" version="== 1.2.2"/>
+      <import module="llguidance" kind="python-package" path="requirements/common.txt" version="&gt;= 1.7.0, &lt; 1.8.0"/>
+      <import module="lm-eval" kind="python-package" path="requirements/kv_connectors_rocm.txt"/>
+      <import module="lm-format-enforcer" kind="python-package" path="requirements/common.txt" version="== 0.11.3"/>
+      <import module="lmcache" kind="python-package" path="requirements/kv_connectors.txt" version="&gt;= 0.3.9"/>
+      <import module="markdown" kind="python-package" path="requirements/docs.txt" version="==3.10.2"/>
+      <import module="markupsafe" kind="python-package" path="requirements/docs.txt" version="==3.0.3"/>
+      <import module="mcp" kind="python-package" path="requirements/common.txt"/>
+      <import module="mergedeep" kind="python-package" path="requirements/docs.txt" version="==1.3.4"/>
+      <import module="mistral-common" kind="python-package" path="requirements/common.txt" version="&gt;= 1.11.3"/>
+      <import module="mkdocs" kind="python-package" path="requirements/docs.txt" version="==1.6.1"/>
+      <import module="mkdocs-api-autonav" kind="python-package" path="requirements/docs.txt" version="==0.4.0"/>
+      <import module="mkdocs-autorefs" kind="python-package" path="requirements/docs.txt" version="==1.4.4"/>
+      <import module="mkdocs-awesome-nav" kind="python-package" path="requirements/docs.txt" version="==3.3.0"/>
+      <import module="mkdocs-gen-files" kind="python-package" path="requirements/docs.txt" version="==0.6.1"/>
+      <import module="mkdocs-get-deps" kind="python-package" path="requirements/docs.txt" version="==0.2.2"/>
+      <import module="mkdocs-git-revision-date-localized-plugin" kind="python-package" path="requirements/docs.txt" version="==1.5.1"/>
+      <import module="mkdocs-glightbox" kind="python-package" path="requirements/docs.txt" version="==0.5.2"/>
+      <import module="mkdocs-material" kind="python-package" path="requirements/docs.txt" version="==9.7.6"/>
+      <import module="mkdocs-material-extensions" kind="python-package" path="requirements/docs.txt" version="==1.3.1"/>
+      <import module="mkdocs-minify-plugin" kind="python-package" path="requirements/docs.txt" version="==0.8.0"/>
+      <import module="mkdocs-redirects" kind="python-package" path="requirements/docs.txt" version="==1.2.3"/>
+      <import module="mkdocstrings" kind="python-package" path="requirements/docs.txt" version="==1.0.4"/>
+      <import module="mkdocstrings-python" kind="python-package" path="requirements/docs.txt" version="==2.0.3"/>
+      <import module="model-hosting-container-standards" kind="python-package" path="requirements/common.txt" version="&gt;= 0.1.14, &lt; 1.0.0"/>
+      <import module="mooncake-transfer-engine" kind="python-package" path="requirements/kv_connectors.txt" version="&gt;= 0.3.8"/>
+      <import module="msgspec" kind="python-package" path="requirements/docs.txt" version="==0.21.1"/>
+      <import module="natsort" kind="python-package" path="requirements/docs.txt" version="==8.4.0"/>
+      <import module="ninja" kind="python-package" path="requirements/common.txt"/>
+      <import module="nixl" kind="python-package" path="requirements/kv_connectors.txt" version="== 1.2.0"/>
+      <import module="numba" kind="python-package" path="requirements/cpu.txt" version="== 0.65.0"/>
+      <import module="numpy" kind="python-package" path="requirements/common.txt"/>
+      <import module="nvidia-cudnn-frontend" kind="python-package" path="requirements/cuda.txt" version="&gt;=1.19.1"/>
+      <import module="nvidia-cutlass-dsl" kind="python-package" path="requirements/cuda.txt" version="==4.5.2"/>
+      <import module="openai" kind="python-package" path="requirements/common.txt" version="&gt;= 2.0.0"/>
+      <import module="openai-harmony" kind="python-package" path="requirements/common.txt" version="&gt;= 0.0.3"/>
+      <import module="opencv-python-headless" kind="python-package" path="requirements/common.txt" version="&gt;= 4.13.0"/>
+      <import module="opentelemetry-api" kind="python-package" path="requirements/common.txt" version="&gt;= 1.27.0"/>
+      <import module="opentelemetry-exporter-otlp" kind="python-package" path="requirements/common.txt" version="&gt;= 1.27.0"/>
+      <import module="opentelemetry-sdk" kind="python-package" path="requirements/common.txt" version="&gt;= 1.27.0"/>
+      <import module="opentelemetry-semantic-conventions-ai" kind="python-package" path="requirements/common.txt" version="&gt;= 0.4.1"/>
+      <import module="outlines-core" kind="python-package" path="requirements/common.txt" version="== 0.2.14"/>
+      <import module="packaging" kind="python-package" path="requirements/rocm.txt" version="&gt;=24.2"/>
+      <import module="paginate" kind="python-package" path="requirements/docs.txt" version="==0.5.7"/>
+      <import module="partial-json-parser" kind="python-package" path="requirements/common.txt"/>
+      <import module="pathspec" kind="python-package" path="requirements/docs.txt" version="==1.1.1"/>
+      <import module="peft" kind="python-package" path="requirements/rocm.txt"/>
+      <import module="pillow" kind="python-package" path="requirements/common.txt"/>
+      <import module="platformdirs" kind="python-package" path="requirements/docs.txt" version="==4.9.6"/>
+      <import module="pre-commit" kind="python-package" path="requirements/lint.txt" version="&gt;=4.5.1"/>
+      <import module="prometheus-client" kind="python-package" path="requirements/common.txt" version="&gt;= 0.18.0"/>
+      <import module="prometheus-fastapi-instrumentator" kind="python-package" path="requirements/common.txt" version="&gt;= 8.0.0"/>
+      <import module="properdocs" kind="python-package" path="requirements/docs.txt" version="==1.6.7"/>
+      <import module="protobuf" kind="python-package" path="requirements/common.txt" version="&gt;= 5.29.6, !=6.30.*, !=6.31.*, !=6.32.*, !=6.33.0.*, !=6.33.1.*, !=6.33.2.*, !=6.33.3.*, !=6.33.4.*"/>
+      <import module="psutil" kind="python-package" path="requirements/common.txt"/>
+      <import module="py-cpuinfo" kind="python-package" path="requirements/common.txt"/>
+      <import module="py-libnuma" kind="python-package" path="requirements/cpu.txt"/>
+      <import module="pybase64" kind="python-package" path="requirements/common.txt"/>
+      <import module="pydantic" kind="python-package" path="requirements/common.txt" version="&gt;= 2.12.0"/>
+      <import module="pydantic-core" kind="python-package" path="requirements/docs.txt" version="==2.46.4"/>
+      <import module="pygments" kind="python-package" path="requirements/docs.txt" version="==2.20.0"/>
+      <import module="pymdown-extensions" kind="python-package" path="requirements/docs.txt" version="==10.21.2"/>
+      <import module="pytest-asyncio" kind="python-package" path="requirements/rocm.txt"/>
+      <import module="python-dateutil" kind="python-package" path="requirements/docs.txt" version="==2.9.0.post0"/>
+      <import module="python-json-logger" kind="python-package" path="requirements/common.txt"/>
+      <import module="pyyaml" kind="python-package" path="requirements/docs.txt" version="==6.0.3"/>
+      <import module="pyyaml-env-tag" kind="python-package" path="requirements/docs.txt" version="==1.1"/>
+      <import module="pyzmq" kind="python-package" path="requirements/common.txt" version="&gt;= 25.0.0"/>
+      <import module="quack-kernels" kind="python-package" path="requirements/cuda.txt" version="&gt;=0.3.3"/>
+      <import module="ray" kind="python-package" path="requirements/tpu.txt"/>
+      <import module="regex" kind="python-package" path="requirements/docs.txt" version="==2026.4.4"/>
+      <import module="requests" kind="python-package" path="requirements/common.txt" version="&gt;= 2.26.0"/>
+      <import module="ruff" kind="python-package" path="requirements/docs.txt" version="==0.15.12"/>
+      <import module="runai-model-streamer" kind="python-package" path="requirements/rocm.txt" version="==0.15.7"/>
+      <import module="safetensors" kind="python-package" path="requirements/common.txt" version="&gt;= 0.6.2"/>
+      <import module="selectolax" kind="python-package" path="requirements/docs.txt" version="==0.4.8"/>
+      <import module="sentencepiece" kind="python-package" path="requirements/common.txt"/>
+      <import module="setproctitle" kind="python-package" path="requirements/common.txt"/>
+      <import module="setuptools" kind="python-package" path="requirements/common.txt" version="&gt;=77.0.3,&lt;81.0.0"/>
+      <import module="setuptools-rust" kind="python-package" path="requirements/rocm.txt" version="&gt;=1.9.0"/>
+      <import module="setuptools-scm" kind="python-package" path="requirements/rocm.txt" version="&gt;=8"/>
+      <import module="six" kind="python-package" path="requirements/common.txt" version="&gt;=1.16.0"/>
+      <import module="smmap" kind="python-package" path="requirements/docs.txt" version="==5.0.3"/>
+      <import module="starlette" kind="python-package" path="requirements/common.txt" version="&gt;= 1.0.1"/>
+      <import module="tblib" kind="python-package" path="requirements/kv_connectors_rocm.txt"/>
+      <import module="tensorizer" kind="python-package" path="requirements/rocm.txt" version="==2.10.1"/>
+      <import module="tiktoken" kind="python-package" path="requirements/common.txt" version="&gt;= 0.12.0"/>
+      <import module="tilelang" kind="python-package" path="requirements/cuda.txt" version="==0.1.9"/>
+      <import module="timm" kind="python-package" path="requirements/rocm.txt" version="&gt;=1.0.17"/>
+      <import module="tokenizers" kind="python-package" path="requirements/common.txt" version="&gt;= 0.21.1"/>
+      <import module="torch" kind="python-package" path="requirements/cpu.txt" version="==2.11.0+cpu"/>
+      <import module="torchaudio" kind="python-package" path="requirements/cuda.txt" version="==2.11.0"/>
+      <import module="torchvision" kind="python-package" path="requirements/cuda.txt" version="==0.26.0"/>
+      <import module="tpu-inference" kind="python-package" path="requirements/tpu.txt" version="==0.22.1"/>
+      <import module="tqdm" kind="python-package" path="requirements/common.txt"/>
+      <import module="transformers" kind="python-package" path="requirements/common.txt" version="&gt;= 5.6.0"/>
+      <import module="typing-extensions" kind="python-package" path="requirements/common.txt" version="&gt;= 4.10"/>
+      <import module="typing-inspection" kind="python-package" path="requirements/docs.txt" version="==0.4.2"/>
+      <import module="urllib3" kind="python-package" path="requirements/docs.txt" version="==2.6.3"/>
+      <import module="vllm-xpu-kernels" kind="python-package" path="requirements/xpu.txt"/>
+      <import module="watchdog" kind="python-package" path="requirements/docs.txt" version="==6.0.0"/>
+      <import module="watchfiles" kind="python-package" path="requirements/common.txt"/>
+      <import module="wcmatch" kind="python-package" path="requirements/docs.txt" version="==10.1"/>
+      <import module="wheel" kind="python-package" path="requirements/tpu.txt"/>
+      <import module="xgrammar" kind="python-package" path="requirements/common.txt" version="&gt;= 0.2.1, &lt; 1.0.0"/>
+    </layer>
+  </body>
+</srclang>

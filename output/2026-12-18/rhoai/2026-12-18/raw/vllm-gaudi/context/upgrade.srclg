@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/vllm-gaudi">
+      <commit sha="0c9988209bbe33717ac8a37f8a7b23dfc86112e0"/>
+    </repository>
+    <component>vllm-gaudi</component>
+    <extracted>2026-12-18T04:57:33Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="calibration/deepseek_gaudi2_converter.py" language="python">
+        <function name="convert_files" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="input_path"/>
+            <param name="output_path"/>
+          </params>
+          <metrics complexity="6" lines="24"/>
+          <code><![CDATA[def convert_files(input_path, output_path):
+    all_safetensors = glob(f"{input_path}/*.safetensors")
+    # sort by file name
+    all_safetensors.sort()
+    for safetensors_path in all_safetensors:
+        tensors = {}
+        print(f"processing {safetensors_path}")
+        with safe_open(safetensors_path, framework="pt", device="cpu") as tensor_file:
+            for k in tensor_file:
+                tensor = tensor_file.get_tensor(k)
+                if "proj" in k:
+                    if k.endswith("weight"):
+                        tensor = (tensor.float() * 0.5).to(torch.float8_e4m3fn)
+                    elif k.endswith("weight_scale_inv") or k.endswith("input_scale_inv"):
+                        # "scale_inv" in deepseek-r1 is actually "scale"
+                        tensor = tensor.float() * 2
+                    else:
+                        raise NotImplementedError(f"Cannot convert {k}")
+                else:
+                    print(f"skip {k}.")
+                tensors[k] = tensor
+        new_tensor_path = safetensors_path.replace(input_path, output_path)
+        print(f"saving to {new_tensor_path}")
+        save_file(tensors, new_tensor_path)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="vllm_gaudi/extension/unified.py" language="python">
+        <function name="convert_cl_aligned_tensor" kind="function">
+          <source line="166"/>
+          <params>
+            <param name="input_hpu"/>
+            <param name="reference_size"/>
+          </params>
+          <metrics complexity="1" lines="11"/>
+          <code><![CDATA[def convert_cl_aligned_tensor(input_hpu, reference_size) -> torch.tensor:
+    """Convert a CL-aligned tensor to the reference size"""
+    vec_size, pack_size = get_vecsize_packsize(input_hpu.dtype)
+    input_hpu_shape = list(reference_size)
+    input_hpu_shape[-1] = -1
+    input_hpu_shape.append(vec_size)
+    input_hpu = input_hpu.reshape(input_hpu_shape)
+    input_hpu = input_hpu[..., :pack_size]
+    input_hpu = torch.flatten(input_hpu, start_dim=-2, end_dim=-1)
+    input_hpu = input_hpu[..., :reference_size[-1]]
+    return input_hpu]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="vllm_gaudi/models/qwen3_moe.py" language="python">
+        <function name="upgrade_qwen3_moe_blocks_inplace" kind="function">
+          <source line="57"/>
+          <params>
+            <param name="language_model"/>
+          </params>
+          <metrics complexity="6" lines="21"/>
+          <code><![CDATA[def upgrade_qwen3_moe_blocks_inplace(language_model: nn.Module) -> int:
+    lm_model = getattr(language_model, "model", None)
+    layers = getattr(lm_model, "layers", None)
+    if layers is None:
+        return 0
+
+    upgraded = 0
+    for layer in layers:
+        mlp = getattr(layer, "mlp", None)
+        if mlp is None:
+            continue
+
+        if isinstance(mlp, HpuQwen3MoeSparseMoeBlock):
+            continue
+
+        if isinstance(mlp, UpstreamQwen3MoeSparseMoeBlock):
+            mlp.__class__ = HpuQwen3MoeSparseMoeBlock
+            mlp._hpu_accept_3d_installed = True
+            upgraded += 1
+
+    return upgraded]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="vllm_gaudi/ops/hpu_compressed_tensors.py" language="python">
+        <function name="_convert_all_scale_to_nn_param" kind="method">
+          <source line="825"/>
+          <receiver type="HPUCompressedTensorsKVCacheMethod"/>
+          <params>
+            <param name="module"/>
+            <param name="scale_attrs"/>
+          </params>
+          <metrics complexity="4" lines="6"/>
+          <code><![CDATA[    def _convert_all_scale_to_nn_param(self, module: torch.nn.Module, scale_attrs: list[str]) -> None:
+        for scale_attr in scale_attrs:
+            scale_value = getattr(module, scale_attr, None)
+            if scale_value is not None and not isinstance(scale_value, torch.nn.Parameter):
+                scale_param = torch.nn.Parameter(torch.tensor(scale_value, dtype=torch.float32), requires_grad=False)
+                setattr(module, scale_attr, scale_param)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="310" resolved="false"/>
+        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="311" resolved="false"/>
+        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="884" resolved="false"/>
+        <to function="_convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="825"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_files" file="calibration/deepseek_gaudi2_converter.py" line="70" resolved="false"/>
+        <to function="convert_files" file="calibration/deepseek_gaudi2_converter.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="396" resolved="false"/>
+        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_vl_moe.py" line="14" resolved="false"/>
+        <to function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_moe.py" line="57"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="397" resolved="false"/>
+        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

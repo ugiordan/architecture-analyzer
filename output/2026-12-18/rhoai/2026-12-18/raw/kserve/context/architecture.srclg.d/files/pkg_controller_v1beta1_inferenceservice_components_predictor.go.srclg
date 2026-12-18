@@ -1,0 +1,524 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/components/predictor.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="218"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="18" lines="124"/>
+          <code><![CDATA[func (p *Predictor) Reconcile(ctx context.Context, isvc *v1beta1.InferenceService) (ctrl.Result, error) {
+	var workerPodSpec *corev1.PodSpec
+	var workerObjectMeta metav1.ObjectMeta
+	multiNodeEnabled := isvc.Spec.Predictor.WorkerSpec != nil
+	isvcGeneration := strconv.FormatInt(isvc.Generation, 10)
+
+	p.Log.V(1).Info("Predictor custom annotations", "annotations", p.inferenceServiceConfig.ServiceAnnotationDisallowedList)
+	p.Log.V(1).Info("Predictor custom labels", "labels", p.inferenceServiceConfig.ServiceLabelDisallowedList)
+
+	// Reconcile modelConfig
+	if err := p.reconcileModelConfig(ctx, isvc); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	res, err := p.buildPredictorResources(ctx, isvc, multiNodeEnabled)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	podSpec := res.podSpec
+	objectMeta := res.objectMeta
+	sRuntime := res.sRuntime
+
+	// Autoscaler should be ignored when multiNodeEnabled is true
+	if multiNodeEnabled {
+		var err error
+		workerObjectMeta, workerPodSpec, err = p.reconcileWorker(sRuntime, isvc, &podSpec, res.annotations, res.predictorAnnotations, isvcGeneration)
+		if err != nil {
+			isvc.Status.PropagateRawStatusWithMessages(v1beta1.PredictorComponent, v1beta1.InvalidGPUAllocation, err.Error(), corev1.ConditionFalse)
+			return ctrl.Result{}, err
+		}
+		objectMeta.Labels[constants.InferenceServiceGenerationPodLabelKey] = isvcGeneration
+	}
+
+	p.Log.Info("Resolved main predictor container", "podSpec", podSpec)
+	var rawDeployment bool
+	var podLabelKey string
+	var podLabelValue string
+
+	// Here we allow switch between knative and vanilla deployment
+	kstatus := &knservingv1.ServiceStatus{}
+	if p.deploymentMode == constants.Standard {
+		rawDeployment = true
+		podLabelKey = constants.RawDeploymentAppLabel
+		// Reconcile canary first so CanaryStatuses is fresh when the stable
+		// minReplicas reduction decision is made below. This ensures the
+		// stable Deployment is not scaled down until canary pods are Ready.
+		expectedNames, err := p.reconcileCanaryDeployments(ctx, isvc)
+		if err != nil {
+			return ctrl.Result{}, errors.Wrapf(err, "fails to reconcile canary deployments")
+		}
+		// This is main RawKubeReconciler to create objects (deployment, svc, scaler)
+		r, err := p.reconcileRawDeployment(ctx, isvc, objectMeta, workerObjectMeta, &podSpec, workerPodSpec)
+		if err != nil {
+			isvc.Status.PropagateRawStatusWithMessages(v1beta1.PredictorComponent, "ReconcileFailed", err.Error(), corev1.ConditionFalse)
+			return ctrl.Result{}, err
+		}
+		// Clean up orphaned resources (deployments, services, HPAs, OTel collectors)
+		// whose names no longer match expected stable + canary deployment names.
+		if expectedNames != nil {
+			scope := isvcutils.OrphanScope{
+				Namespace: isvc.Namespace,
+				Labels: client.MatchingLabels{
+					constants.InferenceServicePodLabelKey: isvc.Name,
+					constants.KServiceComponentLabel:      string(v1beta1.PredictorComponent),
+				},
+				RetainNames: expectedNames,
+			}
+			if err := r.CleanupOrphans(ctx, scope); err != nil {
+				return ctrl.Result{}, errors.Wrapf(err, "fails to clean up orphaned predictor resources")
+			}
+		}
+	} else {
+		var err error
+		podLabelKey = constants.RevisionLabel
+
+		if kstatus, err = p.reconcileKnativeDeployment(ctx, isvc, &objectMeta, &podSpec); err != nil {
+			isvc.Status.PropagateRawStatusWithMessages(v1beta1.PredictorComponent, "ReconcileFailed", err.Error(), corev1.ConditionFalse)
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Handle InferenceService status updates based on the force stop annotation.
+	// If true, transition the service to a stopped and unready state; otherwise, ensure it's not marked as stopped.
+	if utils.GetForceStopRuntime(isvc) {
+		// Exit early if we have already set the predictor's status to stopped
+		existingPredictorCondition := isvc.Status.GetCondition(v1beta1.PredictorReady)
+		if existingPredictorCondition != nil && existingPredictorCondition.Status == corev1.ConditionFalse && existingPredictorCondition.Reason == v1beta1.StoppedISVCReason {
+			return ctrl.Result{}, nil
+		}
+
+		// Preserve the deployment mode value
+		deployMode := isvc.Status.DeploymentMode
+
+		// Clear all statuses
+		isvc.Status = v1beta1.InferenceServiceStatus{}
+		isvc.Status.DeploymentMode = deployMode
+
+		// Set the predictor's ready condition to false
+		isvc.Status.SetCondition(v1beta1.PredictorReady, &apis.Condition{
+			Type:   v1beta1.PredictorReady,
+			Status: corev1.ConditionFalse,
+			Reason: v1beta1.StoppedISVCReason,
+		})
+
+		return ctrl.Result{}, nil
+	}
+
+	statusSpec := isvc.Status.Components[v1beta1.PredictorComponent]
+	if rawDeployment {
+		podLabelValue = constants.GetRawServiceLabel(objectMeta.Name)
+	} else {
+		podLabelValue = statusSpec.LatestCreatedRevision
+	}
+	predictorPods, err := isvcutils.ListPodsByLabel(ctx, p.client, isvc.Namespace, podLabelKey, podLabelValue)
+	if err != nil {
+		return ctrl.Result{}, errors.Wrapf(err, "fails to list inferenceservice pods by label")
+	}
+
+	if isvc.Status.PropagateModelStatus(statusSpec, predictorPods, rawDeployment, kstatus) {
+		return ctrl.Result{}, nil
+	} else {
+		return ctrl.Result{RequeueAfter: time.Second}, nil
+	}
+}]]></code>
+        </function>
+        <function name="reconcileModelConfig" kind="function">
+          <source line="343"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (p *Predictor) reconcileModelConfig(ctx context.Context, isvc *v1beta1.InferenceService) error {
+	configMapReconciler := modelconfig.NewModelConfigReconciler(p.client, p.clientset, p.scheme)
+	return configMapReconciler.Reconcile(ctx, isvc)
+}]]></code>
+        </function>
+        <function name="reconcileModel" kind="function">
+          <source line="379"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="multiNodeEnabled" type="bool"/>
+          </params>
+          <metrics complexity="12" lines="93"/>
+          <code><![CDATA[func (p *Predictor) reconcileModel(ctx context.Context, isvc *v1beta1.InferenceService, multiNodeEnabled bool) (v1alpha1.ServingRuntimeSpec, map[string]string, error) {
+	var sRuntime v1alpha1.ServingRuntimeSpec
+	var runtimeAnnotations map[string]string
+
+	if isvc.Spec.Predictor.Model.Runtime != nil {
+		// Get runtime and annotations
+		r, annotations, err, isClusterServingRuntime := isvcutils.GetServingRuntime(ctx, p.client, *isvc.Spec.Predictor.Model.Runtime, isvc.Namespace)
+		if err != nil {
+			isvc.Status.UpdateModelTransitionStatus(v1beta1.InvalidSpec, &v1beta1.FailureInfo{
+				Reason:  v1beta1.RuntimeNotRecognized,
+				Message: "Waiting for runtime to become available",
+			})
+			return sRuntime, nil, err
+		}
+		runtimeAnnotations = annotations
+
+		if r.IsDisabled() {
+			isvc.Status.UpdateModelTransitionStatus(v1beta1.InvalidSpec, &v1beta1.FailureInfo{
+				Reason:  v1beta1.RuntimeDisabled,
+				Message: "Specified runtime is disabled",
+			})
+			return sRuntime, nil, fmt.Errorf("specified runtime %s is disabled", *isvc.Spec.Predictor.Model.Runtime)
+		}
+
+		if isvc.Spec.Predictor.Model.ProtocolVersion != nil &&
+			!r.IsProtocolVersionSupported(*isvc.Spec.Predictor.Model.ProtocolVersion) {
+			isvc.Status.UpdateModelTransitionStatus(v1beta1.InvalidSpec, &v1beta1.FailureInfo{
+				Reason:  v1beta1.NoSupportingRuntime,
+				Message: "Specified runtime does not support specified protocol version",
+			})
+			return sRuntime, nil, fmt.Errorf("specified runtime %s does not support specified protocol version", *isvc.Spec.Predictor.Model.Runtime)
+		}
+
+		// Verify that the selected runtime supports the specified framework.
+		if !isvc.Spec.Predictor.Model.RuntimeSupportsModel(r) {
+			isvc.Status.UpdateModelTransitionStatus(v1beta1.InvalidSpec, &v1beta1.FailureInfo{
+				Reason:  v1beta1.NoSupportingRuntime,
+				Message: "Specified runtime does not support specified framework/version",
+			})
+			return sRuntime, nil, fmt.Errorf("specified runtime %s does not support specified framework/version", *isvc.Spec.Predictor.Model.Runtime)
+		}
+
+		// set runtime defaults after validation
+		isvc.SetRuntimeDefaults(runtimeAnnotations)
+
+		sRuntime = *r
+		if isClusterServingRuntime {
+			isvc.Status.ClusterServingRuntimeName = *isvc.Spec.Predictor.Model.Runtime
+			isvc.Status.ServingRuntimeName = ""
+		} else {
+			isvc.Status.ServingRuntimeName = *isvc.Spec.Predictor.Model.Runtime
+			isvc.Status.ClusterServingRuntimeName = ""
+		}
+	} else {
+		runtimes, err := isvc.Spec.Predictor.Model.GetSupportingRuntimes(ctx, p.client, isvc.Namespace, false, multiNodeEnabled)
+		if err != nil {
+			return sRuntime, nil, err
+		}
+		if len(runtimes) == 0 {
+			isvc.Status.UpdateModelTransitionStatus(v1beta1.InvalidSpec, &v1beta1.FailureInfo{
+				Reason:  v1beta1.NoSupportingRuntime,
+				Message: "No runtime found to support specified framework/version",
+			})
+			return sRuntime, nil, fmt.Errorf("no runtime found to support predictor with model type: %v", isvc.Spec.Predictor.Model.ModelFormat)
+		}
+		// Get first supporting runtime.
+		sRuntime = runtimes[0].Spec
+		isvc.Spec.Predictor.Model.Runtime = &runtimes[0].Name
+		_, annotations, _, isClusterServingRuntime := isvcutils.GetServingRuntime(ctx, p.client, runtimes[0].Name, isvc.Namespace)
+		runtimeAnnotations = annotations
+		if isClusterServingRuntime {
+			isvc.Status.ClusterServingRuntimeName = runtimes[0].Name
+			isvc.Status.ServingRuntimeName = ""
+		} else {
+			isvc.Status.ServingRuntimeName = runtimes[0].Name
+			isvc.Status.ClusterServingRuntimeName = ""
+		}
+
+		// set runtime defaults for auto-selected runtime
+		isvc.SetRuntimeDefaults(runtimeAnnotations)
+	}
+	// assign protocol version to inferenceservice based on runtime selected
+	if isvc.Spec.Predictor.Model.ProtocolVersion == nil {
+		protocolVersion := constants.GetProtocolVersionString(
+			constants.ProtocolVersion(
+				v1beta1.GetProtocolVersionPriority(sRuntime.ProtocolVersions),
+			),
+		)
+		isvc.Spec.Predictor.Model.ProtocolVersion = &protocolVersion
+	}
+
+	return sRuntime, runtimeAnnotations, nil
+}]]></code>
+        </function>
+        <function name="reconcileWorker" kind="function">
+          <source line="575"/>
+          <params>
+            <param name="sRuntime" type="v1alpha1.ServingRuntimeSpec"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="annotations" type="map[string]string"/>
+            <param name="predictorAnnotations" type="map[string]string"/>
+            <param name="isvcGeneration" type="string"/>
+          </params>
+          <metrics complexity="2" lines="34"/>
+          <code><![CDATA[func (p *Predictor) reconcileWorker(sRuntime v1alpha1.ServingRuntimeSpec, isvc *v1beta1.InferenceService, podSpec *corev1.PodSpec, annotations, predictorAnnotations map[string]string, isvcGeneration string) (metav1.ObjectMeta, *corev1.PodSpec, error) {
+	var workerObjectMeta metav1.ObjectMeta
+	var workerPodSpec *corev1.PodSpec
+	var err error
+
+	sRuntimeWorkerAnnotations := sRuntime.WorkerSpec.Annotations
+	sRuntimeWorkerLabels := sRuntime.WorkerSpec.Labels
+
+	if workerPodSpec, err = multiNodeProcess(sRuntime, isvc, podSpec, annotations, isvcGeneration); err != nil {
+		return workerObjectMeta, workerPodSpec, err
+	}
+
+	workerObjectMeta = metav1.ObjectMeta{
+		Name:      constants.PredictorWorkerServiceName(isvc.Name),
+		Namespace: isvc.Namespace,
+		Labels: utils.Union(
+			sRuntimeWorkerLabels,
+			isvc.Labels,
+			isvc.Spec.Predictor.Labels,
+			map[string]string{
+				constants.InferenceServiceGenerationPodLabelKey: isvcGeneration,
+				constants.InferenceServicePodLabelKey:           isvc.Name,
+				constants.KServiceComponentLabel:                string(v1beta1.PredictorComponent),
+			},
+		),
+		Annotations: utils.Union(
+			sRuntimeWorkerAnnotations,
+			annotations,
+			predictorAnnotations,
+		),
+	}
+
+	return workerObjectMeta, workerPodSpec, nil
+}]]></code>
+        </function>
+        <function name="reconcileRawDeployment" kind="function">
+          <source line="821"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="objectMeta" type="metav1.ObjectMeta"/>
+            <param name="workerObjectMeta" type="metav1.ObjectMeta"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="workerPodSpec" type="*corev1.PodSpec"/>
+          </params>
+          <metrics complexity="9" lines="49"/>
+          <code><![CDATA[func (p *Predictor) reconcileRawDeployment(ctx context.Context, isvc *v1beta1.InferenceService, objectMeta, workerObjectMeta metav1.ObjectMeta, podSpec, workerPodSpec *corev1.PodSpec) (*raw.RawKubeReconciler, error) {
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(ctx, p.clientset)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get InferenceService ConfigMap")
+	}
+
+	storageInitializerConfig, err := v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get StorageInitializer config")
+	}
+
+	modelStorageSpec := isvc.Spec.Predictor.GetImplementation().GetStorageSpec()
+	credentialBuilder := credentials.NewCredentialBuilder(p.client, p.clientset, isvcConfigMap)
+
+	var storageContainerSpec *v1alpha1.StorageContainerSpec
+	if len(isvc.Spec.Predictor.StorageUris) > 0 {
+		storageContainerSpec, err = pod.GetStorageContainerSpec(ctx, isvc.Spec.Predictor.StorageUris[0].Uri, isvc.Spec.Predictor.StorageContainerName, p.client)
+		if err != nil {
+			return nil, errors.Wrapf(err, "failed to get storage container spec")
+		}
+	}
+
+	var storageSpec *v1beta1.StorageSpec
+	if modelStorageSpec != nil {
+		storageSpec = &modelStorageSpec.StorageSpec
+	}
+
+	componentExt := isvc.Spec.Predictor.ComponentExtensionSpec
+	adjustStableMinReplicasForCanaries(isvc, &componentExt)
+
+	r, err := raw.NewRawKubeReconciler(ctx, p.client, p.clientset, p.scheme, objectMeta, workerObjectMeta, &componentExt,
+		podSpec, workerPodSpec, &isvc.Spec.Predictor.StorageUris, storageInitializerConfig, storageSpec, credentialBuilder, storageContainerSpec)
+	if err != nil {
+		return nil, errors.Wrapf(err, "fails to create NewRawKubeReconciler for predictor")
+	}
+
+	deploymentList, err := r.Reconcile(ctx, isvc)
+	if err != nil {
+		return nil, errors.Wrapf(err, "fails to reconcile predictor")
+	}
+
+	propagatePlatformWorkloadStatus(isvc, r.Workload)
+
+	if !utils.GetForceStopRuntime(isvc) {
+		isvc.Status.PropagateRawStatus(v1beta1.PredictorComponent, deploymentList, r.URL)
+	}
+
+	return r, nil
+}]]></code>
+        </function>
+        <function name="reconcileKnativeDeployment" kind="function">
+          <source line="871"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="objectMeta" type="*metav1.ObjectMeta"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+          </params>
+          <metrics complexity="9" lines="44"/>
+          <code><![CDATA[func (p *Predictor) reconcileKnativeDeployment(ctx context.Context, isvc *v1beta1.InferenceService, objectMeta *metav1.ObjectMeta, podSpec *corev1.PodSpec) (*knservingv1.ServiceStatus, error) {
+	objectMeta.Annotations = knutils.ValidateInitialScaleAnnotationWithReplicas(objectMeta.Annotations, p.allowZeroInitialScale, isvc.Spec.Predictor.MinReplicas, p.Log)
+
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(ctx, p.clientset)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get InferenceService ConfigMap")
+	}
+
+	storageInitializerConfig, err := v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to get StorageInitializer config")
+	}
+
+	modelStorageSpec := isvc.Spec.Predictor.GetImplementation().GetStorageSpec()
+	credentialBuilder := credentials.NewCredentialBuilder(p.client, p.clientset, isvcConfigMap)
+
+	var storageContainerSpec *v1alpha1.StorageContainerSpec
+	if len(isvc.Spec.Predictor.StorageUris) > 0 {
+		storageContainerSpec, err = pod.GetStorageContainerSpec(ctx, isvc.Spec.Predictor.StorageUris[0].Uri, isvc.Spec.Predictor.StorageContainerName, p.client)
+		if err != nil {
+			return nil, errors.Wrapf(err, "failed to get storage container spec")
+		}
+	}
+
+	var storageSpec *v1beta1.StorageSpec
+	if modelStorageSpec != nil {
+		storageSpec = &modelStorageSpec.StorageSpec
+	}
+
+	r := knative.NewKsvcReconciler(ctx, p.client, p.scheme, *objectMeta, &isvc.Spec.Predictor.ComponentExtensionSpec,
+		podSpec, isvc.Status.Components[v1beta1.PredictorComponent], p.inferenceServiceConfig.ServiceLabelDisallowedList, &isvc.Spec.Predictor.StorageUris, storageInitializerConfig, storageSpec, credentialBuilder, storageContainerSpec)
+
+	if err := controllerutil.SetControllerReference(isvc, r.Service, p.scheme); err != nil {
+		return nil, errors.Wrapf(err, "fails to set owner reference for predictor")
+	}
+	kstatus, err := r.Reconcile(ctx)
+	if err != nil {
+		return nil, errors.Wrapf(err, "fails to reconcile predictor")
+	}
+	if !utils.GetForceStopRuntime(isvc) {
+		isvc.Status.PropagateStatus(v1beta1.PredictorComponent, kstatus)
+	}
+	return kstatus, nil
+}]]></code>
+        </function>
+        <function name="reconcileCanaryDeployments" kind="function">
+          <source line="973"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="12" lines="95"/>
+          <code><![CDATA[func (p *Predictor) reconcileCanaryDeployments(ctx context.Context, isvc *v1beta1.InferenceService) (sets.Set[string], error) {
+	stableName := constants.PredictorServiceName(isvc.Name, isvc.Spec.Predictor.Name)
+	expectedNames := sets.New(stableName)
+
+	// Add stable worker deployment and services if multi-node is enabled
+	if isvc.Spec.Predictor.WorkerSpec != nil {
+		isvcGeneration := strconv.FormatInt(isvc.Generation, 10)
+		// Worker deployment
+		expectedNames.Insert(constants.PredictorWorkerServiceName(isvc.Name))
+		// Head headless service
+		expectedNames.Insert(constants.GetHeadServiceName(stableName, isvcGeneration))
+		// Worker headless service
+		expectedNames.Insert(constants.GetWorkerServiceName(stableName, isvcGeneration))
+	}
+
+	stablePredictor := isvc.Spec.Predictor
+
+	for i := range isvc.Spec.Canary {
+		canary := &isvc.Spec.Canary[i]
+		canaryName := constants.PredictorServiceName(isvc.Name, canary.Predictor.Name)
+		expectedNames.Insert(canaryName)
+
+		replicas := canaryReplicaCount(isvc, canary)
+		canaryPredictor, err := buildCanaryPredictor(stablePredictor, *canary, replicas)
+		if err != nil {
+			return nil, err
+		}
+
+		canaryISVC := isvc.DeepCopy()
+		canaryISVC.Spec.Predictor = canaryPredictor
+		res, err := p.buildPredictorResources(ctx, canaryISVC, false)
+		if err != nil {
+			return nil, errors.Wrapf(err, "fails to build resources for canary %s", canary.Predictor.Name)
+		}
+
+		componentExt := v1beta1.ComponentExtensionSpec{}
+		componentExt.MinReplicas = &replicas
+
+		r, err := raw.NewRawKubeReconciler(ctx, p.client, p.clientset, p.scheme, res.objectMeta, metav1.ObjectMeta{},
+			&componentExt, &res.podSpec, nil, nil, nil, nil, nil, nil)
+		if err != nil {
+			return nil, errors.Wrapf(err, "fails to create canary reconciler for %s", canary.Predictor.Name)
+		}
+
+		if _, err := r.Reconcile(ctx, isvc); err != nil {
+			return nil, errors.Wrapf(err, "fails to reconcile canary %s", canary.Predictor.Name)
+		}
+		p.Log.Info("Reconciled canary deployment", "canary", canary.Predictor.Name, "trafficPercent", canary.TrafficPercent)
+	}
+
+	// Update canary status
+	var canaryStatuses []v1beta1.CanaryStatus
+	allReady := true
+	for i := range isvc.Spec.Canary {
+		canary := &isvc.Spec.Canary[i]
+		canaryName := constants.PredictorServiceName(isvc.Name, canary.Predictor.Name)
+
+		deploy := &appsv1.Deployment{}
+		ready := false
+		if err := p.client.Get(ctx, client.ObjectKey{Name: canaryName, Namespace: isvc.Namespace}, deploy); err == nil {
+			ready = deploy.Status.AvailableReplicas > 0
+		}
+		if !ready {
+			allReady = false
+		}
+
+		canaryStatuses = append(canaryStatuses, v1beta1.CanaryStatus{
+			Name:           canary.Predictor.Name,
+			Ready:          ready,
+			TrafficPercent: canary.TrafficPercent,
+		})
+	}
+	isvc.Status.CanaryStatuses = canaryStatuses
+
+	if len(isvc.Spec.Canary) > 0 {
+		status := corev1.ConditionTrue
+		reason := "AllCanariesReady"
+		if utils.GetForceStopRuntime(isvc) {
+			status = corev1.ConditionFalse
+			reason = string(v1beta1.StoppedISVCReason)
+		} else if !allReady {
+			status = corev1.ConditionFalse
+			reason = "CanariesNotReady"
+		}
+		isvc.Status.SetCondition(v1beta1.CanaryPredictorReady, &apis.Condition{
+			Type:   v1beta1.CanaryPredictorReady,
+			Status: status,
+			Reason: reason,
+		})
+	} else {
+		isvc.Status.ClearCondition(v1beta1.CanaryPredictorReady)
+	}
+
+	return expectedNames, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

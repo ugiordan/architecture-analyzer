@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/ml-metadata">
+      <commit sha="74866c29c7268ea622b5b0758b599886eb88acd9"/>
+    </repository>
+    <component>ml-metadata</component>
+    <extracted>2026-12-18T04:56:43Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="ml_metadata/metadata_store/metadata_store.go" language="go">
+        <function name="convertToInt64ArrayFromArtifactTypeIDs" kind="function">
+          <source line="640"/>
+          <params>
+            <param name="tids" type="[]ArtifactTypeID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromArtifactTypeIDs(tids []ArtifactTypeID) []int64 {
+	ids := make([]int64, len(tids))
+	for i, v := range tids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertToInt64ArrayFromExecutionTypeIDs" kind="function">
+          <source line="648"/>
+          <params>
+            <param name="tids" type="[]ExecutionTypeID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromExecutionTypeIDs(tids []ExecutionTypeID) []int64 {
+	ids := make([]int64, len(tids))
+	for i, v := range tids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertToInt64ArrayFromContextTypeIDs" kind="function">
+          <source line="656"/>
+          <params>
+            <param name="tids" type="[]ContextTypeID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromContextTypeIDs(tids []ContextTypeID) []int64 {
+	ids := make([]int64, len(tids))
+	for i, v := range tids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertToInt64ArrayFromArtifactIDs" kind="function">
+          <source line="664"/>
+          <params>
+            <param name="aids" type="[]ArtifactID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromArtifactIDs(aids []ArtifactID) []int64 {
+	ids := make([]int64, len(aids))
+	for i, v := range aids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertToInt64ArrayFromExecutionIDs" kind="function">
+          <source line="672"/>
+          <params>
+            <param name="eids" type="[]ExecutionID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromExecutionIDs(eids []ExecutionID) []int64 {
+	ids := make([]int64, len(eids))
+	for i, v := range eids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertToInt64ArrayFromContextIDs" kind="function">
+          <source line="680"/>
+          <params>
+            <param name="cids" type="[]ContextID"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertToInt64ArrayFromContextIDs(cids []ContextID) []int64 {
+	ids := make([]int64, len(cids))
+	for i, v := range cids {
+		ids[i] = int64(v)
+	}
+	return ids
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="ml_metadata/metadata_store/metadata_store_test.py" language="python">
+        <function name="test_enable_metadata_store_upgrade_migration" kind="method">
+          <source line="2596"/>
+          <receiver type="MetadataStoreTest"/>
+          <metrics complexity="2" lines="20"/>
+          <code><![CDATA[  def test_enable_metadata_store_upgrade_migration(self):
+    # create a metadata store and downgrade to version 0
+    db_file = os.path.join(absltest.get_default_test_tmpdir(),
+                           self._get_test_db_name())
+    if os.path.exists(db_file):
+      os.remove(db_file)
+    connection_config = metadata_store_pb2.ConnectionConfig()
+    connection_config.sqlite.filename_uri = db_file
+    mlmd.MetadataStore(connection_config)
+    mlmd.downgrade_schema(connection_config, 0)
+
+    upgrade_conn_config = metadata_store_pb2.ConnectionConfig()
+    upgrade_conn_config.sqlite.filename_uri = db_file
+    with self.assertRaisesRegex(RuntimeError, "chema migration is disabled"):
+      # if disabled then the store cannot be used.
+      mlmd.MetadataStore(upgrade_conn_config)
+
+    # if enable, then the store can be created
+    mlmd.MetadataStore(upgrade_conn_config, enable_upgrade_migration=True)
+    os.remove(db_file)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromContextTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="243" resolved="false"/>
+        <to function="convertToInt64ArrayFromContextTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="656"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromExecutionIDs" file="ml_metadata/metadata_store/metadata_store.go" line="336" resolved="false"/>
+        <to function="convertToInt64ArrayFromExecutionIDs" file="ml_metadata/metadata_store/metadata_store.go" line="672"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromArtifactIDs" file="ml_metadata/metadata_store/metadata_store.go" line="491" resolved="false"/>
+        <to function="convertToInt64ArrayFromArtifactIDs" file="ml_metadata/metadata_store/metadata_store.go" line="664"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromArtifactTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="135" resolved="false"/>
+        <to function="convertToInt64ArrayFromArtifactTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="640"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromExecutionIDs" file="ml_metadata/metadata_store/metadata_store.go" line="502" resolved="false"/>
+        <to function="convertToInt64ArrayFromExecutionIDs" file="ml_metadata/metadata_store/metadata_store.go" line="672"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromContextIDs" file="ml_metadata/metadata_store/metadata_store.go" line="348" resolved="false"/>
+        <to function="convertToInt64ArrayFromContextIDs" file="ml_metadata/metadata_store/metadata_store.go" line="680"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromExecutionTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="189" resolved="false"/>
+        <to function="convertToInt64ArrayFromExecutionTypeIDs" file="ml_metadata/metadata_store/metadata_store.go" line="648"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInt64ArrayFromArtifactIDs" file="ml_metadata/metadata_store/metadata_store.go" line="324" resolved="false"/>
+        <to function="convertToInt64ArrayFromArtifactIDs" file="ml_metadata/metadata_store/metadata_store.go" line="664"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

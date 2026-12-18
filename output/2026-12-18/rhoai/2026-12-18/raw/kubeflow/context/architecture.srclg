@@ -1,0 +1,1834 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/kubeflow">
+      <commit sha="be77effe3e72034d0de61d7062444d523b941ff5"/>
+    </repository>
+    <component>kubeflow</component>
+    <extracted>2026-12-18T04:51:57Z</extracted>
+    <layer name="architecture"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="components/notebook-controller/chaostests/chaos_test.go" language="go">
+        <function name="newChaosReconciler" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="faultCfg" type="*sdk.FaultConfig"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func newChaosReconciler(faultCfg *sdk.FaultConfig) *controllers.NotebookReconciler {
+	chaosClient := sdk.NewChaosClient(cli, faultCfg)
+	return &controllers.NotebookReconciler{
+		Client:        chaosClient,
+		Log:           ctrl.Log.WithName("chaos-test"),
+		Scheme:        scheme.Scheme,
+		Metrics:       chaosMetrics,
+		EventRecorder: record.NewFakeRecorder(10),
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="components/notebook-controller/controllers/culling_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="87"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="18" lines="118"/>
+          <code><![CDATA[func (r *CullingReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := r.Log.WithValues("culler", req.NamespacedName)
+	log.Info("Reconciliation loop started")
+
+	instance := &v1beta1.Notebook{}
+	err := r.Get(context.TODO(), req.NamespacedName, instance)
+	if err != nil && apierrs.IsNotFound(err) {
+		// we'll ignore not-found errors, since they can't be fixed by an immediate
+		// requeue (we'll need to wait for a new notification), and we can get them
+		// on deleted requests.
+		return ctrl.Result{}, nil
+	} else if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Won't check for culling when a Notebook is being culled/stopped
+	// Remove LAST_ACTIVITY_ANNOTATION and LAST_ACTIVITY_TIMESTAMP_CHECK
+	// annotations for CR objects
+	if StopAnnotationIsSet(instance.ObjectMeta) {
+		log.Info("Notebook is already stopping")
+		err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			if err := r.Get(ctx, req.NamespacedName, instance); err != nil {
+				return err
+			}
+			removeAnnotations(&instance.ObjectMeta, r.Log)
+			return r.Update(ctx, instance)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// Ensure that the underlying Notebook Pod exists
+	foundPod := &corev1.Pod{}
+	err = r.Get(ctx, types.NamespacedName{Name: instance.Name + "-0", Namespace: instance.Namespace}, foundPod)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Pod not found...Will remove last-activity annotation...")
+		err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			if err := r.Get(ctx, req.NamespacedName, instance); err != nil {
+				return err
+			}
+			removeAnnotations(&instance.ObjectMeta, r.Log)
+			return r.Update(ctx, instance)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Initialize culling (last-activity and last-activity-check-timestamp) annotations
+	if !annotationsExist(instance) {
+		log.Info("No annotations found. Initializing last-activity and last-activity-check-timestamp annotations")
+		err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			if err := r.Get(ctx, req.NamespacedName, instance); err != nil {
+				return err
+			}
+			initializeAnnotations(&instance.ObjectMeta)
+			return r.Update(ctx, instance)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Check if culling period has passed (IDLENESS_CHECK_PERIOD ~ default 1 min)
+	if !cullingCheckPeriodHasPassed(instance.ObjectMeta, r.Log) {
+		log.Info("Not enough time has passed. Won't check for culling.")
+		return ctrl.Result{RequeueAfter: getRequeueTime()}, nil
+	}
+
+	// Query notebook activity from kernels/terminals API
+	// This is done outside the retry loop as it doesn't depend on the CR state
+	nm, ns := instance.Name, instance.Namespace
+	log.Info("Updating the last-activity annotation. Checking /api/kernels")
+	kernels := getNotebookApiKernels(nm, ns, r.Log)
+	log.Info("last-activity annotation exists. Checking /api/terminals")
+	terminals := getNotebookApiTerminals(nm, ns, r.Log)
+
+	// Update annotations with retry on conflict to handle concurrent updates
+	// This consolidates all annotation updates into a single atomic operation
+	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		// Re-fetch the latest version of the Notebook CR
+		if err := r.Get(ctx, req.NamespacedName, instance); err != nil {
+			return err
+		}
+
+		// Update the LAST_ACTIVITY_ANNOTATION based on kernels/terminals activity
+		updateTimestampFromKernelsActivity(&instance.ObjectMeta, kernels, r.Log)
+		updateTimestampFromTerminalsActivity(&instance.ObjectMeta, terminals, r.Log)
+
+		// Update the LAST_ACTIVITY_CHECK_TIMESTAMP_ANNOTATION
+		updateLastCullingCheckTimestampAnnotation(&instance.ObjectMeta, r.Log)
+
+		// Check if the Notebook needs to be stopped and set stop annotation
+		if notebookIsIdle(instance.ObjectMeta, r.Log) {
+			log.Info(fmt.Sprintf(
+				"Notebook %s/%s needs culling. Updating Notebook CR Annotations...",
+				instance.Namespace, instance.Name))
+
+			// Set Stop Annotation to the Notebook CR
+			setStopAnnotation(&instance.ObjectMeta, r.Metrics, r.Log)
+		}
+
+		// Single consolidated update with all annotation changes
+		return r.Update(ctx, instance)
+	})
+
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{RequeueAfter: getRequeueTime()}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/notebook-controller/controllers/notebook_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="41" lines="204"/>
+          <code><![CDATA[func (r *NotebookReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := r.Log.WithValues("notebook", req.NamespacedName)
+	log.Info("Reconciliation loop started")
+
+	// TODO(yanniszark): Can we avoid reconciling Events and Notebook in the same queue?
+	event := &corev1.Event{}
+	getEventErr := r.Get(ctx, req.NamespacedName, event)
+	if getEventErr == nil {
+		log.Info("Found event for Notebook. Re-emitting...")
+
+		// Find the Notebook that corresponds to the triggered event
+		involvedNotebook := &v1beta1.Notebook{}
+		nbName, err := nbNameFromInvolvedObject(r.Client, &event.InvolvedObject)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		involvedNotebookKey := types.NamespacedName{Name: nbName, Namespace: req.Namespace}
+		if err := r.Get(ctx, involvedNotebookKey, involvedNotebook); err != nil {
+			log.Error(err, "unable to fetch Notebook by looking at event")
+			return ctrl.Result{}, ignoreNotFound(err)
+		}
+
+		// re-emit the event in the Notebook CR
+		log.Info("Emitting Notebook Event.", "Event", event)
+		r.EventRecorder.Eventf(involvedNotebook, event.Type, event.Reason,
+			"Reissued from %s/%s: %s", strings.ToLower(event.InvolvedObject.Kind), event.InvolvedObject.Name, event.Message)
+		return ctrl.Result{}, nil
+	}
+
+	if getEventErr != nil && !apierrs.IsNotFound(getEventErr) {
+		return ctrl.Result{}, getEventErr
+	}
+	// If not found, continue. Is not an event.
+	instance := &v1beta1.Notebook{}
+	if err := r.Get(ctx, req.NamespacedName, instance); err != nil {
+		log.Error(err, "unable to fetch Notebook")
+		return ctrl.Result{}, ignoreNotFound(err)
+	}
+
+	// jupyter-web-app deletes objects using foreground deletion policy, Notebook CR will stay until all owned objects are deleted
+	// reconcile loop might keep on trying to recreate the resources that the API server tries to delete.
+	// so when Notebook CR is terminating, reconcile loop should do nothing
+
+	if !instance.DeletionTimestamp.IsZero() {
+		return ctrl.Result{}, nil
+	}
+
+	// check if Notebook Name length is greater than 52
+	// as controller-service include as hash (len 11) as label
+	// controller-service-hash that shouldn't exceed 63 chars.
+	isGenerateName := false
+	if len(instance.Name) > MaxStatefulsetNameLength {
+		log.Info("Notebook name is too long, it can be {MaxStatefulsetNameLength} chars long at most")
+		isGenerateName = true
+	}
+
+	// Reconcile StatefulSet
+	ss := generateStatefulSet(instance, isGenerateName)
+	if err := ctrl.SetControllerReference(instance, ss, r.Scheme); err != nil {
+		return ctrl.Result{}, err
+	}
+	// Check if the StatefulSet already exists
+	foundStateful := &appsv1.StatefulSet{}
+	namespacedStatefulSets := &appsv1.StatefulSetList{}
+	err := r.List(ctx, namespacedStatefulSets, client.InNamespace(ss.Namespace))
+	if err != nil {
+		log.Error(err, "error listing StatefulSets")
+		return ctrl.Result{}, err
+	}
+
+	for _, sts := range namespacedStatefulSets.Items {
+		if metav1.IsControlledBy(&sts, instance) {
+			foundStateful = &sts
+			break
+		}
+	}
+
+	justCreated := false
+	if foundStateful.Name == "" && foundStateful.Namespace == "" {
+		log.Info("Creating StatefulSet", "namespace", ss.Namespace, "name", ss.Name)
+		r.Metrics.NotebookCreation.WithLabelValues(ss.Namespace).Inc()
+		err = r.Create(ctx, ss)
+		justCreated = true
+		if err != nil {
+			log.Error(err, "unable to create Statefulset")
+			r.Metrics.NotebookFailCreation.WithLabelValues(ss.Namespace).Inc()
+			return ctrl.Result{}, err
+		}
+	} else if err != nil {
+		log.Error(err, "error getting Statefulset")
+		return ctrl.Result{}, err
+	}
+
+	// Copy the pod template labels, but reconciliation is not required
+	// exclusively based on the pod template labels
+	if ss.Spec.Replicas != nil && foundStateful.Spec.Replicas != nil && *ss.Spec.Replicas != *foundStateful.Spec.Replicas {
+		if !reflect.DeepEqual(foundStateful.Spec.Template.Labels, ss.Spec.Template.Labels) {
+			foundStateful.Spec.Template.Labels = ss.Spec.Template.Labels
+		}
+	}
+
+	// Update the foundStateful object and write the result back if there are any changes
+	if !justCreated && reconcilehelper.CopyStatefulSetFields(ss, foundStateful) {
+		log.Info("Updating StatefulSet", "namespace", ss.Namespace, "name", ss.Name)
+		err = r.Update(ctx, foundStateful)
+		if err != nil {
+			log.Error(err, "unable to update Statefulset")
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Reconcile service
+	service := generateService(instance)
+	if err := ctrl.SetControllerReference(instance, service, r.Scheme); err != nil {
+		return ctrl.Result{}, err
+	}
+	// Check if the Service already exists
+	foundService := &corev1.Service{}
+	justCreated = false
+	err = r.Get(ctx, types.NamespacedName{Name: service.Name, Namespace: service.Namespace}, foundService)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Creating Service", "namespace", service.Namespace, "name", service.Name)
+		err = r.Create(ctx, service)
+		justCreated = true
+		if err != nil {
+			log.Error(err, "unable to create Service")
+			return ctrl.Result{}, err
+		}
+	} else if err != nil {
+		log.Error(err, "error getting Service")
+		return ctrl.Result{}, err
+	}
+	// Update the foundService object and write the result back if there are any changes
+	if !justCreated && reconcilehelper.CopyServiceFields(service, foundService) {
+		log.Info("Updating Service\n", "namespace", service.Namespace, "name", service.Name)
+		err = r.Update(ctx, foundService)
+		if err != nil {
+			log.Error(err, "unable to update Service")
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Reconcile virtual service if we use ISTIO.
+	if os.Getenv("USE_ISTIO") == trueString {
+		err = r.reconcileVirtualService(instance)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	foundPod := &corev1.Pod{}
+	err = r.Get(ctx, types.NamespacedName{Name: ss.Name + "-0", Namespace: ss.Namespace}, foundPod)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info(fmt.Sprintf("No Pods are currently running for Notebook Server: %s in namespace: %s.", instance.Name, instance.Namespace))
+	} else if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Update Notebook CR status
+	err = updateNotebookStatus(r, instance, foundStateful, foundPod, req)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Check if annotations for the Notebook instance imply a requirement for notebook restart.
+	// This annotation is supposed to be added once a ConfigMap used in the notebook is added/updated.
+
+	annotations := instance.GetAnnotations()
+	notebookRestart, ok := annotations[AnnotationNotebookRestart]
+
+	if ok && notebookRestart == trueString {
+
+		log.Info("Annotation restart-pod is set, working on restarting the pod")
+
+		// find the pod associated with the notebook instance
+		foundPod := &corev1.Pod{}
+		err = r.Get(ctx, types.NamespacedName{Name: instance.Name + "-0", Namespace: instance.Namespace}, foundPod)
+		if err != nil && apierrs.IsNotFound(err) {
+			log.Info(fmt.Sprintf("No Pods are currently running for Notebook Server: %s in namesace: %s.", instance.Name, instance.Namespace))
+		} else if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// delete the pod associated with the notebook instance so it can be restarted
+		err = r.Delete(context.TODO(), foundPod)
+		if err != nil {
+			return ctrl.Result{}, err
+		} else {
+			// remove the "notebook-restart" annotation so that no restart is triggered for peristing notebook-restart annotations
+			delete(annotations, AnnotationNotebookRestart)
+
+			log.Info("Pod has been restarted, working on resetting annotations of the Notebook")
+			instance.SetAnnotations(annotations)
+
+			err = r.Update(ctx, instance)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileVirtualService" kind="function">
+          <source line="660"/>
+          <params>
+            <param name="instance" type="*v1beta1.Notebook"/>
+          </params>
+          <metrics complexity="9" lines="40"/>
+          <code><![CDATA[func (r *NotebookReconciler) reconcileVirtualService(instance *v1beta1.Notebook) error {
+	log := r.Log.WithValues("notebook", instance.Namespace)
+	virtualService, err := generateVirtualService(instance)
+	if err != nil {
+		log.Info("Unable to generate VirtualService...", err)
+		return err
+	}
+	if err := ctrl.SetControllerReference(instance, virtualService, r.Scheme); err != nil {
+		return err
+	}
+	// Check if the virtual service already exists.
+	foundVirtual := &unstructured.Unstructured{}
+	justCreated := false
+	foundVirtual.SetAPIVersion("networking.istio.io/v1alpha3")
+	foundVirtual.SetKind("VirtualService")
+	err = r.Get(context.TODO(), types.NamespacedName{Name: virtualServiceName(instance.Name,
+		instance.Namespace), Namespace: instance.Namespace}, foundVirtual)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Creating virtual service", "namespace", instance.Namespace, "name",
+			virtualServiceName(instance.Name, instance.Namespace))
+		err = r.Create(context.TODO(), virtualService)
+		justCreated = true
+		if err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+
+	if !justCreated && reconcilehelper.CopyVirtualService(virtualService, foundVirtual) {
+		log.Info("Updating virtual service", "namespace", instance.Namespace, "name",
+			virtualServiceName(instance.Name, instance.Namespace))
+		err = r.Update(context.TODO(), foundVirtual)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/notebook-controller/controllers/notebook_controller_test.go" language="go">
+        <function name="createMockReconciler" kind="function">
+          <source line="293"/>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func createMockReconciler() *NotebookReconciler {
+	reconciler := &NotebookReconciler{
+		Scheme: runtime.NewScheme(),
+		Log:    ctrl.Log,
+	}
+	return reconciler
+}]]></code>
+        </function>
+      </file>
+      <file path="components/notebook-controller/pkg/tls/watcher.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="_" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="5" lines="29"/>
+          <code><![CDATA[func (w *ProfileWatcher) Reconcile(ctx context.Context, _ reconcile.Request) (reconcile.Result, error) {
+	dynClient, err := dynamic.NewForConfig(w.restConfig)
+	if err != nil {
+		watcherLog.Error(err, "Failed to create dynamic client for TLS profile watch")
+		return reconcile.Result{RequeueAfter: profileRetryInterval}, nil
+	}
+
+	fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	obj, err := dynClient.Resource(apiServerGVR).Get(fetchCtx, apiserverName, metav1.GetOptions{})
+	if err != nil {
+		watcherLog.Info("TLS profile fetch did not succeed, retrying", "retryAfter", profileRetryInterval, "error", err)
+		return reconcile.Result{RequeueAfter: profileRetryInterval}, nil
+	}
+
+	rawSpec, _, _ := unstructured.NestedMap(obj.Object, "spec", "tlsSecurityProfile")
+	var currentProfile interface{} = rawSpec
+
+	if !reflect.DeepEqual(w.lastProfile, currentProfile) {
+		watcherLog.Info("TLS security profile changed, triggering restart")
+		w.lastProfile = currentProfile
+		if w.onProfileChange != nil {
+			w.onProfileChange()
+		}
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/chaostests/chaos_test.go" language="go">
+        <function name="newChaosReconciler" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="faultCfg" type="*sdk.FaultConfig"/>
+          </params>
+          <metrics complexity="1" lines="13"/>
+          <code><![CDATA[func newChaosReconciler(faultCfg *sdk.FaultConfig) *controllers.OpenshiftNotebookReconciler {
+	chaosClient := sdk.NewChaosClient(cli, faultCfg)
+	return &controllers.OpenshiftNotebookReconciler{
+		Client:        chaosClient,
+		Scheme:        cli.Scheme(),
+		Log:           ctrl.Log.WithName("chaos-test"),
+		Namespace:     controllerNamespace,
+		Config:        cfg,
+		EventRecorder: record.NewFakeRecorder(10),
+		MLflowEnabled: false,
+		GatewayURL:    "",
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/kube_rbac_proxy_tls.go" language="go">
+        <function name="reconcileKubeRbacProxyTLS" kind="function">
+          <source line="349"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="notebook" type="*nbv1.Notebook"/>
+          </params>
+          <metrics complexity="10" lines="39"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) reconcileKubeRbacProxyTLS(ctx context.Context, notebook *nbv1.Notebook) error {
+	if !KubeRbacProxyInjectionIsEnabled(notebook.ObjectMeta) {
+		return nil
+	}
+	resolved, err := loadKubeRbacProxyTLS(ctx, r.apiReader())
+	if err != nil {
+		return fmt.Errorf("resolving kube-rbac-proxy TLS settings: %w", err)
+	}
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		current := &nbv1.Notebook{}
+		if err := r.Get(ctx, types.NamespacedName{Name: notebook.Name, Namespace: notebook.Namespace}, current); err != nil {
+			return err
+		}
+		idx := kubeRbacProxyContainerIndex(current)
+		if idx < 0 {
+			return nil
+		}
+		updated := mergeKubeRbacProxyTLSArgs(current.Spec.Template.Spec.Containers[idx].Args, resolved.Args)
+		argsMatch := slices.Equal(current.Spec.Template.Spec.Containers[idx].Args, updated)
+		if notebookDefersPodTemplateChange(current) {
+			return r.deferRunningNotebookTLS(ctx, notebook, current, argsMatch)
+		}
+		if argsMatch && current.Annotations[AnnotationUpdatePending] != tlsUpdatePendingReason {
+			syncReconciledNotebook(notebook, current)
+			return nil
+		}
+		if !argsMatch {
+			current.Spec.Template.Spec.Containers[idx].Args = updated
+		}
+		clearTLSUpdatePending(current)
+		if err := r.Update(ctx, current); err != nil {
+			return err
+		}
+		syncReconciledNotebook(notebook, current)
+		r.Log.Info("Updating kube-rbac-proxy TLS arguments to match the cluster security profile",
+			"notebook", notebook.Name, "namespace", notebook.Namespace)
+		return nil
+	})
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/kube_rbac_proxy_tls_test.go" language="go">
+        <function name="tlsReconciler" kind="function">
+          <source line="641"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="12"/>
+          <code><![CDATA[func tlsReconciler(t *testing.T, objects ...client.Object) *OpenshiftNotebookReconciler {
+	t.Helper()
+	scheme := runtime.NewScheme()
+	if err := nbv1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	if err := configv1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(objects...).Build()
+	return &OpenshiftNotebookReconciler{Client: c, APIReader: c, Log: logr.Discard()}
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="214"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="62" lines="351"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", req.Name, "namespace", req.Namespace)
+
+	// Get the notebook object when a reconciliation event is triggered (create,
+	// update, delete)
+	notebook := &nbv1.Notebook{}
+	err := r.Get(ctx, req.NamespacedName, notebook)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Stop Notebook reconciliation")
+		return ctrl.Result{}, nil
+	} else if err != nil {
+		log.Error(err, "Unable to fetch the Notebook")
+		return ctrl.Result{}, err
+	}
+
+	// Handle deletion with finalizer
+	if notebook.DeletionTimestamp != nil {
+
+		// In RHOAI 2.25, there were used OAuthClient CR for each workbench.
+		// We used finalizers to remove them on the workbench destroy operation.
+		// Since RHOAI 3.0, the OAuthClient CR aren't created for workbenches anymore,
+		// but we're keeping this cleanup code here for any users migrating from 2.x -> 3.x release.
+		// Check if we have the OAuth client finalizer
+		if r.hasOAuthClientFinalizer(notebook) {
+			log.Info("Cleaning up OAuthClient before notebook deletion")
+			// Delete the OAuthClient
+			err := r.deleteOAuthClient(notebook, ctx)
+			if err != nil {
+				log.Error(err, "Failed to delete OAuthClient")
+				return ctrl.Result{}, err
+			}
+			// Remove the finalizer
+			err = r.removeOAuthClientFinalizer(notebook, ctx)
+			if err != nil {
+				log.Error(err, "Failed to remove OAuth client finalizer")
+				return ctrl.Result{}, err
+			}
+			log.Info("Successfully cleaned up OAuthClient and removed finalizer")
+		}
+
+		// Track which finalizers need to be removed and collect any cleanup errors
+		finalizersToRemove := []string{}
+		cleanupErrors := []error{}
+
+		// Clean up HTTPRoute from central namespace
+		if controllerutil.ContainsFinalizer(notebook, HTTPRouteFinalizerName) {
+			log.Info("Cleaning up HTTPRoute from central namespace")
+			err := r.DeleteHTTPRouteForNotebook(notebook, ctx)
+			if err != nil {
+				log.Error(err, "Failed to delete HTTPRoute")
+				cleanupErrors = append(cleanupErrors, err)
+			} else {
+				finalizersToRemove = append(finalizersToRemove, HTTPRouteFinalizerName)
+				log.Info("Successfully cleaned up HTTPRoute")
+			}
+		}
+
+		// Clean up ReferenceGrant if this is the last notebook in the namespace
+		if controllerutil.ContainsFinalizer(notebook, ReferenceGrantFinalizerName) {
+			log.Info("Checking if ReferenceGrant cleanup is needed")
+			err := r.DeleteReferenceGrantIfLastNotebook(notebook, ctx)
+			if err != nil {
+				log.Error(err, "Failed to delete ReferenceGrant")
+				cleanupErrors = append(cleanupErrors, err)
+			} else {
+				finalizersToRemove = append(finalizersToRemove, ReferenceGrantFinalizerName)
+				log.Info("Successfully handled ReferenceGrant cleanup")
+			}
+		}
+
+		// Notebook is being deleted - clean up kube-rbac-proxy resources
+		kubeRbacProxyCleanupSuccess := true
+		if KubeRbacProxyInjectionIsEnabled(notebook.ObjectMeta) {
+			// Clean up ClusterRoleBinding before allowing deletion
+			err = r.CleanupKubeRbacProxyClusterRoleBinding(notebook, ctx)
+			if err != nil {
+				log.Error(err, "Failed to cleanup kube-rbac-proxy ClusterRoleBinding during deletion")
+				kubeRbacProxyCleanupSuccess = false
+				cleanupErrors = append(cleanupErrors, err)
+			}
+		}
+
+		// Remove kube-rbac-proxy finalizer only if cleanup succeeded (or wasn't needed)
+		if controllerutil.ContainsFinalizer(notebook, KubeRbacProxyFinalizerName) && kubeRbacProxyCleanupSuccess {
+			finalizersToRemove = append(finalizersToRemove, KubeRbacProxyFinalizerName)
+		}
+
+		// Remove finalizers for successfully cleaned up resources with retry logic
+		// This is done even if some cleanups failed to allow partial progress and avoid race conditions
+		if len(finalizersToRemove) > 0 {
+			err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+				// Get the latest version of the notebook to avoid conflicts
+				currentNotebook := &nbv1.Notebook{}
+				if err := r.Get(ctx, types.NamespacedName{Name: notebook.Name, Namespace: notebook.Namespace}, currentNotebook); err != nil {
+					return err
+				}
+
+				// Remove all finalizers that were successfully cleaned up
+				modified := false
+				for _, finalizer := range finalizersToRemove {
+					if controllerutil.ContainsFinalizer(currentNotebook, finalizer) {
+						controllerutil.RemoveFinalizer(currentNotebook, finalizer)
+						modified = true
+					}
+				}
+
+				// Only update if we actually removed finalizers
+				if modified {
+					return r.Update(ctx, currentNotebook)
+				}
+				return nil
+			})
+
+			if err != nil {
+				log.Error(err, "Failed to remove finalizers after retries", "finalizers", finalizersToRemove)
+				return ctrl.Result{}, err
+			}
+			log.Info("Successfully removed finalizers for completed cleanups", "finalizers", finalizersToRemove)
+		}
+
+		// If there were any cleanup errors, return and retry for the remaining resources
+		if len(cleanupErrors) > 0 {
+			// Combine all errors into a single error message for better visibility
+			var combinedErr error
+			if len(cleanupErrors) == 1 {
+				combinedErr = cleanupErrors[0]
+			} else {
+				// Multiple errors - combine them
+				errMsg := fmt.Sprintf("multiple cleanup failures (%d errors): ", len(cleanupErrors))
+				for i, err := range cleanupErrors {
+					if i > 0 {
+						errMsg += "; "
+					}
+					errMsg += err.Error()
+				}
+				combinedErr = errors.New(errMsg)
+			}
+			log.Info("Some cleanup operations failed, will retry on next reconciliation", "errors", len(cleanupErrors))
+			return ctrl.Result{}, combinedErr
+		}
+
+		return ctrl.Result{}, nil
+	}
+
+	// Add finalizers for HTTPRoute and ReferenceGrant cleanup
+	// Check which finalizers need to be added
+	finalizersToAdd := []string{}
+	if !controllerutil.ContainsFinalizer(notebook, HTTPRouteFinalizerName) {
+		finalizersToAdd = append(finalizersToAdd, HTTPRouteFinalizerName)
+	}
+	if !controllerutil.ContainsFinalizer(notebook, ReferenceGrantFinalizerName) {
+		finalizersToAdd = append(finalizersToAdd, ReferenceGrantFinalizerName)
+	}
+
+	// Add finalizer if kube-rbac-proxy is enabled and finalizer is not present
+	if KubeRbacProxyInjectionIsEnabled(notebook.ObjectMeta) && !controllerutil.ContainsFinalizer(notebook, KubeRbacProxyFinalizerName) {
+		finalizersToAdd = append(finalizersToAdd, KubeRbacProxyFinalizerName)
+	}
+
+	// Add all finalizers with retry logic to handle concurrent modifications
+	if len(finalizersToAdd) > 0 {
+		err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			// Get the latest version of the notebook to avoid conflicts
+			currentNotebook := &nbv1.Notebook{}
+			if err := r.Get(ctx, types.NamespacedName{Name: notebook.Name, Namespace: notebook.Namespace}, currentNotebook); err != nil {
+				return err
+			}
+
+			// Add all missing finalizers
+			modified := false
+			for _, finalizer := range finalizersToAdd {
+				if !controllerutil.ContainsFinalizer(currentNotebook, finalizer) {
+					controllerutil.AddFinalizer(currentNotebook, finalizer)
+					modified = true
+				}
+			}
+
+			// Only update if we actually added finalizers
+			if modified {
+				return r.Update(ctx, currentNotebook)
+			}
+			return nil
+		})
+
+		if err != nil {
+			log.Error(err, "Failed to add finalizers after retries", "finalizers", finalizersToAdd)
+			return ctrl.Result{}, err
+		}
+		log.Info("Successfully added finalizers", "finalizers", finalizersToAdd)
+		return ctrl.Result{Requeue: true}, nil
+	}
+
+	config, err := r.notebookControllerConfig(ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Create Configmap with the ODH notebook certificate
+	// With the ODH 2.8 Operator, user can provide their own certificate
+	// from DSCI initializer, that provides the certs in a ConfigMap odh-trusted-ca-bundle
+	// create a separate ConfigMap for the notebook which append the user provided certs
+	// with cluster self-signed certs.
+	err = r.CreateNotebookCertConfigMap(notebook, ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	} else {
+		// If createNotebookCertConfigMap returns nil,
+		// and still the ConfigMap workbench-trusted-ca-bundle is not found,
+		// reconcile notebook to unset the env variable.
+		if r.IsConfigMapDeleted(notebook, ctx) {
+			// Unset the env variable in the notebook
+			err = r.UnsetNotebookCertConfig(notebook, ctx)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	}
+
+	// Call the Network Policies reconciler
+	err = r.ReconcileAllNetworkPolicies(notebook, ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Create/Watch and Update the pipeline-runtime-image ConfigMap on Notebook's Namespace
+	err = r.EnsureNotebookConfigMap(notebook, ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Call the Rolebinding reconciler
+	if strings.ToLower(strings.TrimSpace(os.Getenv("SET_PIPELINE_RBAC"))) == trueString {
+		err = r.ReconcileRoleBindings(notebook, ctx)
+		if err != nil {
+			log.Error(err, "Unable to Reconcile Rolebinding")
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Call the Elyra pipeline secret reconciler
+	if strings.ToLower(strings.TrimSpace(os.Getenv("SET_PIPELINE_SECRET"))) == trueString {
+		err = r.ReconcileElyraRuntimeConfigSecret(notebook, ctx)
+		if err != nil {
+			log.Error(err, "Unable to Reconcile Elyra runtime config secret")
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Reconcile ReferenceGrant to allow cross-namespace HTTPRoute backend references
+	// This must be done before creating HTTPRoutes
+	err = r.ReconcileReferenceGrant(notebook, ctx)
+	if err != nil {
+		log.Error(err, "Unable to reconcile ReferenceGrant")
+		return ctrl.Result{}, err
+	}
+
+	// Create the objects required by the kube-rbac-proxy sidecar if annotation is present
+	if KubeRbacProxyInjectionIsEnabled(notebook.ObjectMeta) {
+		// Ensure any existing regular HTTPRoute is cleaned up before creating kube-rbac-proxy objects
+		err = r.EnsureConflictingHTTPRouteAbsent(notebook, ctx, true)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Create the objects required by the kube-rbac-proxy sidecar
+		err = r.ReconcileNotebookServiceAccount(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Call the kube-rbac-proxy ClusterRoleBinding reconciler
+		err = r.ReconcileKubeRbacProxyClusterRoleBinding(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Call the kube-rbac-proxy ConfigMap reconciler
+		err = r.ReconcileKubeRbacProxyConfigMap(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Call the kube-rbac-proxy Service reconciler
+		err = r.ReconcileKubeRbacProxyService(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Call the kube-rbac-proxy HTTPRoute reconciler
+		err = r.ReconcileKubeRbacProxyHTTPRoute(notebook, ctx, config)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Write the resolved TLS flags onto the Notebook pod template when the
+		// workbench is stopped or restarting. A running workbench keeps its
+		// current pod and records the pending change for a manual restart.
+		err = r.reconcileKubeRbacProxyTLS(ctx, notebook)
+		if err != nil {
+			log.Error(err, "Unable to apply kube-rbac-proxy TLS settings")
+			return ctrl.Result{}, err
+		}
+	} else {
+		// Ensure any existing kube-rbac-proxy HTTPRoute is cleaned up before creating regular HTTPRoute
+		err = r.EnsureConflictingHTTPRouteAbsent(notebook, ctx, false)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Clean up any existing kube-rbac-proxy ClusterRoleBinding when switching away from auth mode
+		err = r.CleanupKubeRbacProxyClusterRoleBinding(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+
+		// Call the regular HTTPRoute reconciler (see notebook_route.go file)
+		err = r.ReconcileHTTPRoute(notebook, ctx, config)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Reconcile MLflow integration (RoleBinding based on mlflow-instance annotation).
+	//
+	// MLflowEnabled=false intentionally skips cleanup of existing notebooks.
+	// OwnerReferences on RoleBindings ensure they are garbage-collected when
+	// the notebook is deleted. To revoke access immediately from a running
+	// notebook, remove the opendatahub.io/mlflow-instance annotation.
+	if r.MLflowEnabled {
+		mlflowResult, err := r.ReconcileMLflowIntegration(notebook, ctx)
+		if err != nil {
+			log.Error(err, "Unable to reconcile MLflow integration")
+			return ctrl.Result{}, err
+		}
+		if mlflowResult.RequeueAfter > 0 {
+			return mlflowResult, nil
+		}
+	}
+
+	// Remove the reconciliation lock annotation
+	if ReconciliationLockIsEnabled(notebook.ObjectMeta) {
+		log.Info("Removing reconciliation lock")
+		err = r.RemoveReconciliationLock(notebook, ctx)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_dspa_secret.go" language="go">
+        <function name="ReconcileElyraRuntimeConfigSecret" kind="function">
+          <source line="481"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileElyraRuntimeConfigSecret(notebook *nbv1.Notebook, ctx context.Context) error {
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+	return SyncElyraRuntimeConfigSecret(ctx, r.Client, notebook, log)
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_kube_rbac_auth.go" language="go">
+        <function name="ReconcileNotebookServiceAccount" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="6" lines="45"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileNotebookServiceAccount(notebook *nbv1.Notebook, ctx context.Context) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired service account
+	desiredServiceAccount := &corev1.ServiceAccount{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      notebook.Name,
+			Namespace: notebook.Namespace,
+			Labels: map[string]string{
+				"notebook-name": notebook.Name,
+			},
+		},
+	}
+
+	// Create the service account if it does not already exist
+	foundServiceAccount := &corev1.ServiceAccount{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      desiredServiceAccount.GetName(),
+		Namespace: notebook.GetNamespace(),
+	}, foundServiceAccount)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			log.Info("Creating Service Account")
+			// Add .metatada.ownerReferences to the service account to be deleted by
+			// the Kubernetes garbage collector if the notebook is deleted
+			err = ctrl.SetControllerReference(notebook, desiredServiceAccount, r.Scheme)
+			if err != nil {
+				log.Error(err, "Unable to add OwnerReference to the Service Account")
+				return err
+			}
+			// Create the service account in the Openshift cluster
+			err = r.Create(ctx, desiredServiceAccount)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create the Service Account")
+				return err
+			}
+		} else {
+			log.Error(err, "Unable to fetch the Service Account")
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileKubeRbacProxyService" kind="function">
+          <source line="128"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="6" lines="37"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileKubeRbacProxyService(notebook *nbv1.Notebook, ctx context.Context) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired kube-rbac-proxy service
+	desiredService := NewNotebookKubeRbacProxyService(notebook)
+
+	// Create the kube-rbac-proxy service if it does not already exist
+	foundService := &corev1.Service{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      desiredService.GetName(),
+		Namespace: notebook.GetNamespace(),
+	}, foundService)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			log.Info("Creating kube-rbac-proxy Service")
+			// Add .metatada.ownerReferences to the kube-rbac-proxy service to be deleted by
+			// the Kubernetes garbage collector if the notebook is deleted
+			err = ctrl.SetControllerReference(notebook, desiredService, r.Scheme)
+			if err != nil {
+				log.Error(err, "Unable to add OwnerReference to the kube-rbac-proxy Service")
+				return err
+			}
+			// Create the kube-rbac-proxy service in the Openshift cluster
+			err = r.Create(ctx, desiredService)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create the kube-rbac-proxy Service")
+				return err
+			}
+		} else {
+			log.Error(err, "Unable to fetch the kube-rbac-proxy Service")
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileKubeRbacProxyHTTPRoute" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="config" type="map[string]string"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileKubeRbacProxyHTTPRoute(
+	notebook *nbv1.Notebook, ctx context.Context, config map[string]string) error {
+	return r.reconcileHTTPRoute(notebook, ctx, config, NewNotebookKubeRbacProxyHTTPRoute)
+}]]></code>
+        </function>
+        <function name="ReconcileKubeRbacProxyConfigMap" kind="function">
+          <source line="210"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="15" lines="78"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileKubeRbacProxyConfigMap(notebook *nbv1.Notebook, ctx context.Context) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired kube-rbac-proxy ConfigMap
+	desiredConfigMap := NewNotebookKubeRbacProxyConfigMap(notebook)
+
+	// Create the kube-rbac-proxy ConfigMap if it does not already exist
+	foundConfigMap := &corev1.ConfigMap{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      desiredConfigMap.GetName(),
+		Namespace: notebook.GetNamespace(),
+	}, foundConfigMap)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			log.Info("Creating kube-rbac-proxy ConfigMap")
+			// Add .metatada.ownerReferences to the kube-rbac-proxy ConfigMap to be deleted by
+			// the Kubernetes garbage collector if the notebook is deleted
+			err = ctrl.SetControllerReference(notebook, desiredConfigMap, r.Scheme)
+			if err != nil {
+				log.Error(err, "Unable to add OwnerReference to the kube-rbac-proxy ConfigMap")
+				return err
+			}
+			// Create the kube-rbac-proxy ConfigMap in the cluster
+			err = r.Create(ctx, desiredConfigMap)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create the kube-rbac-proxy ConfigMap")
+				return err
+			}
+		} else {
+			log.Error(err, "Unable to fetch the kube-rbac-proxy ConfigMap")
+			return err
+		}
+	} else {
+		// ConfigMap exists, check if it needs to be updated
+		needsUpdate := false
+
+		// Check if data differs
+		if len(foundConfigMap.Data) != len(desiredConfigMap.Data) {
+			needsUpdate = true
+		} else {
+			for key, value := range desiredConfigMap.Data {
+				if foundConfigMap.Data[key] != value {
+					needsUpdate = true
+					break
+				}
+			}
+		}
+
+		// Check if labels differ
+		if !needsUpdate {
+			if len(foundConfigMap.Labels) != len(desiredConfigMap.Labels) {
+				needsUpdate = true
+			} else {
+				for key, value := range desiredConfigMap.Labels {
+					if foundConfigMap.Labels[key] != value {
+						needsUpdate = true
+						break
+					}
+				}
+			}
+		}
+
+		if needsUpdate {
+			log.Info("Reconciling kube-rbac-proxy ConfigMap")
+			// Update the existing ConfigMap with desired values
+			foundConfigMap.Data = desiredConfigMap.Data
+			foundConfigMap.Labels = desiredConfigMap.Labels
+			err = r.Update(ctx, foundConfigMap)
+			if err != nil {
+				log.Error(err, "Unable to reconcile the kube-rbac-proxy ConfigMap")
+				return err
+			}
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileKubeRbacProxyClusterRoleBinding" kind="function">
+          <source line="318"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="5" lines="30"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileKubeRbacProxyClusterRoleBinding(notebook *nbv1.Notebook, ctx context.Context) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired ClusterRoleBinding
+	desiredClusterRoleBinding := NewNotebookKubeRbacProxyClusterRoleBinding(notebook)
+
+	// Create the ClusterRoleBinding if it does not already exist
+	foundClusterRoleBinding := &rbacv1.ClusterRoleBinding{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name: desiredClusterRoleBinding.GetName(),
+	}, foundClusterRoleBinding)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			log.Info("Creating kube-rbac-proxy ClusterRoleBinding")
+			// Note: ClusterRoleBindings cannot have ownerReferences to namespaced resources
+			// so we'll need to clean them up manually when the notebook is deleted
+			err = r.Create(ctx, desiredClusterRoleBinding)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create the kube-rbac-proxy ClusterRoleBinding")
+				return err
+			}
+		} else {
+			log.Error(err, "Unable to fetch the kube-rbac-proxy ClusterRoleBinding")
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_mlflow.go" language="go">
+        <function name="ReconcileMLflowRoleBinding" kind="function">
+          <source line="147"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="8" lines="52"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileMLflowRoleBinding(notebook *nbv1.Notebook, ctx context.Context) error {
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	desiredRoleBinding := NewRoleBinding(notebook, mlflowRoleBindingName(notebook), "ClusterRole", MLflowClusterRoleName)
+	if err := ctrl.SetControllerReference(notebook, desiredRoleBinding, r.Scheme); err != nil {
+		log.Error(err, "Failed to set controller reference for MLflow RoleBinding")
+		return err
+	}
+
+	foundRoleBinding := &rbacv1.RoleBinding{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      desiredRoleBinding.GetName(),
+		Namespace: desiredRoleBinding.GetNamespace(),
+	}, foundRoleBinding)
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			err = r.Create(ctx, desiredRoleBinding)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create the MLflow RoleBinding")
+				return err
+			}
+			return nil
+		}
+		log.Error(err, "Unable to fetch the MLflow RoleBinding")
+		return err
+	}
+
+	// Update RoleBinding if Subjects, Labels, or OwnerReferences differ.
+	// Mutate found in-place and update it (preserves ResourceVersion/UID).
+	// Note: RoleRef is immutable in Kubernetes — if it differs, Update would fail anyway.
+	subjectsDiffer := !equality.Semantic.DeepEqual(desiredRoleBinding.Subjects, foundRoleBinding.Subjects)
+	labelsDiffer := !equality.Semantic.DeepEqual(desiredRoleBinding.Labels, foundRoleBinding.Labels)
+	ownerRefsDiffer := !equality.Semantic.DeepEqual(desiredRoleBinding.OwnerReferences, foundRoleBinding.OwnerReferences)
+	needsUpdate := subjectsDiffer || labelsDiffer || ownerRefsDiffer
+	if needsUpdate {
+		log.Info("Updating MLflow RoleBinding",
+			"RoleBinding.Namespace", foundRoleBinding.Namespace,
+			"RoleBinding.Name", foundRoleBinding.Name)
+		foundRoleBinding.Subjects = desiredRoleBinding.Subjects
+		foundRoleBinding.Labels = desiredRoleBinding.Labels
+		foundRoleBinding.OwnerReferences = desiredRoleBinding.OwnerReferences
+		err = r.Update(ctx, foundRoleBinding)
+		if err != nil {
+			log.Error(err, "Failed to update MLflow RoleBinding",
+				"RoleBinding.Namespace", foundRoleBinding.Namespace,
+				"RoleBinding.Name", foundRoleBinding.Name)
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileMLflowIntegration" kind="function">
+          <source line="236"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="6" lines="35"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileMLflowIntegration(
+	notebook *nbv1.Notebook, ctx context.Context,
+) (ctrl.Result, error) {
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+	// Only reconcile RoleBinding when the notebook has the mlflow instance annotation defined (non-empty)
+	if _, ok := getMLflowInstanceAnnotation(notebook); !ok {
+		// ensure cleanup if annotation was removed
+		if err := r.CleanupMLflowRoleBinding(notebook, ctx); err != nil {
+			log.Error(err, "Failed to cleanup MLflow RoleBinding when integration annotation is missing")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// Check that the MLflow ClusterRole exists before creating the RoleBinding.
+	// OpenShift rejects RoleBindings that reference a non-existent ClusterRole.
+	clusterRoleExists, err := r.checkRoleExists(ctx, "ClusterRole", MLflowClusterRoleName, "")
+	if err != nil {
+		log.Error(err, "Error checking if MLflow ClusterRole exists")
+		return ctrl.Result{}, err
+	}
+	if !clusterRoleExists {
+		log.Info("MLflow ClusterRole does not exist yet, requeueing", "clusterRole", MLflowClusterRoleName)
+		r.EventRecorder.Eventf(notebook, corev1.EventTypeWarning, "MLflowClusterRolePending",
+			"Waiting for MLflow ClusterRole %q to be created", MLflowClusterRoleName)
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	if err := r.ReconcileMLflowRoleBinding(notebook, ctx); err != nil {
+		log.Error(err, "Failed to reconcile MLflow RoleBinding")
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_network.go" language="go">
+        <function name="ReconcileAllNetworkPolicies" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="3" lines="23"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileAllNetworkPolicies(notebook *nbv1.Notebook, ctx context.Context) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired Network Policies. Ingress and egress are kept as
+	// separate objects so they can be changed independently, as permitted by
+	// the operand NetworkPolicy contract.
+	desiredNetworkPolicies := []*netv1.NetworkPolicy{
+		NewNotebookNetworkPolicy(notebook, r.Namespace),
+		NewKubeRbacProxyNetworkPolicy(notebook),
+		NewEgressNetworkPolicy(notebook),
+	}
+
+	var errs []error
+	for _, desiredNetworkPolicy := range desiredNetworkPolicies {
+		if err := r.reconcileNetworkPolicy(desiredNetworkPolicy, ctx, notebook); err != nil {
+			log.Error(err, "error reconciling Notebook network policy", "name", desiredNetworkPolicy.Name)
+			errs = append(errs, err)
+		}
+	}
+
+	return errors.Join(errs...)
+}]]></code>
+        </function>
+        <function name="reconcileNetworkPolicy" kind="function">
+          <source line="82"/>
+          <params>
+            <param name="desiredNetworkPolicy" type="*netv1.NetworkPolicy"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="notebook" type="*nbv1.Notebook"/>
+          </params>
+          <metrics complexity="6" lines="36"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) reconcileNetworkPolicy(desiredNetworkPolicy *netv1.NetworkPolicy, ctx context.Context, notebook *nbv1.Notebook) error {
+	// Create the Network Policy if it does not already exist.
+	foundNetworkPolicy := &netv1.NetworkPolicy{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      desiredNetworkPolicy.GetName(),
+		Namespace: notebook.GetNamespace(),
+	}, foundNetworkPolicy)
+	if err != nil {
+		if !apierrs.IsNotFound(err) {
+			return err
+		}
+
+		r.Log.Info("Creating Network Policy", "name", desiredNetworkPolicy.Name)
+		// Add .metadata.ownerReferences to the Network Policy to be deleted by
+		// the Kubernetes garbage collector if the notebook is deleted.
+		if err := ctrl.SetControllerReference(notebook, desiredNetworkPolicy, r.Scheme); err != nil {
+			r.recordNetworkPolicyEvent(notebook, corev1.EventTypeWarning, "NetworkPolicyReconcileFailed",
+				"Failed to set owner reference on required NetworkPolicy %q: %v", desiredNetworkPolicy.Name, err)
+			return err
+		}
+		// Create the NetworkPolicy in the OpenShift cluster.
+		err = r.Create(ctx, desiredNetworkPolicy)
+		if err == nil {
+			return nil
+		}
+		if !apierrs.IsAlreadyExists(err) {
+			r.recordNetworkPolicyEvent(notebook, corev1.EventTypeWarning, "NetworkPolicyReconcileFailed",
+				"Failed to create required NetworkPolicy %q: %v", desiredNetworkPolicy.Name, err)
+			return err
+		}
+		// Another actor created the policy between Get and Create. Fall through
+		// to the existing-policy path so its spec is compared and reconciled.
+	}
+
+	return r.reconcileExistingNetworkPolicy(desiredNetworkPolicy, ctx, notebook)
+}]]></code>
+        </function>
+        <function name="reconcileExistingNetworkPolicy" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="desiredNetworkPolicy" type="*netv1.NetworkPolicy"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="notebook" type="*nbv1.Notebook"/>
+          </params>
+          <metrics complexity="11" lines="60"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) reconcileExistingNetworkPolicy(desiredNetworkPolicy *netv1.NetworkPolicy, ctx context.Context, notebook *nbv1.Notebook) error {
+	ownershipConflict := false
+	// Retry the update operation when the ingress controller eventually
+	// updates the resource version field.
+	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		foundNetworkPolicy := &netv1.NetworkPolicy{}
+		if err := r.Get(ctx, types.NamespacedName{
+			Name:      desiredNetworkPolicy.Name,
+			Namespace: notebook.Namespace,
+		}, foundNetworkPolicy); err != nil {
+			return err
+		}
+
+		if !metav1.IsControlledBy(foundNetworkPolicy, notebook) {
+			// Never overwrite a policy controlled by another resource, even when
+			// its spec happens to match the desired policy.
+			if controllerRef := metav1.GetControllerOf(foundNetworkPolicy); controllerRef != nil {
+				if !isKubeflowNotebookOwner(controllerRef) || controllerRef.Name != notebook.Name {
+					ownershipConflict = true
+					return r.networkPolicyOwnershipConflict(notebook, foundNetworkPolicy)
+				}
+
+				// The policy is owned by a previous Notebook with the same name but
+				// a different UID. That can happen if a Notebook is recreated before
+				// garbage collection removes its policies. Drop the stale controller
+				// reference so the policy can be adopted below.
+				ownerRefs := foundNetworkPolicy.OwnerReferences[:0]
+				for _, ownerRef := range foundNetworkPolicy.OwnerReferences {
+					if ownerRef.Controller != nil && *ownerRef.Controller {
+						continue
+					}
+					ownerRefs = append(ownerRefs, ownerRef)
+				}
+				foundNetworkPolicy.OwnerReferences = ownerRefs
+			}
+
+			// Adopt an unowned policy by taking controller ownership. This keeps
+			// the pre-existing same-name behaviour for legacy policies, makes the
+			// garbage collector remove them with the Notebook, and avoids leaving
+			// drifted policies permanently unrepaired.
+			if err := ctrl.SetControllerReference(notebook, foundNetworkPolicy, r.Scheme); err != nil {
+				return err
+			}
+		} else if CompareNotebookNetworkPolicies(*desiredNetworkPolicy, *foundNetworkPolicy) {
+			return nil
+		}
+
+		// Reconcile labels and spec in place. The policy names are part of the
+		// lifecycle contract and must not be recreated.
+		foundNetworkPolicy.Spec = desiredNetworkPolicy.Spec
+		foundNetworkPolicy.Labels = desiredNetworkPolicy.Labels
+		return r.Update(ctx, foundNetworkPolicy)
+	})
+	if err != nil && !ownershipConflict {
+		r.Log.Error(err, "Unable to reconcile the Network Policy")
+		r.recordNetworkPolicyEvent(notebook, corev1.EventTypeWarning, "NetworkPolicyReconcileFailed",
+			"Failed to repair required NetworkPolicy %q: %v", desiredNetworkPolicy.Name, err)
+	}
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_network_test.go" language="go">
+        <function name="fakeNotebookReconciler" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="c" type="client.Client"/>
+            <param name="recorder" type="record.EventRecorder"/>
+          </params>
+          <metrics complexity="2" lines="13"/>
+          <code><![CDATA[func fakeNotebookReconciler(c client.Client, recorder record.EventRecorder) *OpenshiftNotebookReconciler {
+	testScheme := networkPolicyTestScheme()
+	if c != nil {
+		testScheme = c.Scheme()
+	}
+	return &OpenshiftNotebookReconciler{
+		Client:        c,
+		Scheme:        testScheme,
+		Log:           logr.Discard(),
+		Namespace:     odhNotebookControllerTestNamespace,
+		EventRecorder: recorder,
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_rbac.go" language="go">
+        <function name="reconcileRoleBinding" kind="function">
+          <source line="89"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="rolebindingName" type="string"/>
+            <param name="roleRefKind" type="string"/>
+            <param name="roleRefName" type="string"/>
+          </params>
+          <metrics complexity="9" lines="53"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) reconcileRoleBinding(
+	notebook *nbv1.Notebook, ctx context.Context, rolebindingName, roleRefKind, roleRefName string) error {
+
+	log := r.Log.WithValues("notebook", types.NamespacedName{Name: notebook.Name, Namespace: notebook.Namespace})
+
+	// Check if the Role or ClusterRole exists before proceeding
+	roleExists, err := r.checkRoleExists(ctx, roleRefKind, roleRefName, notebook.Namespace)
+	if err != nil {
+		log.Error(err, "Error checking if Role exists", "Role.Kind", roleRefKind, "Role.Name", roleRefName)
+		return err
+	}
+	if !roleExists {
+		return nil // Skip if dspa Role is not found on the namespace
+	}
+
+	// Create a new RoleBinding based on provided parameters
+	roleBinding := NewRoleBinding(notebook, rolebindingName, roleRefKind, roleRefName)
+
+	// Check if the RoleBinding already exists
+	found := &rbacv1.RoleBinding{}
+	err = r.Get(ctx, types.NamespacedName{Name: rolebindingName, Namespace: notebook.Namespace}, found)
+	if err != nil && apierrs.IsNotFound(err) {
+		log.Info("Creating RoleBinding", "RoleBinding.Namespace", roleBinding.Namespace, "RoleBinding.Name", roleBinding.Name)
+
+		// Add .metatada.ownerReferences to the Rolebinding to be deleted by
+		// the Kubernetes garbage collector if the notebook is deleted
+		if err := ctrl.SetControllerReference(notebook, roleBinding, r.Scheme); err != nil {
+			log.Error(err, "Failed to set controller reference for RoleBinding")
+			return err
+		}
+		err = r.Create(ctx, roleBinding)
+		if err != nil {
+			log.Error(err, "Failed to create RoleBinding", "RoleBinding.Namespace", roleBinding.Namespace, "RoleBinding.Name", roleBinding.Name)
+			return err
+		}
+		return nil
+	} else if err != nil {
+		log.Error(err, "Failed to get RoleBinding")
+		return err
+	}
+
+	// Update RoleBinding if the subjects differ
+	if !reflect.DeepEqual(roleBinding.Subjects, found.Subjects) {
+		log.Info("Updating RoleBinding", "RoleBinding.Namespace", roleBinding.Namespace, "RoleBinding.Name", roleBinding.Name)
+		err = r.Update(ctx, roleBinding)
+		if err != nil {
+			log.Error(err, "Failed to update RoleBinding", "RoleBinding.Namespace", roleBinding.Namespace, "RoleBinding.Name", roleBinding.Name)
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileRoleBindings" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="2" lines="11"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileRoleBindings(
+	notebook *nbv1.Notebook, ctx context.Context) error {
+
+	roleBindingName := "elyra-pipelines-" + notebook.Name
+	// Reconcile a RoleBinding for pipelines for the notebook service account
+	if err := r.reconcileRoleBinding(notebook, ctx, roleBindingName, "Role", "ds-pipeline-user-access-dspa"); err != nil {
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_referencegrant.go" language="go">
+        <function name="ReconcileReferenceGrant" kind="function">
+          <source line="81"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="7" lines="46"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileReferenceGrant(notebook *nbv1.Notebook, ctx context.Context) error {
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+
+	// Generate the desired ReferenceGrant
+	desiredRefGrant := NewNotebookReferenceGrant(notebook.Namespace, r.Namespace)
+
+	// Check if ReferenceGrant already exists
+	foundRefGrant := &gatewayv1beta1.ReferenceGrant{}
+	err := r.Get(ctx, types.NamespacedName{
+		Name:      ReferenceGrantName,
+		Namespace: notebook.Namespace,
+	}, foundRefGrant)
+
+	if err != nil {
+		if apierrs.IsNotFound(err) {
+			log.Info("Creating ReferenceGrant to allow cross-namespace HTTPRoute backend references")
+			// Create the ReferenceGrant
+			// Note: We cannot use OwnerReference since ReferenceGrant is in user namespace
+			// and Notebook could be deleted. We'll use finalizers for cleanup.
+			err = r.Create(ctx, desiredRefGrant)
+			if err != nil && !apierrs.IsAlreadyExists(err) {
+				log.Error(err, "Unable to create ReferenceGrant")
+				return err
+			}
+			log.Info("Successfully created ReferenceGrant")
+		} else {
+			log.Error(err, "Unable to fetch ReferenceGrant")
+			return err
+		}
+	} else {
+		// ReferenceGrant exists - verify it matches the desired state
+		if !CompareNotebookReferenceGrants(*desiredRefGrant, *foundRefGrant) {
+			log.Info("Updating ReferenceGrant to match desired spec and labels")
+			foundRefGrant.Spec = desiredRefGrant.Spec
+			foundRefGrant.Labels = desiredRefGrant.Labels
+			err = r.Update(ctx, foundRefGrant)
+			if err != nil {
+				log.Error(err, "Unable to update ReferenceGrant")
+				return err
+			}
+			log.Info("Successfully updated ReferenceGrant")
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="components/odh-notebook-controller/controllers/notebook_route.go" language="go">
+        <function name="reconcileHTTPRoute" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="config" type="map[string]string"/>
+            <param name="newHTTPRoute" type="func(*nbv1.Notebook, string, ingressassignment.Ingress) *gatewayv1.HTTPRoute"/>
+          </params>
+          <metrics complexity="12" lines="89"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) reconcileHTTPRoute(notebook *nbv1.Notebook,
+	ctx context.Context, config map[string]string, newHTTPRoute func(*nbv1.Notebook, string, ingressassignment.Ingress) *gatewayv1.HTTPRoute) error {
+	// Initialize logger format
+	log := r.Log.WithValues("notebook", notebook.Name, "namespace", notebook.Namespace)
+	ingress, err := r.notebookIngress(ctx, notebook.Namespace, config)
+	if err != nil {
+		// Unknown and invalid assignments both fail closed: warning event,
+		// route removed, never a fallback to the default Gateway.
+		if unresolvable(err) {
+			log.Error(err, "Ingress configuration is unusable; deleting HTTPRoute")
+			r.EventRecorder.Eventf(notebook, corev1.EventTypeWarning, ingressEventReason(err), "%v", err)
+			if deleteErr := r.DeleteHTTPRouteForNotebook(notebook, ctx); deleteErr != nil {
+				return errors.Join(err, deleteErr)
+			}
+			return nil
+		}
+		return err
+	}
+
+	desiredHTTPRoute := newHTTPRoute(notebook, r.Namespace, ingress)
+
+	// Create the HTTPRoute if it does not already exist
+	foundHTTPRoute := &gatewayv1.HTTPRoute{}
+	httpRouteList := &gatewayv1.HTTPRouteList{}
+	justCreated := false
+
+	// List the HTTPRoutes in the CENTRAL namespace (not user namespace) with matching labels
+	opts := []client.ListOption{
+		client.InNamespace(r.Namespace), // Central namespace = controller's namespace
+		client.MatchingLabels{
+			"notebook-name":      notebook.Name,
+			"notebook-namespace": notebook.Namespace,
+		},
+	}
+
+	err = r.List(ctx, httpRouteList, opts...)
+	if err != nil {
+		log.Error(err, "Unable to list the HTTPRoute")
+		return err
+	}
+
+	// Get the HTTPRoute from the list
+	// Note: We cannot use IsControlledBy since HTTPRoute is in different namespace
+	// We rely on label matching instead
+	if len(httpRouteList.Items) == 1 {
+		foundHTTPRoute = &httpRouteList.Items[0]
+	} else if len(httpRouteList.Items) > 1 {
+		log.Error(fmt.Errorf("multiple HTTPRoutes found for notebook"), "Multiple HTTPRoutes found for notebook")
+		return fmt.Errorf("multiple HTTPRoutes found for notebook")
+	} else {
+		// If the HTTPRoute is not found, create it
+		log.Info("Creating HTTPRoute " + desiredHTTPRoute.Name + " in central namespace " + r.Namespace)
+		// NOTE: We CANNOT use SetControllerReference because HTTPRoute is in a different namespace
+		// than the Notebook. Cross-namespace owner references are not supported in Kubernetes.
+		// We will use finalizers for cleanup instead.
+		err = r.Create(ctx, desiredHTTPRoute)
+		if err != nil && !apierrs.IsAlreadyExists(err) {
+			log.Error(err, "Unable to create the HTTPRoute")
+			return err
+		}
+		justCreated = true
+		log.Info("Successfully created HTTPRoute in central namespace")
+	}
+
+	// Reconcile the HTTPRoute spec if it has been manually modified
+	if !justCreated && !CompareNotebookHTTPRoutes(*desiredHTTPRoute, *foundHTTPRoute) {
+		log.Info("Reconciling HTTPRoute")
+		// Retry the update operation when there are conflicts
+		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			// Get the last HTTPRoute revision from the central namespace
+			if err := r.Get(ctx, types.NamespacedName{
+				Name:      foundHTTPRoute.Name,
+				Namespace: r.Namespace, // Central namespace
+			}, foundHTTPRoute); err != nil {
+				return err
+			}
+			// Reconcile labels and spec field
+			foundHTTPRoute.Spec = desiredHTTPRoute.Spec
+			foundHTTPRoute.Labels = desiredHTTPRoute.Labels
+			return r.Update(ctx, foundHTTPRoute)
+		})
+		if err != nil {
+			log.Error(err, "Unable to reconcile the HTTPRoute")
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcileHTTPRoute" kind="function">
+          <source line="300"/>
+          <params>
+            <param name="notebook" type="*nbv1.Notebook"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="config" type="map[string]string"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *OpenshiftNotebookReconciler) ReconcileHTTPRoute(
+	notebook *nbv1.Notebook, ctx context.Context, config map[string]string) error {
+	return r.reconcileHTTPRoute(notebook, ctx, config, NewNotebookHTTPRoute)
+}]]></code>
+        </function>
+      </file>
+      <resource kind="Service" name="service">
+        <source file="components/notebook-controller/config/manager/service.yaml" line="0"/>
+        <summary>ports: /443</summary>
+      </resource>
+      <resource kind="Service" name="service">
+        <source file="components/odh-notebook-controller/config/manager/service.yaml" line="0"/>
+        <summary>ports: metrics/8443</summary>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="components/odh-notebook-controller/config/webhook/service.yaml" line="0"/>
+        <summary>ports: webhook/443</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="components/notebook-controller/config/default/manager_auth_proxy_patch.yaml" line="0"/>
+        <summary>containers: kube-rbac-proxy, manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="components/notebook-controller/config/default/manager_image_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="components/notebook-controller/config/default/manager_prometheus_metrics_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="components/notebook-controller/config/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="deployment">
+        <source file="components/notebook-controller/config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=service-account</summary>
+      </resource>
+      <resource kind="Deployment" name="deployment">
+        <source file="components/notebook-controller/config/overlays/openshift/manager_openshift_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="deployment">
+        <source file="components/notebook-controller/config/overlays/openshift/manager_tls_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="manager">
+        <source file="components/odh-notebook-controller/config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=manager</summary>
+      </resource>
+      <resource kind="Deployment" name="manager">
+        <source file="components/odh-notebook-controller/config/overlays/openshift/manager_tls_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Webhook" name="notebooks-validation.opendatahub.io">
+        <source file="components/odh-notebook-controller/controllers/notebook_validating_webhook.go" line="0"/>
+        <summary>validating path=/validate-notebook-v1</summary>
+      </resource>
+      <resource kind="Webhook" name="notebooks.opendatahub.io">
+        <source file="components/odh-notebook-controller/controllers/notebook_mutating_webhook.go" line="0"/>
+        <summary>mutating path=/mutate-notebook-v1</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="CullingReconciler" file="components/notebook-controller/controllers/culling_controller.go:580"/>
+        <to resource="api/v1beta1/Notebook"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:801"/>
+        <to resource="api/v1beta1/Notebook"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:776"/>
+        <to resource="api/v1/Notebook"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:802"/>
+        <to resource="apps/v1/StatefulSet"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:803"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:777"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:782"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:781"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:778"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:779"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:780"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:855"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:856"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:786"/>
+        <to resource="apis/v1/HTTPRoute"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:816"/>
+        <to resource="apis/v1beta1/ReferenceGrant"/>
+      </relationship>
+      <relationship kind="external-api">
+        <from function="fetch_license_text" file="components/notebook-controller/third_party/concatenate_license.py:39"/>
+        <to resource="requests"/>
+      </relationship>
+      <relationship kind="external-api">
+        <from function="fetch_license_text" file="components/odh-notebook-controller/third_party/concatenate_license.py:40"/>
+        <to resource="requests"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

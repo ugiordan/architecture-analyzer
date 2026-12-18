@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/maassubscription_unlimited_test.go" language="go">
+        <function name="TestMaaSSubscriptionReconciler_UnlimitedTRLPLimits" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="12" lines="106"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_UnlimitedTRLPLimits(t *testing.T) {
+	// Limits are keyed by rate, and every limited subscription here uses 100/1m.
+	limitedKey := "tokens-100-per-1m"
+
+	tests := []struct {
+		name string
+		// The first subscription is the one reconciled.
+		subs                   []*maasv1alpha1.MaaSSubscription
+		wantKeys               []string
+		wantUnlimitedPredicate string
+		wantAnnotation         string
+	}{
+		{
+			name:                   "unlimited next to limited adds one shared limit",
+			subs:                   []*maasv1alpha1.MaaSSubscription{limitedTestSub("limited"), unlimitedTestSub("unl-a")},
+			wantKeys:               []string{limitedKey, unlimitedLimitName},
+			wantUnlimitedPredicate: unlimitedTestPredicate("unl-a"),
+			wantAnnotation:         "default/limited,default/unl-a",
+		},
+		{
+			name:                   "unlimited subscriptions share one limit",
+			subs:                   []*maasv1alpha1.MaaSSubscription{limitedTestSub("limited"), unlimitedTestSub("unl-b"), unlimitedTestSub("unl-a")},
+			wantKeys:               []string{limitedKey, unlimitedLimitName},
+			wantUnlimitedPredicate: unlimitedTestPredicate("unl-a", "unl-b"),
+			wantAnnotation:         "default/limited,default/unl-a,default/unl-b",
+		},
+		{
+			name:                   "all unlimited keeps the TRLP non-empty",
+			subs:                   []*maasv1alpha1.MaaSSubscription{unlimitedTestSub("unl-a")},
+			wantKeys:               []string{unlimitedLimitName},
+			wantUnlimitedPredicate: unlimitedTestPredicate("unl-a"),
+			wantAnnotation:         "default/unl-a",
+		},
+		{
+			name:           "ref without token budget is skipped",
+			subs:           []*maasv1alpha1.MaaSSubscription{limitedTestSub("limited"), testSubWithRef("no-budget", maasv1alpha1.ModelSubscriptionRef{})},
+			wantKeys:       []string{limitedKey},
+			wantAnnotation: "default/limited",
+		},
+		{
+			name:     "ref without token budget alone creates no TRLP",
+			subs:     []*maasv1alpha1.MaaSSubscription{testSubWithRef("no-budget", maasv1alpha1.ModelSubscriptionRef{})},
+			wantKeys: nil,
+		},
+		{
+			name: "declared limits win over unlimited",
+			subs: []*maasv1alpha1.MaaSSubscription{testSubWithRef("both", maasv1alpha1.ModelSubscriptionRef{
+				Unlimited:       true,
+				TokenRateLimits: []maasv1alpha1.TokenRateLimit{{Limit: 100, Window: "1m"}},
+			})},
+			wantKeys:       []string{"tokens-100-per-1m"},
+			wantAnnotation: "default/both",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			objs := make([]client.Object, 0, len(tt.subs))
+			for _, s := range tt.subs {
+				objs = append(objs, s)
+			}
+			c := newUnlimitedTestClient(objs...)
+
+			reconcileTestSub(t, c, tt.subs[0].Name)
+
+			if tt.wantKeys == nil {
+				if _, err := getTestTRLP(t, c); !apierrors.IsNotFound(err) {
+					t.Fatalf("expected no TokenRateLimitPolicy, got err=%v", err)
+				}
+				return
+			}
+			trlp, err := getTestTRLP(t, c)
+			if err != nil {
+				t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+			}
+
+			limits := trlpLimits(t, trlp)
+			gotKeys := getKeys(limits)
+			slices.Sort(gotKeys)
+			wantKeys := slices.Sorted(slices.Values(tt.wantKeys))
+			if !slices.Equal(gotKeys, wantKeys) {
+				t.Fatalf("limit keys = %v, want %v", gotKeys, wantKeys)
+			}
+
+			if got := trlp.GetAnnotations()["maas.opendatahub.io/subscriptions"]; got != tt.wantAnnotation {
+				t.Errorf("subscriptions annotation = %q, want %q", got, tt.wantAnnotation)
+			}
+
+			if tt.wantUnlimitedPredicate == "" {
+				return
+			}
+			entry, ok := limits[unlimitedLimitName].(map[string]any)
+			if !ok {
+				t.Fatalf("%s is not a map: %T", unlimitedLimitName, limits[unlimitedLimitName])
+			}
+			// No rates means Limitador enforces nothing and keeps no counters for
+			// unlimited subscriptions; the limit only meters usage.
+			if keys := getKeys(entry); !slices.Equal(keys, []string{"when"}) {
+				t.Errorf("%s keys = %v, want only [when]", unlimitedLimitName, keys)
+			}
+			if got := firstPredicate(t, entry); got != tt.wantUnlimitedPredicate {
+				t.Errorf("%s predicate = %q, want %q", unlimitedLimitName, got, tt.wantUnlimitedPredicate)
+			}
+		})
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_UnlimitedLeavesLimitedEntryUnchanged" kind="function">
+          <source line="153"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="25"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_UnlimitedLeavesLimitedEntryUnchanged(t *testing.T) {
+	// Limits are keyed by rate, and every limited subscription here uses 100/1m.
+	limitedKey := "tokens-100-per-1m"
+
+	renderLimitedEntry := func(subs ...client.Object) string {
+		t.Helper()
+		c := newUnlimitedTestClient(subs...)
+		reconcileTestSub(t, c, "limited")
+		trlp, err := getTestTRLP(t, c)
+		if err != nil {
+			t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+		}
+		out, err := json.Marshal(trlpLimits(t, trlp)[limitedKey])
+		if err != nil {
+			t.Fatalf("marshal limit entry: %v", err)
+		}
+		return string(out)
+	}
+
+	alone := renderLimitedEntry(limitedTestSub("limited"))
+	mixed := renderLimitedEntry(limitedTestSub("limited"), unlimitedTestSub("unl-a"), unlimitedTestSub("unl-b"))
+	if alone != mixed {
+		t.Errorf("limited entry changed when unlimited subscriptions were added:\nalone: %s\nmixed: %s", alone, mixed)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_UnlimitedTRLPReconcileIsNoOp" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_UnlimitedTRLPReconcileIsNoOp(t *testing.T) {
+	c := newUnlimitedTestClient(limitedTestSub("limited"), unlimitedTestSub("unl-b"), unlimitedTestSub("unl-a"))
+
+	reconcileTestSub(t, c, "limited")
+	first, err := getTestTRLP(t, c)
+	if err != nil {
+		t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+	}
+
+	reconcileTestSub(t, c, "unl-a")
+	reconcileTestSub(t, c, "limited")
+	second, err := getTestTRLP(t, c)
+	if err != nil {
+		t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+	}
+
+	if first.GetResourceVersion() != second.GetResourceVersion() {
+		t.Errorf("TokenRateLimitPolicy updated on an unchanged reconcile: resourceVersion %s -> %s",
+			first.GetResourceVersion(), second.GetResourceVersion())
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_UnlimitedSubscriptionDropsModel" kind="function">
+          <source line="201"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="5" lines="27"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_UnlimitedSubscriptionDropsModel(t *testing.T) {
+	const otherModel = "other"
+
+	c := newUnlimitedTestClient(
+		unlimitedTestSub("unl-a"),
+		newMaaSModelRef(otherModel, unlimitedTestNamespace, "ExternalModel", otherModel),
+		newHTTPRoute("maas-"+otherModel, unlimitedTestNamespace),
+	)
+	reconcileTestSub(t, c, "unl-a")
+	if _, err := getTestTRLP(t, c); err != nil {
+		t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+	}
+
+	sub := &maasv1alpha1.MaaSSubscription{}
+	if err := c.Get(t.Context(), types.NamespacedName{Name: "unl-a", Namespace: unlimitedTestNamespace}, sub); err != nil {
+		t.Fatalf("Get MaaSSubscription: %v", err)
+	}
+	sub.Spec.ModelRefs[0].Name = otherModel
+	if err := c.Update(t.Context(), sub); err != nil {
+		t.Fatalf("Update MaaSSubscription: %v", err)
+	}
+	reconcileTestSub(t, c, "unl-a")
+
+	if _, err := getTestTRLP(t, c); !apierrors.IsNotFound(err) {
+		t.Errorf("expected the TokenRateLimitPolicy of the dropped model to be deleted, got err=%v", err)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_ToggleUnlimited" kind="function">
+          <source line="229"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="5" lines="35"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_ToggleUnlimited(t *testing.T) {
+	// Limits are keyed by rate, and every limited subscription here uses 100/1m.
+	limitedKey := "tokens-100-per-1m"
+	c := newUnlimitedTestClient(limitedTestSub("sub"))
+
+	setRef := func(ref maasv1alpha1.ModelSubscriptionRef) {
+		t.Helper()
+		sub := &maasv1alpha1.MaaSSubscription{}
+		if err := c.Get(t.Context(), types.NamespacedName{Name: "sub", Namespace: unlimitedTestNamespace}, sub); err != nil {
+			t.Fatalf("Get MaaSSubscription: %v", err)
+		}
+		ref.Name, ref.Namespace = unlimitedTestModel, unlimitedTestNamespace
+		sub.Spec.ModelRefs = []maasv1alpha1.ModelSubscriptionRef{ref}
+		if err := c.Update(t.Context(), sub); err != nil {
+			t.Fatalf("Update MaaSSubscription: %v", err)
+		}
+	}
+	assertKeys := func(want ...string) {
+		t.Helper()
+		reconcileTestSub(t, c, "sub")
+		trlp, err := getTestTRLP(t, c)
+		if err != nil {
+			t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+		}
+		if got := getKeys(trlpLimits(t, trlp)); !slices.Equal(got, want) {
+			t.Fatalf("limit keys = %v, want %v", got, want)
+		}
+	}
+
+	assertKeys(limitedKey)
+	setRef(maasv1alpha1.ModelSubscriptionRef{Unlimited: true})
+	assertKeys(unlimitedLimitName)
+	setRef(maasv1alpha1.ModelSubscriptionRef{TokenRateLimits: []maasv1alpha1.TokenRateLimit{{Limit: 100, Window: "1m"}}})
+	assertKeys(limitedKey)
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_AllUnlimited_ActivePhase" kind="function">
+          <source line="267"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="19"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_AllUnlimited_ActivePhase(t *testing.T) {
+	existingTRLP := newPreexistingTRLP("maas-trlp-"+unlimitedTestModel, unlimitedTestNamespace, unlimitedTestModel, nil)
+	if err := unstructured.SetNestedSlice(existingTRLP.Object, []any{
+		map[string]any{"type": "Accepted", "status": "True"},
+	}, "status", "conditions"); err != nil {
+		t.Fatalf("SetNestedSlice status.conditions: %v", err)
+	}
+	c := newUnlimitedTestClient(unlimitedTestSub("unl-a"), existingTRLP)
+
+	reconcileTestSub(t, c, "unl-a")
+
+	var sub maasv1alpha1.MaaSSubscription
+	if err := c.Get(t.Context(), types.NamespacedName{Name: "unl-a", Namespace: unlimitedTestNamespace}, &sub); err != nil {
+		t.Fatalf("Get MaaSSubscription: %v", err)
+	}
+	if sub.Status.Phase != maasv1alpha1.PhaseActive {
+		t.Errorf("phase = %q, want %q (message: %v)", sub.Status.Phase, maasv1alpha1.PhaseActive, sub.Status.Conditions)
+	}
+}]]></code>
+        </function>
+        <function name="reconcileTestSub" kind="function">
+          <source line="349"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="c" type="client.Client"/>
+            <param name="name" type="string"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func reconcileTestSub(t *testing.T, c client.Client, name string) {
+	t.Helper()
+	r := &MaaSSubscriptionReconciler{Client: c, APIReader: c, Scheme: scheme}
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: name, Namespace: unlimitedTestNamespace}}
+	if _, err := r.Reconcile(t.Context(), req); err != nil {
+		t.Fatalf("Reconcile %s: unexpected error: %v", name, err)
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

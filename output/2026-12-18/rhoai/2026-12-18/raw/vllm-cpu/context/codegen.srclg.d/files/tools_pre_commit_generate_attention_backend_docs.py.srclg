@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>vllm-cpu</component>
+    <layer name="codegen"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="codegen">
+      <file path="tools/pre_commit/generate_attention_backend_docs.py" language="python">
+        <function name="parse_mla_prefill_priorities" kind="function">
+          <source line="321"/>
+          <metrics complexity="24"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="parse_mla_prefill_backend_file" kind="function">
+          <source line="430"/>
+          <params>
+            <param name="class_path"/>
+          </params>
+          <metrics complexity="26"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="parse_compute_capability" kind="function">
+          <source line="639"/>
+          <params>
+            <param name="node"/>
+          </params>
+          <metrics complexity="29"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="parse_flash_attn_features" kind="function">
+          <source line="913"/>
+          <metrics complexity="54" lines="135"/>
+          <code><![CDATA[def parse_flash_attn_features() -> dict[str, dict[str, Any]]:
+    """Parse fa_utils.py to detect FA2 vs FA3 vs FA4 feature differences.
+
+    Returns a dict with 'fa2', 'fa3', and 'fa4' keys containing their respective
+    feature overrides for compute capability, KV cache dtypes, and sink support.
+    """
+    if not FA_UTILS_FILE.exists():
+        return {}
+
+    try:
+        tree = ast.parse(FA_UTILS_FILE.read_text())
+    except Exception:
+        return {}
+
+    # Analyze the functions to determine FA3/FA4-specific features
+    fa3_supports_fp8 = True
+    fa3_supports_sinks = False
+    fa4_supports_sinks = False
+    fa3_compute_cap: str | None = None
+    fa4_compute_cap: str | None = None
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+
+        # Check flash_attn_supports_sinks - looks for `fa_version == 3/4`
+        # or `get_flash_attn_version() == 3/4` (also accepts `in (3, 4)`)
+        if node.name == "flash_attn_supports_sinks":
+            for n in ast.walk(node):
+                if (
+                    isinstance(n, ast.Compare)
+                    and len(n.ops) == 1
+                    and isinstance(n.ops[0], ast.Eq)
+                    and isinstance(n.comparators[0], ast.Constant)
+                ):
+                    is_version_compare = (
+                        isinstance(n.left, ast.Name) and n.left.id == "fa_version"
+                    ) or (
+                        isinstance(n.left, ast.Call)
+                        and isinstance(n.left.func, ast.Name)
+                        and n.left.func.id == "get_flash_attn_version"
+                    )
+                    if is_version_compare:
+                        val = n.comparators[0].value
+                        if val == 3:
+                            fa3_supports_sinks = True
+                        elif val == 4:
+                            fa4_supports_sinks = True
+                elif (
+                    isinstance(n, ast.Compare)
+                    and len(n.ops) == 1
+                    and isinstance(n.ops[0], ast.In)
+                    and isinstance(n.comparators[0], (ast.Tuple, ast.List, ast.Set))
+                ):
+                    is_version_compare = (
+                        isinstance(n.left, ast.Name) and n.left.id == "fa_version"
+                    ) or (
+                        isinstance(n.left, ast.Call)
+                        and isinstance(n.left.func, ast.Name)
+                        and n.left.func.id == "get_flash_attn_version"
+                    )
+                    if is_version_compare:
+                        for elt in n.comparators[0].elts:
+                            if isinstance(elt, ast.Constant):
+                                if elt.value == 3:
+                                    fa3_supports_sinks = True
+                                elif elt.value == 4:
+                                    fa4_supports_sinks = True
+
+        # Check get_flash_attn_version for FA3/FA4 compute capability
+        if node.name == "get_flash_attn_version":
+            for n in ast.walk(node):
+                # Handle IfExp (ternary) with `device_capability.major == 9`
+                if isinstance(n, ast.IfExp):
+                    test = n.test
+                    if isinstance(test, ast.BoolOp):
+                        for val in test.values:
+                            if (
+                                isinstance(val, ast.Compare)
+                                and isinstance(val.left, ast.Attribute)
+                                and val.left.attr == "major"
+                                and val.comparators
+                                and isinstance(val.comparators[0], ast.Constant)
+                            ):
+                                fa3_compute_cap = f"{val.comparators[0].value}.x"
+                                break
+
+                # Handle If statements for FA3/FA4 detection
+                # e.g. `if device_capability.major == 9` -> FA3
+                #      `elif device_capability.major >= 10` -> FA4
+                if isinstance(n, ast.If):
+                    test = n.test
+                    comparisons = (
+                        [v for v in test.values if isinstance(v, ast.Compare)]
+                        if isinstance(test, ast.BoolOp)
+                        else [test]
+                        if isinstance(test, ast.Compare)
+                        else []
+                    )
+                    for comp in comparisons:
+                        if not (
+                            isinstance(comp.left, ast.Attribute)
+                            and comp.left.attr == "major"
+                            and comp.comparators
+                            and isinstance(comp.comparators[0], ast.Constant)
+                            and isinstance(comp.comparators[0].value, int)
+                        ):
+                            continue
+                        op = comp.ops[0]
+                        val = comp.comparators[0].value
+                        if isinstance(op, ast.Eq) and fa3_compute_cap is None:
+                            fa3_compute_cap = f"{val}.x"
+                        elif isinstance(op, ast.GtE) and fa4_compute_cap is None:
+                            fa4_compute_cap = f"≥{val}.0"
+
+    # Fallback: try to parse FA4 compute caps from flash_attn_interface.py
+    if fa4_compute_cap is None:
+        fa4_compute_cap = _parse_fa4_supported_caps()
+
+    return {
+        "fa2": {
+            "supports_fp8": False,
+            "supports_sink": False,
+        },
+        "fa3": {
+            "compute_capability": fa3_compute_cap,
+            "supports_fp8": fa3_supports_fp8,
+            "supports_sink": fa3_supports_sinks,
+        },
+        "fa4": {
+            "compute_capability": fa4_compute_cap,
+            "supports_fp8": False,
+            "supports_sink": fa4_supports_sinks,
+        },
+    }]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="_get_backends_from_return" kind="function">
+          <source line="1250"/>
+          <params>
+            <param name="stmts"/>
+          </params>
+          <metrics complexity="23"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
