@@ -80,22 +80,25 @@ type auditedRBACRule struct {
 	DynamicAPIGroups []bool
 	Resources        []string
 	DynamicResources []bool
+	Verbs            []string
+	DynamicVerbs     []bool
 	ResourceNames    []string
 	TemplateBranch   bool
 	Line             int
 }
 
 type auditedRBACArtifact struct {
-	Name             string
-	Kind             string
-	Source           string
-	Line             int
-	Rules            []auditedRBACRule
-	CSV              bool
-	RuntimeCandidate bool
-	RuntimeTemplate  bool
-	EndUserFacing    bool
-	GoMarker         bool
+	Name                string
+	Kind                string
+	Source              string
+	Line                int
+	Rules               []auditedRBACRule
+	CSV                 bool
+	RuntimeCandidate    bool
+	RuntimeTemplate     bool
+	EndUserFacing       bool
+	ConditionalTemplate bool
+	GoMarker            bool
 }
 
 type staleCRDPatchReference struct {
@@ -182,6 +185,7 @@ func evalRepositoryRBACCRDContext(repoPath string) ([]SecurityAnnotation, []RBAC
 	var annotations []SecurityAnnotation
 	annotations = append(annotations, evalDeadRBACAPIGroups(repoPath, inventory, artifacts)...)
 	annotations = append(annotations, evalStaleCRDPatchReferences(inventory, patchRefs)...)
+	annotations = append(annotations, evalMissingEndUserRoles(root, inventory, artifacts)...)
 	annotations = append(annotations, evalIncompleteRBACCRDAudit(inventory)...)
 	return annotations, inventory.apiResources(artifacts, annotations)
 }
@@ -1730,13 +1734,14 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 		metadata := value(doc, "metadata")
 		name := yamlNodeString(value(metadata, "name"))
 		*artifacts = append(*artifacts, auditedRBACArtifact{
-			Name:             name,
-			Kind:             kind,
-			Source:           source,
-			Line:             yamlNodeLine(doc),
-			Rules:            parseAuditedRBACRules(doc, traversal),
-			RuntimeCandidate: isRuntimeRBACPath(source),
-			EndUserFacing:    isEndUserFacingRole(name, metadata, traversal),
+			Name:                name,
+			Kind:                kind,
+			Source:              source,
+			Line:                yamlNodeLine(doc),
+			Rules:               parseAuditedRBACRules(doc, traversal),
+			RuntimeCandidate:    isRuntimeRBACPath(source),
+			EndUserFacing:       isEndUserFacingRole(name, metadata, traversal),
+			ConditionalTemplate: yamlDocumentInsideTemplateBranch(traversal),
 		})
 	}
 }
@@ -1797,6 +1802,8 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 		apiGroups, apiGroupsLines, dynamicAPIGroups := yamlNodeStringsWithLines(apiGroupsNode, traversal...)
 		resourcesNode := yamlNodeValue(ruleNode, "resources", traversal...)
 		resources, _, dynamicResources := yamlNodeStringsWithLines(resourcesNode, traversal...)
+		verbsNode := yamlNodeValue(ruleNode, "verbs", traversal...)
+		verbs, _, dynamicVerbs := yamlNodeStringsWithLines(verbsNode, traversal...)
 		apiGroupsInTemplateBranch := yamlNodeOverlapsTemplateBranch(apiGroupsNode, traversal...)
 		resourcesInTemplateBranch := yamlNodeOverlapsTemplateBranch(resourcesNode, traversal...)
 		templateBranch := apiGroupsInTemplateBranch || resourcesInTemplateBranch
@@ -1810,6 +1817,8 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 			DynamicAPIGroups: dynamicAPIGroups,
 			Resources:        resources,
 			DynamicResources: dynamicResources,
+			Verbs:            verbs,
+			DynamicVerbs:     dynamicVerbs,
 			ResourceNames:    yamlNodeStrings(yamlNodeValue(ruleNode, "resourceNames", traversal...)),
 			TemplateBranch:   templateBranch,
 			Line:             line,
@@ -2874,17 +2883,33 @@ func evalIncompleteRBACCRDAudit(inventory *rbacCRDInventory) []SecurityAnnotatio
 }
 
 func isEndUserFacingRole(name string, metadata *yaml.Node, traversal ...*yamlAuditTraversal) bool {
-	if hasEndUserRoleName(name) {
+	nameNode := yamlNodeValue(metadata, "name", traversal...)
+	metadataIsConditional := metadata != nil && yamlLineOverlapsTemplateBranch(metadata.Line, traversal...)
+	if hasEndUserRoleName(name) && !metadataIsConditional &&
+		yamlNodeIsUnconditionalClassificationValue(nameNode, traversal...) {
 		return true
+	}
+	if metadataIsConditional {
+		return false
 	}
 	for _, field := range []string{"labels", "annotations"} {
 		values := yamlNodeValue(metadata, field, traversal...)
+		if values != nil && yamlLineOverlapsTemplateBranch(values.Line, traversal...) {
+			continue
+		}
+		values = resolveYAMLNode(values)
 		if values == nil || values.Kind != yaml.MappingNode {
 			continue
 		}
 		for i := 0; i+1 < len(values.Content); i += 2 {
-			key := strings.ToLower(values.Content[i].Value)
-			value := strings.ToLower(values.Content[i+1].Value)
+			keyNode := values.Content[i]
+			valueNode := values.Content[i+1]
+			if !yamlNodeIsUnconditionalClassificationValue(keyNode, traversal...) ||
+				!yamlNodeIsUnconditionalClassificationValue(valueNode, traversal...) {
+				continue
+			}
+			key := strings.ToLower(yamlNodeString(keyNode))
+			value := strings.ToLower(yamlNodeString(valueNode))
 			if (strings.Contains(key, "aggregate-to-") && value == "true") ||
 				strings.Contains(key, "end-user") || strings.Contains(key, "tenant") ||
 				hasEndUserRoleName(value) {
@@ -2893,6 +2918,16 @@ func isEndUserFacingRole(name string, metadata *yaml.Node, traversal ...*yamlAud
 		}
 	}
 	return false
+}
+
+func yamlNodeIsUnconditionalClassificationValue(node *yaml.Node, traversal ...*yamlAuditTraversal) bool {
+	if len(traversal) == 0 || traversal[0] == nil {
+		return true
+	}
+	if node == nil || yamlNodeHasTemplateMarker(node, traversal[0]) {
+		return false
+	}
+	return !yamlNodeOverlapsTemplateBranch(node, traversal...)
 }
 
 func hasEndUserRoleName(name string) bool {
@@ -3145,6 +3180,23 @@ func yamlNodeOverlapsTemplateBranch(node *yaml.Node, traversal ...*yamlAuditTrav
 			continue
 		}
 		return true
+	}
+	return false
+}
+
+func yamlDocumentInsideTemplateBranch(traversal ...*yamlAuditTraversal) bool {
+	if len(traversal) == 0 || traversal[0] == nil {
+		return false
+	}
+	audit := traversal[0]
+	documentRange := audit.documentLineRange
+	if documentRange.start <= 0 || documentRange.end < documentRange.start {
+		return false
+	}
+	for _, branchRange := range audit.templateBranchRanges {
+		if branchRange.start <= documentRange.start && branchRange.end >= documentRange.end {
+			return true
+		}
 	}
 	return false
 }

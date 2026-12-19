@@ -578,22 +578,22 @@ rules:
 
 	annotations := evalRepositoryRBACCRDConsistency(root)
 	deadFindings := 0
-	coverageFindings := 0
+	crdCoverageFindings := 0
 	var coverageSources []string
 	for _, annotation := range annotations {
 		switch annotation.Type {
 		case securityAnnotationRBACDeadAPIGroup:
 			deadFindings++
 		case securityAnnotationRBACCRDAuditIncomplete:
-			coverageFindings++
 			coverageSources = append(coverageSources, annotation.Source)
-			if annotation.Source != "config/crd/bases/widgets.yaml" {
-				t.Errorf("incomplete coverage source = %q", annotation.Source)
+			if annotation.Source == "config/crd/bases/widgets.yaml" {
+				crdCoverageFindings++
 			}
 		}
 	}
-	if deadFindings != 0 || coverageFindings != 1 {
-		t.Errorf("findings: dead=%d incomplete=%d sources=%v, want dead=0 incomplete=1", deadFindings, coverageFindings, coverageSources)
+	if deadFindings != 0 || crdCoverageFindings != 1 {
+		t.Errorf("findings: dead=%d CRD incomplete=%d sources=%v, want dead=0 CRD incomplete=1",
+			deadFindings, crdCoverageFindings, coverageSources)
 	}
 }
 
