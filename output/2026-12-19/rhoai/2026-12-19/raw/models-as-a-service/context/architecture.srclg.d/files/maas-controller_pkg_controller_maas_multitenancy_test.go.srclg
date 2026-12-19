@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/multitenancy_test.go" language="go">
+        <function name="TestMaaSAuthPolicyReconciler_FetchTenantIdentifierRejectsInvalidDefaultLabels" kind="function">
+          <source line="93"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="22"/>
+          <code><![CDATA[func TestMaaSAuthPolicyReconciler_FetchTenantIdentifierRejectsInvalidDefaultLabels(t *testing.T) {
+	tenant := &maasv1alpha1.Tenant{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      maasv1alpha1.TenantInstanceName,
+			Namespace: "ai-tenant-spoofed",
+			Labels: map[string]string{
+				tenantreconcile.LabelManagedByAITenant: "true",
+				tenantreconcile.LabelTenantName:        tenantreconcile.DefaultAITenantName,
+			},
+		},
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(tenant).Build()
+	r := &MaaSAuthPolicyReconciler{Client: c, Scheme: scheme}
+
+	tenantID, err := r.fetchTenantIdentifier(context.Background(), ctrl.Log, tenant.Namespace)
+	if err == nil {
+		t.Fatalf("fetchTenantIdentifier error = nil, want invalid default tenant label error")
+	}
+	if tenantID != "" {
+		t.Fatalf("tenantID = %q, want empty on error", tenantID)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSAuthPolicyReconciler_IgnoresNonTenantNamespace" kind="function">
+          <source line="116"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="42"/>
+          <code><![CDATA[func TestMaaSAuthPolicyReconciler_IgnoresNonTenantNamespace(t *testing.T) {
+	const (
+		namespace  = "random-ns"
+		policyName = "test-policy"
+		modelName  = "llm"
+	)
+
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newExternalModelHTTPRoute(modelName, namespace)
+	policy := newMaaSAuthPolicy(policyName, namespace, "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: namespace})
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(ns, model, route, policy).
+		Build()
+
+	r := &MaaSAuthPolicyReconciler{
+		Client:                          c,
+		Scheme:                          scheme,
+		TenantNamespace:                 "models-as-a-service",
+		TenantNamespaceDiscoveryEnabled: true,
+	}
+
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: policyName, Namespace: namespace}}
+	res, err := r.Reconcile(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Reconcile error: %v", err)
+	}
+	if res.RequeueAfter != 0 {
+		t.Error("expected no requeue for non-tenant namespace")
+	}
+
+	authPolicy := &unstructured.Unstructured{}
+	authPolicy.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1", Kind: "AuthPolicy"})
+	err = c.Get(context.Background(), types.NamespacedName{Name: "maas-auth-" + modelName, Namespace: namespace}, authPolicy)
+	if !apierrors.IsNotFound(err) {
+		t.Errorf("AuthPolicy should NOT be created for non-tenant namespace, got err: %v", err)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSAuthPolicyReconciler_ReconcilesTenantNamespace" kind="function">
+          <source line="159"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="89"/>
+          <code><![CDATA[func TestMaaSAuthPolicyReconciler_ReconcilesTenantNamespace(t *testing.T) {
+	const (
+		namespace  = "team-a-maas"
+		policyName = "test-policy"
+		modelName  = "llm"
+	)
+
+	ns := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:   namespace,
+			Labels: map[string]string{tenantreconcile.LabelManagedByAITenant: "true"},
+		},
+	}
+	aitenant := &maasv1alpha1.AITenant{
+		ObjectMeta: metav1.ObjectMeta{Name: "team-a", Namespace: "ai-tenants"},
+		Status: maasv1alpha1.AITenantStatus{
+			TenantNamespace: namespace,
+			GatewayRef: maasv1alpha1.TenantGatewayRef{
+				Name:      "team-a-gateway",
+				Namespace: "team-a-gateway-ns",
+			},
+		},
+	}
+	tenantConfig := &maasv1alpha1.MaasTenantConfig{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      maasv1alpha1.MaasTenantConfigInstanceName,
+			Namespace: namespace,
+			Labels: map[string]string{
+				tenantreconcile.LabelManagedByAITenant: "true",
+				tenantreconcile.LabelTenantName:        "team-a",
+				tenantreconcile.LabelTenantNamespace:   namespace,
+			},
+			Annotations: map[string]string{
+				tenantreconcile.AnnotationAITenantName:      "team-a",
+				tenantreconcile.AnnotationAITenantNamespace: "ai-tenants",
+			},
+		},
+	}
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newHTTPRouteWithGateway(modelName, namespace, "team-a-gateway", "team-a-gateway-ns")
+	policy := newMaaSAuthPolicy(policyName, namespace, "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: namespace})
+
+	// Gateway object — required for OwnerReference on tenant gateway AuthPolicy
+	gateway := &gatewayapiv1.Gateway{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: gatewayapiv1.GroupVersion.String(),
+			Kind:       "Gateway",
+		},
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "team-a-gateway",
+			Namespace: "team-a-gateway-ns",
+			UID:       "team-a-gw-uid",
+		},
+	}
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(ns, aitenant, tenantConfig, model, route, policy, gateway).
+		WithStatusSubresource(&maasv1alpha1.MaaSAuthPolicy{}).
+		Build()
+
+	const gwNamespace = "team-a-gateway-ns"
+	r := &MaaSAuthPolicyReconciler{
+		Client:                          c,
+		Scheme:                          scheme,
+		TenantNamespace:                 "models-as-a-service",
+		TenantNamespaceDiscoveryEnabled: true,
+		// Controller's default gateway (different from tenant's gateway)
+		GatewayName:      "maas-default-gateway",
+		GatewayNamespace: "openshift-ingress",
+		InfraNamespace:   "opendatahub",
+	}
+
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: policyName, Namespace: namespace}}
+	_, err := r.Reconcile(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Reconcile error: %v", err)
+	}
+
+	gatewayAP := &unstructured.Unstructured{}
+	gatewayAP.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1", Kind: "AuthPolicy"})
+	// Gateway AuthPolicy name is now dynamic: {gatewayName}-maas-auth
+	expectedAuthPolicyName := "team-a-gateway-maas-auth"
+	if err := c.Get(context.Background(), types.NamespacedName{Name: expectedAuthPolicyName, Namespace: gwNamespace}, gatewayAP); err != nil {
+		t.Errorf("Gateway AuthPolicy should be created for AITenant-managed tenant namespace: %v", err)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_IgnoresNonTenantNamespace" kind="function">
+          <source line="249"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="40"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_IgnoresNonTenantNamespace(t *testing.T) {
+	const (
+		namespace = "random-ns"
+		subName   = "test-sub"
+		modelName = "llm"
+	)
+
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newExternalModelHTTPRoute(modelName, namespace)
+	sub := &maasv1alpha1.MaaSSubscription{
+		ObjectMeta: metav1.ObjectMeta{Name: subName, Namespace: namespace},
+		Spec: maasv1alpha1.MaaSSubscriptionSpec{
+			ModelRefs: []maasv1alpha1.ModelSubscriptionRef{{Name: modelName, Namespace: namespace}},
+		},
+	}
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(ns, model, route, sub).
+		Build()
+
+	r := &MaaSSubscriptionReconciler{
+		Client:                          c,
+		APIReader:                       c,
+		Scheme:                          scheme,
+		DefaultTenantNamespace:          "models-as-a-service",
+		TenantNamespaceDiscoveryEnabled: true,
+	}
+
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: subName, Namespace: namespace}}
+	res, err := r.Reconcile(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Reconcile error: %v", err)
+	}
+	if res.RequeueAfter != 0 {
+		t.Error("expected no requeue for non-tenant namespace")
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSAuthPolicyReconciler_DeletionRunsAfterNamespaceDelabeled" kind="function">
+          <source line="290"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="6" lines="46"/>
+          <code><![CDATA[func TestMaaSAuthPolicyReconciler_DeletionRunsAfterNamespaceDelabeled(t *testing.T) {
+	const (
+		namespace  = "team-a-maas"
+		policyName = "test-policy"
+		modelName  = "llm"
+	)
+
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
+	policy := newMaaSAuthPolicy(policyName, namespace, "team-a",
+		maasv1alpha1.ModelRef{Name: modelName, Namespace: namespace})
+	policy.Finalizers = []string{maasAuthPolicyFinalizer}
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(ns, policy).
+		Build()
+
+	if err := c.Delete(context.Background(), policy); err != nil {
+		t.Fatalf("delete MaaSAuthPolicy: %v", err)
+	}
+
+	r := &MaaSAuthPolicyReconciler{
+		Client:                          c,
+		Scheme:                          scheme,
+		TenantNamespace:                 "models-as-a-service",
+		TenantNamespaceDiscoveryEnabled: true,
+	}
+
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: policyName, Namespace: namespace}}
+	if _, err := r.Reconcile(context.Background(), req); err != nil {
+		t.Fatalf("Reconcile error: %v", err)
+	}
+
+	got := &maasv1alpha1.MaaSAuthPolicy{}
+	err := c.Get(context.Background(), req.NamespacedName, got)
+	if apierrors.IsNotFound(err) {
+		return
+	}
+	if err != nil {
+		t.Fatalf("get MaaSAuthPolicy after deletion reconcile: %v", err)
+	}
+	if len(got.Finalizers) != 0 {
+		t.Fatalf("expected finalizers removed after deletion in delabeled namespace, got %v", got.Finalizers)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_DeletionRunsAfterNamespaceDelabeled" kind="function">
+          <source line="337"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="6" lines="48"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_DeletionRunsAfterNamespaceDelabeled(t *testing.T) {
+	const (
+		namespace = "team-a-maas"
+		subName   = "test-sub"
+		modelName = "llm"
+	)
+
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: namespace}}
+	sub := newMaaSSubscription(subName, namespace, "team-a", modelName, 100)
+	sub.Finalizers = []string{maasSubscriptionFinalizer}
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(ns, sub).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, "spec.modelRef", subscriptionModelRefIndexer).
+		Build()
+
+	if err := c.Delete(context.Background(), sub); err != nil {
+		t.Fatalf("delete MaaSSubscription: %v", err)
+	}
+
+	r := &MaaSSubscriptionReconciler{
+		Client:                          c,
+		APIReader:                       c,
+		Scheme:                          scheme,
+		AppNamespace:                    "odh-ai-gateway-infra",
+		DefaultTenantNamespace:          "models-as-a-service",
+		TenantNamespaceDiscoveryEnabled: true,
+	}
+
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: subName, Namespace: namespace}}
+	if _, err := r.Reconcile(context.Background(), req); err != nil {
+		t.Fatalf("Reconcile error: %v", err)
+	}
+
+	got := &maasv1alpha1.MaaSSubscription{}
+	err := c.Get(context.Background(), req.NamespacedName, got)
+	if apierrors.IsNotFound(err) {
+		return
+	}
+	if err != nil {
+		t.Fatalf("get MaaSSubscription after deletion reconcile: %v", err)
+	}
+	if len(got.Finalizers) != 0 {
+		t.Fatalf("expected finalizers removed after deletion in delabeled namespace, got %v", got.Finalizers)
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

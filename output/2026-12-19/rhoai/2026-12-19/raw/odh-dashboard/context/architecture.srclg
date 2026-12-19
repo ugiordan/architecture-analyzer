@@ -1,0 +1,1831 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/odh-dashboard">
+      <commit sha="27547ebbb830e5bc83028622d3e44b7f6e860c5f"/>
+    </repository>
+    <component>odh-dashboard</component>
+    <extracted>2026-12-19T04:43:54Z</extracted>
+    <layer name="architecture"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A02-001" domain="architecture" severity="informational" rule="CGA-A02">
+        <source file=".fullsend/scripts/trace-bridge.py" line="1596"/>
+        <title>Function _self_test_network calls external SDK: mlflow_trace_state, mlflow_trace_state, mlflow_trace_state, mlflow_trace_state</title>
+        <description>Function _self_test_network calls external SDK: mlflow_trace_state, mlflow_trace_state, mlflow_trace_state, mlflow_trace_state</description>
+      </finding>
+      <finding id="CGA-A02-002" domain="architecture" severity="informational" rule="CGA-A02">
+        <source file=".fullsend/scripts/trace-bridge.py" line="2312"/>
+        <title>Function main calls external SDK: mlflow_trace_state, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags</title>
+        <description>Function main calls external SDK: mlflow_trace_state, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags, set_mlflow_tags</description>
+      </finding>
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file=".fullsend/scripts/trace-bridge.py" line="1731"/>
+        <title>Factory function self_test dispatches to: Op,Op,Op</title>
+        <description>Factory function self_test dispatches to: Op,Op,Op</description>
+      </finding>
+      <finding id="CGA-A03-002" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="packages/gen-ai/.claude/skills/flake-check/scripts/scan_prs.py" line="283"/>
+        <title>Factory function main dispatches to: ThreadPoolExecutor,ThreadPoolExecutor</title>
+        <description>Factory function main dispatches to: ThreadPoolExecutor,ThreadPoolExecutor</description>
+      </finding>
+      <finding id="CGA-A03-003" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/classify-ci-failures.py" line="505"/>
+        <title>Factory function scan_recent_prs dispatches to: ThreadPoolExecutor,ThreadPoolExecutor</title>
+        <description>Factory function scan_recent_prs dispatches to: ThreadPoolExecutor,ThreadPoolExecutor</description>
+      </finding>
+      <file path="dashboard-operator/internal/controller/chaos_integration_test.go" language="go">
+        <function name="newChaosReconciler" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="manifests" type="string"/>
+            <param name="faults" type="*sdk.FaultConfig"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func newChaosReconciler(manifests string, faults *sdk.FaultConfig) *ctrlpkg.DashboardReconciler {
+	return newReconcilerWithClient(sdk.NewChaosClient(k8sClient, faults), manifests)
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/dashboard_availability.go" language="go">
+        <function name="reconcileDashboardAvailability" kind="function">
+          <source line="38"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="target" type="dashboardAvailabilityTarget"/>
+          </params>
+          <metrics complexity="9" lines="65"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileDashboardAvailability(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	cm *conditions.Manager,
+	target dashboardAvailabilityTarget,
+) (time.Duration, error) {
+	deployment := &appsv1.Deployment{}
+	if err := r.apiReader().Get(ctx, client.ObjectKey{Name: target.deploymentName, Namespace: r.ApplicationsNamespace}, deployment); err != nil {
+		if k8serrors.IsNotFound(err) {
+			cm.MarkFalse(conditionDashboardAvailable,
+				conditions.WithReason("DeploymentNotFound"),
+				conditions.WithMessage("Waiting for Dashboard Deployment %q", target.deploymentName))
+			return dashboardAvailabilityRetryInterval, nil
+		}
+		cm.MarkFalse(conditionDashboardAvailable,
+			conditions.WithError(err),
+			conditions.WithReason("DeploymentReadFailed"))
+		return 0, fmt.Errorf("getting Dashboard Deployment %q: %w", target.deploymentName, err)
+	}
+	if deploymentUnavailable(deployment) {
+		cm.MarkFalse(conditionDashboardAvailable,
+			conditions.WithReason("DeploymentNotAvailable"),
+			conditions.WithMessage("Waiting for Dashboard Deployment %q to become Available", target.deploymentName))
+		return dashboardAvailabilityRetryInterval, nil
+	}
+	route := &gatewayv1.HTTPRoute{}
+	if err := r.apiReader().Get(ctx, client.ObjectKey{Name: target.httpRouteName, Namespace: r.ApplicationsNamespace}, route); err != nil {
+		if meta.IsNoMatchError(err) {
+			cm.MarkFalse(conditionDashboardAvailable,
+				conditions.WithReason("GatewayAPIUnavailable"),
+				conditions.WithMessage("Waiting for Gateway API HTTPRoute support"))
+			return dashboardAvailabilityRetryInterval, nil
+		}
+		if k8serrors.IsNotFound(err) {
+			cm.MarkFalse(conditionDashboardAvailable,
+				conditions.WithReason("HTTPRouteNotFound"),
+				conditions.WithMessage("Waiting for Dashboard HTTPRoute %q", target.httpRouteName))
+			return dashboardAvailabilityRetryInterval, nil
+		}
+		cm.MarkFalse(conditionDashboardAvailable,
+			conditions.WithError(err),
+			conditions.WithReason("HTTPRouteReadFailed"))
+		return 0, fmt.Errorf("getting Dashboard HTTPRoute %q: %w", target.httpRouteName, err)
+	}
+	if !httpRouteAvailable(route) {
+		cm.MarkFalse(conditionDashboardAvailable,
+			conditions.WithReason("HTTPRouteNotAccepted"),
+			conditions.WithMessage("Waiting for Dashboard HTTPRoute %q to be accepted with resolved references", target.httpRouteName))
+		return dashboardAvailabilityRetryInterval, nil
+	}
+
+	if !deploymentRolloutComplete(deployment) {
+		// An accepted route and serving old replicas keep the Dashboard available.
+		cm.MarkFalse(conditionDashboardAvailable,
+			conditions.WithReason("DeploymentRolloutInProgress"),
+			conditions.WithMessage("Waiting for Dashboard Deployment %q to finish rolling out", target.deploymentName),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		return dashboardAvailabilityRetryInterval, nil
+	}
+
+	cm.MarkTrue(conditionDashboardAvailable,
+		conditions.WithReason("ResourcesAvailable"),
+		conditions.WithMessage("Dashboard Deployment and HTTPRoute are available"))
+	return 0, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/dashboard_config.go" language="go">
+        <function name="reconcileSelfManagedRHOAIDashboardConfigDefaults" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="8" lines="34"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileSelfManagedRHOAIDashboardConfigDefaults(ctx context.Context) (time.Duration, error) {
+	config := newOdhDashboardConfig()
+	key := types.NamespacedName{Name: odhDashboardConfigName, Namespace: r.ApplicationsNamespace}
+	if err := r.Get(ctx, key, config); err != nil {
+		if k8serrors.IsNotFound(err) {
+			return 0, nil
+		}
+		if meta.IsNoMatchError(err) {
+			return odhDashboardConfigDiscoveryInterval, nil
+		}
+		return 0, fmt.Errorf("get OdhDashboardConfig %s: %w", key, err)
+	}
+
+	_, found, err := unstructured.NestedBool(config.Object, "spec", "dashboardConfig", "disableTracking")
+	if err != nil {
+		return 0, fmt.Errorf("read OdhDashboardConfig %s disableTracking: %w", key, err)
+	}
+	if found {
+		return 0, nil
+	}
+
+	original := config.DeepCopy()
+	if err := unstructured.SetNestedField(config.Object, false, "spec", "dashboardConfig", "disableTracking"); err != nil {
+		return 0, fmt.Errorf("set OdhDashboardConfig %s disableTracking default: %w", key, err)
+	}
+
+	patch := client.MergeFromWithOptions(original, client.MergeFromWithOptimisticLock{})
+	if err := r.Patch(ctx, config, patch); err != nil {
+		return 0, fmt.Errorf("patch OdhDashboardConfig %s disableTracking default: %w", key, err)
+	}
+
+	log.FromContext(ctx).Info("Initialized RHOAI dashboard tracking default", "namespace", key.Namespace, "name", key.Name)
+	return 0, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/dashboard_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="191"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="40" lines="197"/>
+          <code><![CDATA[func (r *DashboardReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	if r.reconcileObserver != nil {
+		r.reconcileObserver(req)
+	}
+	if r.reconcileObserverOnly {
+		return ctrl.Result{}, nil
+	}
+	logger := log.FromContext(ctx)
+
+	dashboard := &v1alpha1.Dashboard{}
+	if err := r.Get(ctx, req.NamespacedName, dashboard); err != nil {
+		if k8serrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+
+		return ctrl.Result{}, err
+	}
+
+	logger.Info("Reconciling Dashboard", "name", dashboard.Name)
+	lifecycle := r.dashboardLifecycle()
+	previousStatus := dashboard.Status.DeepCopy()
+	migrateMaaSPortalStatus(dashboard)
+	cm := conditions.NewManager(dashboard, string(common.ConditionTypeReady), lifecycle.readyDependents()...)
+
+	// Persist the monotonic consent-enforcement latch before branching into
+	// managed, Removed, or deletion handling. A rollout must remain fail-closed
+	// even when enforcement is enabled while the Dashboard is not Managed.
+	var consentErr error
+	if _, err := r.ensureNamespacedRBACConsentEnforced(ctx, dashboard); err != nil {
+		consentErr = fmt.Errorf("failed to persist namespaced RBAC consent state: %w", err)
+	}
+
+	if !dashboard.DeletionTimestamp.IsZero() {
+		if controllerutil.ContainsFinalizer(dashboard, dashboardFinalizer) {
+			// Attempt grant revocation first, even if persisting consent failed.
+			rbacErr := r.cleanupNamespacedRBAC(ctx, dashboard)
+			if rbacErr != nil {
+				rbacErr = fmt.Errorf("failed to cleanup namespaced RBAC: %w", rbacErr)
+			}
+			var redirectErr error
+			if r.supportsLegacyRedirects() && dashboard.Spec.LegacyRedirects != nil {
+				if err := r.cleanupLegacyRedirects(ctx); err != nil {
+					redirectErr = fmt.Errorf("failed to cleanup legacy dashboard redirects: %w", err)
+				}
+			}
+			result, lifecycleErr := lifecycle.Finalize(ctx, dashboard)
+			if err := errors.Join(consentErr, rbacErr, redirectErr, lifecycleErr); err != nil {
+				reason := "FinalizationFailed"
+				switch {
+				case consentErr != nil:
+					reason = "NamespacedRBACConsentFailed"
+				case rbacErr != nil:
+					reason = "NamespacedRBACFailed"
+				case redirectErr != nil:
+					reason = "LegacyRedirectCleanupFailed"
+				}
+				r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, reason, err)
+				return ctrl.Result{}, err
+			}
+			if result.RequeueAfter > 0 {
+				setDashboardTeardownPendingConditions(dashboard, cm, "FinalizationInProgress", "Waiting for Dashboard cleanup to finish")
+				return result, r.persistReconcileStatus(ctx, dashboard, previousStatus, cm)
+			}
+
+			controllerutil.RemoveFinalizer(dashboard, dashboardFinalizer)
+			if err := r.Update(ctx, dashboard); err != nil {
+				r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, "FinalizerRemovalFailed", err)
+				return ctrl.Result{}, fmt.Errorf("failed to remove finalizer: %w", err)
+			}
+		}
+
+		if consentErr != nil {
+			r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, "NamespacedRBACConsentFailed", consentErr)
+		}
+		return ctrl.Result{}, consentErr
+	}
+
+	if consentErr != nil {
+		r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, "NamespacedRBACConsentFailed", consentErr)
+		return ctrl.Result{}, consentErr
+	}
+
+	if !controllerutil.ContainsFinalizer(dashboard, dashboardFinalizer) {
+		controllerutil.AddFinalizer(dashboard, dashboardFinalizer)
+		if err := r.Update(ctx, dashboard); err != nil {
+			r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, "FinalizerAddFailed", err)
+			return ctrl.Result{}, fmt.Errorf("failed to add finalizer: %w", err)
+		}
+
+		// The Update response contains the persisted status.
+		migrateMaaSPortalStatus(dashboard)
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("ReconcilePending"),
+			conditions.WithMessage("Waiting for Dashboard provisioning after finalizer registration"))
+		return ctrl.Result{}, r.persistReconcileStatus(ctx, dashboard, previousStatus, cm)
+	}
+
+	if dashboard.Spec.ManagementState == common.Removed {
+		// Revoke grants before lifecycle-specific teardown. Those operations may
+		// wait or fail independently and must never delay authorization cleanup.
+		if err := r.cleanupNamespacedRBAC(ctx, dashboard); err != nil {
+			r.persistReconcileFailureStatus(ctx, dashboard, previousStatus, cm, "NamespacedRBACFailed", err)
+			return ctrl.Result{}, fmt.Errorf("failed to cleanup namespaced RBAC: %w", err)
+		}
+		legacyRedirectErr := r.reconcileLegacyRedirectsForOpenShift(ctx, dashboard)
+		removal, err := lifecycle.Remove(ctx, dashboard, previousStatus, cm)
+		if legacyRedirectErr == nil {
+			if err != nil || !removal.Complete {
+				return removal.Result, err
+			}
+			dashboard.Status.ObservedGeneration = dashboard.Generation
+			cm.Sort()
+			if statusErr := r.updateStatusIfChanged(ctx, dashboard, previousStatus); statusErr != nil {
+				logger.Error(statusErr, "Failed to update status after successful removal")
+				return ctrl.Result{}, fmt.Errorf("failed to update status after successful removal: %w", statusErr)
+			}
+			return removal.Result, nil
+		}
+		r.recordLegacyRedirectFailure(cm, legacyRedirectErr, "LegacyRedirectCleanupFailed")
+		dashboard.Status.Phase = common.PhaseNotReady
+		cm.Sort()
+		if statusErr := r.updateStatusIfChanged(ctx, dashboard, previousStatus); statusErr != nil {
+			logger.Error(statusErr, "Failed to update status after legacy redirect cleanup failure")
+			return removal.Result, errors.Join(err, legacyRedirectErr, fmt.Errorf("failed to update status after legacy redirect cleanup failure: %w", statusErr))
+		}
+		return removal.Result, errors.Join(err, legacyRedirectErr)
+	}
+
+	// Reconcile grants before any lifecycle work. This makes revoking consent
+	// independent of rendering, deployment, module, or portal health.
+	var rbacErr error
+	if lifecycle.managesNamespacedRBAC() {
+		rbacErr = r.reconcileNamespacedRBAC(ctx, dashboard)
+		if rbacErr != nil {
+			logger.Error(rbacErr, "Failed to reconcile namespaced RBAC")
+		}
+	}
+
+	cfg := readOperatorConfig(ctx, r.apiReader(), r.Namespace, r.eventRecorder)
+
+	distributionConfig, distErr := readDistributionConfig(ctx, r.apiReader(), r.Namespace)
+	if distErr != nil {
+		logger.Error(distErr, "Failed to read distribution config, preserving last-known-good value and skipping handshake")
+	} else {
+		dashboard.Status.Distribution = distributionConfig.Distribution
+	}
+	platformVersion := distributionConfig.PlatformVersion
+
+	// Only failures from this reconcile should take precedence over module health.
+	cm.ClearCondition(string(common.ConditionTypeDegraded))
+	lifecycleOutcome, reconcileErr := lifecycle.Reconcile(ctx, dashboard, cm, cfg)
+	result := lifecycleOutcome.Result
+	if redirectErr := r.reconcileLegacyRedirectsForOpenShift(ctx, dashboard); redirectErr != nil {
+		logger.Error(redirectErr, "Failed to reconcile legacy dashboard redirects; continuing Dashboard reconciliation")
+		r.recordLegacyRedirectFailure(cm, redirectErr, "LegacyRedirectReconcileFailed")
+		reconcileErr = errors.Join(reconcileErr, redirectErr)
+	}
+	if lifecycle.managesNamespacedRBAC() {
+		result, reconcileErr = r.applyNamespacedRBACOutcome(dashboard, cm, result, reconcileErr, rbacErr)
+	}
+	if reconcileErr != nil && cm.IsHappy() {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithError(reconcileErr), conditions.WithReason("ReconcileFailed"))
+	}
+	var moduleStatuses map[string]v1alpha1.ModuleStatus
+	if lifecycleOutcome.ModuleHealthRefreshed {
+		moduleStatuses = dashboard.Status.ModuleStatuses
+	}
+	r.reconcileDegradedCondition(cm, moduleStatuses, reconcileErr)
+	// A requeue can represent normal asynchronous convergence. A non-nil error
+	// uses controller-runtime backoff and must not acknowledge this generation.
+	if reconcileErr == nil && lifecycleOutcome.CanAcknowledgeGeneration {
+		dashboard.Status.ObservedGeneration = dashboard.Generation
+	}
+
+	releases := []common.ComponentRelease{{
+		Name:    v1alpha1.DashboardComponentName,
+		Version: Version,
+		RepoURL: "https://github.com/opendatahub-io/odh-dashboard",
+	}}
+
+	if platformVersion != "" {
+		releases = append(releases, common.ComponentRelease{
+			Name:    "platform",
+			Version: platformVersion,
+		})
+	}
+
+	dashboard.SetReleaseStatus(common.ComponentReleaseStatus{Releases: releases})
+
+	if statusErr := r.persistReconcileStatus(ctx, dashboard, previousStatus, cm); statusErr != nil {
+		logger.Error(statusErr, "Failed to update status")
+		return result, errors.Join(reconcileErr, statusErr)
+	}
+
+	return result, reconcileErr
+}]]></code>
+        </function>
+        <function name="reconcileLegacyRedirectsForOpenShift" kind="function">
+          <source line="442"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="3" lines="9"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileLegacyRedirectsForOpenShift(ctx context.Context, dashboard *v1alpha1.Dashboard) error {
+	if !r.supportsLegacyRedirects() {
+		return nil
+	}
+	if err := r.reconcileLegacyRedirects(ctx, dashboard); err != nil {
+		return fmt.Errorf("failed to reconcile legacy dashboard redirects: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileObservability" kind="function">
+          <source line="543"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="manifest" type="render.ManifestInfo"/>
+          </params>
+          <metrics complexity="8" lines="53"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileObservability(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	cm *conditions.Manager,
+	manifest render.ManifestInfo,
+) time.Duration {
+	logger := log.FromContext(ctx)
+
+	switch obsErr := deployObservabilityManifests(ctx, r.Client, r.apiReader(), dashboard, manifest, r.Platform, r.ApplicationsNamespace); {
+	case obsErr == nil:
+		cm.MarkTrue(conditionObservabilityAvailable,
+			conditions.WithReason("Deployed"),
+			conditions.WithMessage("Observability manifests applied successfully"))
+	case errors.Is(obsErr, ErrObservabilityDisabled):
+		if err := r.cleanupManagedObservability(ctx, dashboard); err != nil {
+			severity := common.ConditionSeverityError
+			if dashboard.Spec.ManagementState != common.Removed {
+				// Disabled observability must not affect core dashboard readiness,
+				// even while its stale resources await cleanup.
+				severity = common.ConditionSeverityInfo
+			}
+			cm.MarkFalse(conditionObservabilityAvailable,
+				conditions.WithError(err),
+				conditions.WithReason("CleanupFailed"),
+				conditions.WithSeverity(severity))
+			logger.Error(err, "Failed to clean up disabled observability resources")
+			return observabilityRetryInterval
+		}
+		cm.MarkFalse(conditionObservabilityAvailable,
+			conditions.WithReason("Disabled"),
+			conditions.WithMessage("Observability is not enabled"),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+	case errors.Is(obsErr, ErrPersesServiceRequired):
+		cm.MarkFalse(conditionObservabilityAvailable,
+			conditions.WithReason("InvalidConfig"),
+			conditions.WithError(obsErr))
+		logger.Error(obsErr, "Observability is enabled but PersesService is not configured")
+	case errors.Is(obsErr, ErrPersesCRDNotFound):
+		cm.MarkFalse(conditionObservabilityAvailable,
+			conditions.WithReason("PersesCRDNotFound"),
+			conditions.WithMessage("PersesDashboard CRD is not installed; install Cluster Observability Operator"),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		logger.Info("PersesDashboard CRD not found, skipping observability deployment")
+		return observabilityRetryInterval
+	default:
+		cm.MarkFalse(conditionObservabilityAvailable,
+			conditions.WithError(obsErr),
+			conditions.WithReason("DeployFailed"))
+		logger.Error(obsErr, "Failed to deploy observability manifests")
+		return observabilityRetryInterval
+	}
+	return 0
+}]]></code>
+        </function>
+        <function name="reconcileURL" kind="function">
+          <source line="597"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileURL(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+) string {
+	logger := log.FromContext(ctx)
+
+	url, err := extractDashboardURL(ctx, r.apiReader(), dashboard, r.ApplicationsNamespace, r.Platform)
+
+	switch {
+	case errors.Is(err, ErrDashboardRouteNotReady):
+		logger.Info("Legacy Dashboard Route is not available; Dashboard availability is reported through Deployment and HTTPRoute")
+		return dashboard.Status.URL
+	case err != nil:
+		logger.Error(err, "Failed to extract legacy Dashboard Route URL; Dashboard availability is reported through Deployment and HTTPRoute")
+		return dashboard.Status.URL
+	default:
+		dashboard.Status.URL = url
+		return url
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/dashboard_status.go" language="go">
+        <function name="reconcileDegradedCondition" kind="function">
+          <source line="85"/>
+          <params>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="statuses" type="map[string]v1alpha1.ModuleStatus"/>
+            <param name="reconcileErr" type="error"/>
+          </params>
+          <metrics complexity="8" lines="39"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileDegradedCondition(
+	cm *conditions.Manager,
+	statuses map[string]v1alpha1.ModuleStatus,
+	reconcileErr error,
+) {
+	degraded := cm.GetCondition(string(common.ConditionTypeDegraded))
+	if degraded == nil || degraded.Status != metav1.ConditionTrue {
+		degradedModules := 0
+		for _, status := range statuses {
+			if status.Phase == v1alpha1.ModulePhaseDegraded {
+				degradedModules++
+			}
+		}
+		switch {
+		case degradedModules > 0:
+			cm.MarkTrue(string(common.ConditionTypeDegraded),
+				conditions.WithReason("ModulesDegraded"),
+				conditions.WithMessage("%d module(s) degraded", degradedModules),
+				conditions.WithSeverity(common.ConditionSeverityError))
+		case reconcileErr != nil:
+			cm.MarkTrue(string(common.ConditionTypeDegraded),
+				conditions.WithError(reconcileErr),
+				conditions.WithReason("ReconcileFailed"))
+		default:
+			cm.MarkFalse(string(common.ConditionTypeDegraded),
+				conditions.WithReason("NoDegradation"),
+				conditions.WithMessage("No Dashboard degradation has been observed"),
+				conditions.WithSeverity(common.ConditionSeverityInfo))
+			return
+		}
+		degraded = cm.GetCondition(string(common.ConditionTypeDegraded))
+	}
+	if cm.IsHappy() {
+		// The condition manager only rolls up False and Unknown dependents.
+		cm.MarkFalse(string(common.ConditionTypeReady),
+			conditions.WithReason(degraded.Reason),
+			conditions.WithMessage("%s", degraded.Message))
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/export_test.go" language="go">
+        <function name="ReconcileModuleResources" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *DashboardReconciler) ReconcileModuleResources(ctx context.Context, dashboard *v1alpha1.Dashboard) (map[string]v1alpha1.ModuleStatus, error) {
+	return r.reconcileModuleDemand(ctx, dashboard)
+}]]></code>
+        </function>
+        <function name="ReconcileNamespacedRBAC" kind="function">
+          <source line="73"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *DashboardReconciler) ReconcileNamespacedRBAC(ctx context.Context, dashboard *v1alpha1.Dashboard) error {
+	return r.reconcileNamespacedRBAC(ctx, dashboard)
+}]]></code>
+        </function>
+        <function name="ReconcileDegradedCondition" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="statuses" type="map[string]v1alpha1.ModuleStatus"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func (r *DashboardReconciler) ReconcileDegradedCondition(
+	cm *conditions.Manager,
+	statuses map[string]v1alpha1.ModuleStatus,
+) {
+	r.reconcileDegradedCondition(cm, statuses, nil)
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/integration_test.go" language="go">
+        <function name="reconcile" kind="function">
+          <source line="407"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="r" type="*ctrlpkg.DashboardReconciler"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func reconcile(t *testing.T, r *ctrlpkg.DashboardReconciler) ctrl.Result {
+	t.Helper()
+	ctx := context.Background()
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: v1alpha1.DashboardInstanceName}}
+
+	result, err := r.Reconcile(ctx, req)
+	require.NoError(t, err)
+
+	return result
+}]]></code>
+        </function>
+        <function name="newManifestReconciler" kind="function">
+          <source line="603"/>
+          <params>
+            <param name="manifests" type="string"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func newManifestReconciler(manifests string) *ctrlpkg.DashboardReconciler {
+	return newReconcilerWithClient(k8sClient, manifests)
+}]]></code>
+        </function>
+        <function name="newReconcilerWithClient" kind="function">
+          <source line="610"/>
+          <params>
+            <param name="cli" type="client.Client"/>
+            <param name="manifests" type="string"/>
+          </params>
+          <metrics complexity="1" lines="11"/>
+          <code><![CDATA[func newReconcilerWithClient(cli client.Client, manifests string) *ctrlpkg.DashboardReconciler {
+	return &ctrlpkg.DashboardReconciler{
+		Client:                cli,
+		APIReader:             cli,
+		Scheme:                cli.Scheme(),
+		ManifestsBasePath:     manifests,
+		Platform:              cluster.OpenDataHub,
+		Namespace:             integrationNamespace,
+		ApplicationsNamespace: integrationNamespace,
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/legacy_redirects.go" language="go">
+        <function name="reconcileLegacyRedirects" kind="function">
+          <source line="96"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="10" lines="62"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileLegacyRedirects(ctx context.Context, dashboard *v1alpha1.Dashboard) error {
+	redirects := dashboard.Spec.LegacyRedirects
+	if redirects == nil {
+		// An absent field is the pre-handoff compatibility state. The platform
+		// Gateway controller may still own and reconcile these resources.
+		return nil
+	}
+
+	if dashboard.Spec.ManagementState == common.Removed ||
+		redirects.ManagementState == common.Removed ||
+		!r.RouteAPIAvailable {
+		return r.cleanupLegacyRedirects(ctx)
+	}
+
+	if dashboard.Spec.Gateway == nil || strings.TrimSpace(dashboard.Spec.Gateway.Domain) == "" {
+		return errors.New("spec.gateway.domain is required when legacy redirects are Managed")
+	}
+
+	legacyHostname, err := r.resolveLegacyGatewayHostname(ctx, dashboard.Spec.Gateway.Domain, redirects.LegacyHostname)
+	if err != nil {
+		return err
+	}
+	data, err := r.dashboardRedirectData(dashboard.Spec.Gateway.Domain, legacyHostname)
+	if err != nil {
+		return err
+	}
+
+	resources, err := renderDashboardRedirectResources(data)
+	if err != nil {
+		return err
+	}
+
+	deployer := deploy.NewDeployer(
+		deploy.WithFieldOwner("dashboard-operator-redirects"),
+		deploy.WithLabel(labels.PlatformPartOf, strings.ToLower(v1alpha1.DashboardKind)),
+		deploy.WithApplyOrder(),
+		deploy.WithMergeStrategy(deploymentGVK, deploy.MergeDeployments),
+		deploy.WithLegacyOwners(gatewayConfigGVK),
+	)
+	if err := deployer.Deploy(ctx, deploy.DeployInput{
+		Client:    r.legacyRedirectClient(),
+		Owner:     dashboard,
+		Release:   deploy.ReleaseInfo{Type: string(r.Platform)},
+		Resources: resources,
+	}); err != nil {
+		return fmt.Errorf("deploying legacy dashboard redirects: %w", err)
+	}
+
+	// When the current gateway already uses the legacy hostname, the second
+	// Route is unnecessary. Explicit deletion handles transitions from a custom
+	// gateway hostname to the legacy hostname.
+	if data.LegacyHostname == "" {
+		route := &routev1.Route{}
+		route.Name = legacyGatewayRouteName
+		route.Namespace = r.ApplicationsNamespace
+		if err := r.deleteOwnedLegacyRedirect(ctx, route); err != nil {
+			return fmt.Errorf("deleting redundant legacy gateway Route: %w", err)
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/lifecycle_odh.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="25"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="cfg" type="OperatorConfig"/>
+          </params>
+          <metrics complexity="3" lines="21"/>
+          <code><![CDATA[func (l odhDashboardLifecycle) Reconcile(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, cfg OperatorConfig) (dashboardReconcileResult, error) {
+	r := l.reconciler
+	observabilityConfigErr := r.resolveObservabilityConfiguration(ctx, dashboard, cm)
+	observabilityConfigResolved := observabilityConfigErr == nil
+	l.reportUnsupportedMaaSPortalRequest(dashboard, cm)
+	coreManifest := openShiftManifestInfo(r.ManifestsBasePath, r.Platform)
+	observabilityManifest := openShiftObservabilityManifestInfo(r.ManifestsBasePath, r.Platform)
+	deferredResources, err := r.reconcileOpenShiftCore(ctx, dashboard, cm, coreManifest)
+	if err != nil {
+		return dashboardReconcileResult{}, err
+	}
+	uploadConfigErr := r.reconcileModelRegistryUploadConfig(ctx, dashboard, deferredResources.modelRegistryUploadConfigResources, cm)
+	features, err := r.reconcileOpenShiftFeatures(ctx, dashboard, cm, observabilityConfigResolved, observabilityManifest)
+	outcome := dashboardReconcileResult{ModuleHealthRefreshed: features.statuses != nil}
+	if err != nil {
+		return outcome, errors.Join(err, uploadConfigErr)
+	}
+	outcome.Result, err = r.completeOpenShiftReconcile(ctx, dashboard, cm, cfg, features, uploadConfigErr, 0, l.availabilityTarget())
+	outcome.CanAcknowledgeGeneration = err == nil
+	return outcome, err
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/lifecycle_rhoai.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="26"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="cfg" type="OperatorConfig"/>
+          </params>
+          <metrics complexity="5" lines="32"/>
+          <code><![CDATA[func (l rhoaiDashboardLifecycle) Reconcile(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, cfg OperatorConfig) (dashboardReconcileResult, error) {
+	r := l.reconciler
+	observabilityConfigErr := r.resolveObservabilityConfiguration(ctx, dashboard, cm)
+	observabilityConfigResolved := observabilityConfigErr == nil
+	// MaaS Portal reconciliation below establishes its current condition.
+	cm.ClearCondition(conditionMaaSPortalAvailable)
+	coreManifest := openShiftManifestInfo(r.ManifestsBasePath, r.Platform)
+	observabilityManifest := openShiftObservabilityManifestInfo(r.ManifestsBasePath, r.Platform)
+	deferredResources, err := r.reconcileOpenShiftCore(ctx, dashboard, cm, coreManifest)
+	if err != nil {
+		return dashboardReconcileResult{}, err
+	}
+	uploadConfigErr := r.reconcileModelRegistryUploadConfig(ctx, dashboard, deferredResources.modelRegistryUploadConfigResources, cm)
+	configRetryAfter, err := r.reconcileSelfManagedRHOAIDashboardConfigDefaults(ctx)
+	if err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("DashboardConfigDefaultFailed"), conditions.WithError(err))
+		return dashboardReconcileResult{}, errors.Join(fmt.Errorf("failed to reconcile RHOAI dashboard config defaults: %w", err), uploadConfigErr)
+	}
+	features, err := r.reconcileOpenShiftFeatures(ctx, dashboard, cm, observabilityConfigResolved, observabilityManifest)
+	outcome := dashboardReconcileResult{ModuleHealthRefreshed: features.statuses != nil}
+	if err != nil {
+		return outcome, errors.Join(err, uploadConfigErr)
+	}
+	r.setMaaSPortalModuleCondition(cm, dashboard, features.statuses)
+	portalRetryAfter, portalErr := r.reconcileMaaSPortalOperandWithError(ctx, dashboard, cm, features.statuses, observabilityConfigResolved)
+	outcome.Result, err = r.completeOpenShiftReconcile(ctx, dashboard, cm, cfg, features, uploadConfigErr, minNonZeroDuration(portalRetryAfter, configRetryAfter), l.availabilityTarget())
+	// Portal operation failures have their own condition and fixed retry. Keep
+	// controller-runtime's normal requeue cadence while withholding generation
+	// acknowledgement until the independent portal operand succeeds.
+	outcome.CanAcknowledgeGeneration = err == nil && portalErr == nil
+	return outcome, err
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/lifecycle_xks.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="35"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="cfg" type="OperatorConfig"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (l xksDashboardLifecycle) Reconcile(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, cfg OperatorConfig) (dashboardReconcileResult, error) {
+	result, err := l.reconcileRHAIIDashboard(ctx, dashboard, cm, cfg)
+	return dashboardReconcileResult{Result: result, CanAcknowledgeGeneration: err == nil}, err
+}]]></code>
+        </function>
+        <function name="reconcileRHAIIDashboard" kind="function">
+          <source line="62"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="cfg" type="OperatorConfig"/>
+          </params>
+          <metrics complexity="11" lines="89"/>
+          <code><![CDATA[func (l xksDashboardLifecycle) reconcileRHAIIDashboard(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	cm *conditions.Manager,
+	cfg OperatorConfig,
+) (ctrl.Result, error) {
+	r := l.reconciler
+	manifests := []render.ManifestInfo{rhaiiManifestInfo(r.ManifestsBasePath)}
+	certManagerConfig, err := readCertManagerConfig(ctx, r.apiReader(), r.Namespace)
+	if err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithError(err),
+			conditions.WithReason("CertManagerConfigUnavailable"))
+		return ctrl.Result{}, fmt.Errorf("reading xKS cert-manager configuration: %w", err)
+	}
+	if err := applyKustomizeParamsWithOverrides(dashboard, manifests, r.Platform, map[string]string{
+		"certificate-issuer-name":   certManagerConfig.IssuerRefName,
+		"certificate-issuer-kind":   certManagerConfig.IssuerRefKind,
+		"certificate-issuer-group":  certManagerConfig.IssuerRefGroup,
+		"rhaii-dashboard-namespace": r.ApplicationsNamespace,
+	}); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("KustomizeParamsFailed"),
+			conditions.WithError(err))
+		return ctrl.Result{}, fmt.Errorf("failed to apply XKS kustomize params: %w", err)
+	}
+
+	engine := kustomize.NewEngine()
+	var resources []unstructured.Unstructured
+	for _, manifest := range manifests {
+		rendered, err := engine.Render(manifest.String(), kustomize.WithNamespace(r.ApplicationsNamespace))
+		if err != nil {
+			cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+				conditions.WithReason("RenderFailed"),
+				conditions.WithError(err))
+			return ctrl.Result{}, fmt.Errorf("failed to render XKS manifests from %s: %w", manifest, err)
+		}
+		resources = append(resources, rendered...)
+	}
+
+	if err := sanitizeDeploymentProbes(ctx, r.Client, resources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("ProbeSanitizeFailed"),
+			conditions.WithError(err))
+		return ctrl.Result{}, fmt.Errorf("failed to sanitize XKS deployment probes: %w", err)
+	}
+	if err := revertServicePortDrift(ctx, r.apiReader(), r.Client, resources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("ServicePortDriftRepairFailed"),
+			conditions.WithError(err))
+		return ctrl.Result{}, fmt.Errorf("failed to repair XKS Service port drift: %w", err)
+	}
+
+	deployer := deploy.NewDeployer(
+		deploy.WithFieldOwner(dashboardFieldOwner),
+		deploy.WithLabel(labels.PlatformPartOf, strings.ToLower(v1alpha1.DashboardKind)),
+		deploy.WithApplyOrder(),
+		deploy.WithMergeStrategy(deploymentGVK, deploy.MergeDeployments),
+	)
+	if err := deployer.Deploy(ctx, deploy.DeployInput{
+		Client:    r.Client,
+		Owner:     dashboard,
+		Release:   deploy.ReleaseInfo{Type: string(r.Platform)},
+		Resources: resources,
+	}); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("DeployFailed"),
+			conditions.WithError(err))
+		return ctrl.Result{}, fmt.Errorf("failed to deploy XKS dashboard: %w", err)
+	}
+
+	cm.MarkTrue(string(common.ConditionTypeProvisioningSucceeded),
+		conditions.WithReason("ResourcesApplied"),
+		conditions.WithMessage("RHAII dashboard manifests applied successfully"))
+
+	availabilityRetryAfter, err := r.reconcileDashboardAvailability(ctx, dashboard, cm, l.availabilityTarget())
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	dashboard.Status.URL = ""
+	requeueAfter := availabilityRetryAfter
+	if requeueAfter == 0 && cfg.ReconcileInterval > 0 {
+		requeueAfter = cfg.ReconcileInterval
+	}
+
+	log.FromContext(ctx).Info("RHAII dashboard reconciled successfully", "requeueAfter", requeueAfter)
+	return ctrl.Result{RequeueAfter: requeueAfter}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/maas_portal.go" language="go">
+        <function name="reconcileMaaSPortalOperandWithError" kind="function">
+          <source line="86"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="statuses" type="map[string]v1alpha1.ModuleStatus"/>
+            <param name="observabilityKnown" type="bool"/>
+          </params>
+          <metrics complexity="4" lines="20"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileMaaSPortalOperandWithError(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	cm *conditions.Manager,
+	statuses map[string]v1alpha1.ModuleStatus,
+	observabilityKnown bool,
+) (time.Duration, error) {
+	var operationErr error
+	if err := r.deployMaaSPortalFederationConfigMap(ctx, dashboard, statuses, observabilityKnown); err != nil {
+		r.markMaaSPortalFederationConfigMapFailed(cm, err)
+		log.FromContext(ctx).Error(err, "Failed to deploy MaaS Portal federation ConfigMap")
+		operationErr = errors.Join(operationErr, fmt.Errorf("deploy MaaS Portal federation ConfigMap: %w", err))
+	}
+	retryAfter, portalErr := r.reconcileMaaSPortalWithError(ctx, dashboard, cm, statuses)
+	operationErr = errors.Join(operationErr, portalErr)
+	if operationErr != nil && retryAfter == 0 {
+		retryAfter = maasPortalRetryInterval
+	}
+	return retryAfter, operationErr
+}]]></code>
+        </function>
+        <function name="reconcileMaaSPortalWithError" kind="function">
+          <source line="110"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="statuses" type="map[string]v1alpha1.ModuleStatus"/>
+          </params>
+          <metrics complexity="12" lines="63"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileMaaSPortalWithError(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, statuses map[string]v1alpha1.ModuleStatus) (time.Duration, error) {
+	portal := effectiveMaaSPortal(dashboard.Spec)
+	backfillMaaSPortalURL(&dashboard.Status)
+	if portal == nil || portal.ManagementState != "Managed" {
+		return r.reconcileRemovedMaaSPortalWithError(ctx, dashboard, cm)
+	}
+	if !maasPortalSupportedPlatform(r.Platform) {
+		return r.reconcileUnsupportedMaaSPortalWithError(ctx, dashboard, cm)
+	}
+	gatewayDomain := portalGatewayDomain(dashboard)
+	url, ok := maasPortalURL(gatewayDomain)
+	if !ok {
+		cm.MarkFalse(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalDomainRequired), conditions.WithMessage("MaaS Portal is enabled but gateway domain is not set"))
+		return maasPortalRetryInterval, nil
+	}
+	migration, err := r.deployMaaSPortalBundle(ctx, dashboard)
+	if err != nil {
+		// The module and federation steps run before the bundle. Preserve their
+		// specific failure conditions instead of replacing them with a generic
+		// bundle-apply failure, while still applying the portal's desired bundle.
+		if maasPortalUnavailable(cm) {
+			log.FromContext(ctx).Error(err, "MaaS Portal bundle deploy failed (prior condition takes precedence)")
+			return maasPortalRetryInterval, fmt.Errorf("deploy MaaS Portal bundle: %w", err)
+		}
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalDeployFailed),
+			conditions.WithMessage("MaaS Portal deployment failed: %s", err))
+		return maasPortalRetryInterval, fmt.Errorf("deploy MaaS Portal bundle: %w", err)
+	}
+	if migration.Pending {
+		if !maasPortalUnavailable(cm) {
+			cm.MarkFalse(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalMigrationPending),
+				conditions.WithMessage("Waiting for the updated MaaS Portal rollout or legacy HTTPRoute deletion"))
+		}
+		return maasPortalRetryInterval, nil
+	}
+	// Do not publish a newly derived URL until all portal readiness checks pass.
+	// This preserves the previous endpoint while an update is still unavailable.
+	retryAfter := r.reconcileMaaSPortalAvailability(ctx, dashboard, cm, statuses)
+	if retryAfter == 0 {
+		// Capture pre-cleanup existence so deleting the legacy Deployment still
+		// triggers another reconciliation to remove temporary network-policy peers.
+		legacyDeployment, err := legacyMaaSPortalDeploymentExists(ctx, r.apiReader(), r.ApplicationsNamespace)
+		if err == nil {
+			migration, err = r.deleteLegacyMaaSPortalResources(ctx)
+		}
+		if err != nil {
+			cm.MarkFalse(conditionMaaSPortalAvailable,
+				conditions.WithReason(reasonMaaSPortalMigrationCleanupFailed),
+				conditions.WithMessage("Legacy MaaS Portal cleanup failed: %s", err))
+			return maasPortalRetryInterval, fmt.Errorf("cleanup legacy MaaS Portal resources: %w", err)
+		}
+		// Serving readiness has passed. Asynchronous legacy deletion must not
+		// hide the available portal or delay publishing its current URL.
+		setMaaSPortalURL(&dashboard.Status, url)
+		if migration.Pending || legacyDeployment {
+			// Re-render shared policies without temporary legacy peers even if
+			// the old Deployment had no owner reference to trigger a watch.
+			return maasPortalRetryInterval, nil
+		}
+	}
+	return retryAfter, nil
+}]]></code>
+        </function>
+        <function name="reconcileRemovedMaaSPortal" kind="function">
+          <source line="174"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileRemovedMaaSPortal(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager) time.Duration {
+	retryAfter, _ := r.reconcileRemovedMaaSPortalWithError(ctx, dashboard, cm)
+	return retryAfter
+}]]></code>
+        </function>
+        <function name="reconcileRemovedMaaSPortalWithError" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+          </params>
+          <metrics complexity="3" lines="20"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileRemovedMaaSPortalWithError(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager) (time.Duration, error) {
+	backfillMaaSPortalURL(&dashboard.Status)
+	cleanup, err := r.deleteMaaSPortalResources(ctx)
+	if err != nil {
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalCleanupFailed),
+			conditions.WithMessage("MaaS Portal cleanup failed: %s", err),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		return maasPortalRetryInterval, fmt.Errorf("cleanup MaaS Portal resources: %w", err)
+	}
+	if cleanup.Pending {
+		cm.MarkFalse(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalCleanupPending),
+			conditions.WithMessage("Waiting for deletion of MaaS Portal resources"),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		return maasPortalRetryInterval, nil
+	}
+	setMaaSPortalURL(&dashboard.Status, "")
+	cm.MarkFalse(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalDisabled), conditions.WithMessage("MaaS Portal is not enabled"), conditions.WithSeverity(common.ConditionSeverityInfo))
+	return 0, nil
+}]]></code>
+        </function>
+        <function name="reconcileUnsupportedMaaSPortal" kind="function">
+          <source line="200"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileUnsupportedMaaSPortal(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager) time.Duration {
+	retryAfter, _ := r.reconcileUnsupportedMaaSPortalWithError(ctx, dashboard, cm)
+	return retryAfter
+}]]></code>
+        </function>
+        <function name="reconcileUnsupportedMaaSPortalWithError" kind="function">
+          <source line="205"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+          </params>
+          <metrics complexity="3" lines="23"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileUnsupportedMaaSPortalWithError(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager) (time.Duration, error) {
+	backfillMaaSPortalURL(&dashboard.Status)
+	cleanup, err := r.deleteMaaSPortalResources(ctx)
+	if err != nil {
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalCleanupFailed),
+			conditions.WithMessage("MaaS Portal cleanup failed: %s", err),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		return maasPortalRetryInterval, fmt.Errorf("cleanup MaaS Portal resources: %w", err)
+	}
+	if cleanup.Pending {
+		cm.MarkFalse(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalCleanupPending),
+			conditions.WithMessage("Waiting for deletion of MaaS Portal resources"),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		return maasPortalRetryInterval, nil
+	}
+	setMaaSPortalURL(&dashboard.Status, "")
+	cm.MarkFalse(conditionMaaSPortalAvailable,
+		conditions.WithReason(reasonMaaSPortalUnsupportedPlatform),
+		conditions.WithMessage("%s", ErrMaaSPortalUnsupportedPlatform),
+		conditions.WithSeverity(common.ConditionSeverityInfo))
+	return 0, nil
+}]]></code>
+        </function>
+        <function name="reconcileMaaSPortalAvailability" kind="function">
+          <source line="229"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="statuses" type="map[string]v1alpha1.ModuleStatus"/>
+          </params>
+          <metrics complexity="6" lines="31"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileMaaSPortalAvailability(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, statuses map[string]v1alpha1.ModuleStatus) time.Duration {
+	r.setMaaSPortalModuleCondition(cm, dashboard, statuses)
+	if maasPortalUnavailable(cm) {
+		return maasPortalRetryInterval
+	}
+	var route gatewayv1.HTTPRoute
+	if err := r.Get(ctx, client.ObjectKey{Name: maasPortalDeploymentName, Namespace: r.ApplicationsNamespace}, &route); err != nil {
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalRouteUnavailable),
+			conditions.WithMessage("getting MaaS Portal HTTPRoute: %s", err))
+		return maasPortalRetryInterval
+	}
+	if !httpRouteAvailable(&route) {
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalRouteNotReady),
+			conditions.WithMessage("MaaS Portal HTTPRoute is not accepted and resolved by Gateway %q", maasPortalGatewayName))
+		return maasPortalRetryInterval
+	}
+	var dep appsv1.Deployment
+	if err := r.Get(ctx, client.ObjectKey{Name: maasPortalDeploymentName, Namespace: r.ApplicationsNamespace}, &dep); err != nil || !deploymentAvailable(&dep) {
+		if err == nil {
+			err = errors.New("deployment is not Available")
+		}
+		cm.MarkFalse(conditionMaaSPortalAvailable,
+			conditions.WithReason(reasonMaaSPortalDeploymentUnavailable),
+			conditions.WithMessage("MaaS Portal Deployment is unavailable: %s", err))
+		return maasPortalRetryInterval
+	}
+	cm.MarkTrue(conditionMaaSPortalAvailable, conditions.WithReason(reasonMaaSPortalDeployed), conditions.WithMessage("MaaS Portal is available"))
+	return 0
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/model_registry_config.go" language="go">
+        <function name="reconcileModelRegistryUploadConfig" kind="function">
+          <source line="32"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="resources" type="[]unstructured.Unstructured"/>
+            <param name="cm" type="*conditions.Manager"/>
+          </params>
+          <metrics complexity="7" lines="45"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileModelRegistryUploadConfig(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	resources []unstructured.Unstructured,
+	cm *conditions.Manager,
+) error {
+	cm.ClearCondition(conditionModelRegistryConfigValid)
+	if len(resources) == 0 {
+		return nil
+	}
+	image := dashboard.Spec.ModelRegistryOCIBaseImage
+	validationErr := validateOCIBaseImage(image)
+	if validationErr != nil {
+		cm.MarkFalse(conditionModelRegistryConfigValid,
+			conditions.WithError(validationErr),
+			conditions.WithReason("InvalidOCIBaseImage"),
+			conditions.WithSeverity(common.ConditionSeverityInfo))
+		image = ""
+		live := &corev1.ConfigMap{}
+		key := client.ObjectKey{Name: modelRegistryConfigMapName, Namespace: resources[0].GetNamespace()}
+		if err := r.apiReader().Get(ctx, key, live); err == nil {
+			image = live.Data[ociBaseImageParam]
+		} else if !apierrors.IsNotFound(err) {
+			return fmt.Errorf("reading Model Registry upload ConfigMap: %w", err)
+		}
+	}
+	for i := range resources {
+		if err := unstructured.SetNestedField(resources[i].Object, image, "data", ociBaseImageParam); err != nil {
+			return fmt.Errorf("setting Model Registry OCI base image: %w", err)
+		}
+	}
+	deployer := deploy.NewDeployer(
+		deploy.WithFieldOwner("dashboard-operator"),
+		deploy.WithLabel(labels.PlatformPartOf, strings.ToLower(v1alpha1.DashboardKind)),
+	)
+	if err := deployer.Deploy(ctx, deploy.DeployInput{
+		Client:    r.Client,
+		Owner:     dashboard,
+		Release:   deploy.ReleaseInfo{Type: string(r.Platform)},
+		Resources: resources,
+	}); err != nil {
+		return fmt.Errorf("updating Model Registry upload ConfigMap: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/module_deploy.go" language="go">
+        <function name="reconcileModuleDemand" kind="function">
+          <source line="603"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="9" lines="21"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileModuleDemand(ctx context.Context, dashboard *v1alpha1.Dashboard) (map[string]v1alpha1.ModuleStatus, error) {
+	statuses := resolveModuleStatuses(&dashboard.Spec)
+	// The MaaS Portal is a RHOAI-only operand. Do not let an unsupported
+	// MaaS Portal request create MaaS/GenAI demand when the core dashboard is removed.
+	portal := effectiveMaaSPortal(dashboard.Spec)
+	if !maasPortalSupportedPlatform(r.Platform) && dashboard.Spec.ManagementState == "Removed" && portal != nil && portal.ManagementState == "Managed" {
+		for _, name := range maasPortalRequiredModuleNames() {
+			if statuses[name].Reason != "ExplicitOverride" {
+				statuses[name] = v1alpha1.ModuleStatus{Phase: v1alpha1.ModulePhaseNotDeployed, Reason: "UnsupportedPlatform", Message: "MaaS Portal is supported only on RHOAI", LastTransitionTime: metav1.Now()}
+			}
+		}
+	}
+	if err := r.deployModuleManifests(ctx, dashboard, statuses); err != nil {
+		return nil, err
+	}
+	if err := r.deleteModuleResources(ctx, statuses); err != nil {
+		return nil, err
+	}
+	r.overlayStandaloneReadiness(ctx, statuses)
+	return statuses, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/namespaced_rbac.go" language="go">
+        <function name="reconcileNamespacedRBAC" kind="function">
+          <source line="48"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileNamespacedRBAC(ctx context.Context, dashboard *v1alpha1.Dashboard) error {
+	return errors.Join(r.reconcileConsoleConfigRBAC(ctx), r.reconcileCrossNamespaceRBAC(ctx, dashboard))
+}]]></code>
+        </function>
+        <function name="reconcileConsoleConfigRBAC" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="5" lines="17"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileConsoleConfigRBAC(ctx context.Context) error {
+	if r.Platform == cluster.XKS {
+		return nil
+	}
+	err := r.apiReader().Get(ctx, client.ObjectKey{Name: consoleNamespace}, &corev1.Namespace{})
+	if k8serrors.IsNotFound(err) {
+		log.FromContext(ctx).Info("Skipping console config RBAC: namespace not found", "namespace", consoleNamespace)
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("checking console namespace %s: %w", consoleNamespace, err)
+	}
+	if err := r.applyNamespacedRBAC(ctx, dashboardSAName(r.Platform), r.ApplicationsNamespace, consoleNamespace, consoleConfigSuffix, consoleConfigRBACRules(), true); err != nil {
+		return fmt.Errorf("console config RBAC in %s: %w", consoleNamespace, err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileCrossNamespaceRBAC" kind="function">
+          <source line="100"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+          </params>
+          <metrics complexity="10" lines="42"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileCrossNamespaceRBAC(ctx context.Context, dashboard *v1alpha1.Dashboard) error {
+	enforceConsent, err := r.ensureNamespacedRBACConsentEnforced(ctx, dashboard)
+	if err != nil {
+		return err
+	}
+	if err := r.ensureNamespacedRBACGrantInventory(ctx, dashboard); err != nil {
+		return err
+	}
+	if enforceConsent && !r.NamespacedRBACWebhookEnabled {
+		cleanupErr := r.gcStaleNamespacedRBAC(ctx, dashboard, map[string]bool{})
+		return errors.Join(
+			fmt.Errorf("namespaced RBAC consent was enforced previously, but the validating webhook is disabled"),
+			cleanupErr,
+		)
+	}
+
+	saName := dashboardSAName(r.Platform)
+	saNamespace := r.ApplicationsNamespace
+
+	desired := map[string]bool{}
+	var errs []error
+
+	if ns := dashboard.Spec.NotebooksNamespace; ns != "" {
+		if err := r.reconcileNamespacedRBACGrant(ctx, dashboard, desired, enforceConsent, saName, saNamespace, ns, "notebooks", notebooksRBACRules()); err != nil {
+			errs = append(errs, fmt.Errorf("notebooks namespace RBAC in %s: %w", ns, err))
+		}
+	}
+
+	if ns := dashboard.Spec.ModelRegistryNamespace; ns != "" {
+		if err := r.reconcileNamespacedRBACGrant(ctx, dashboard, desired, enforceConsent, saName, saNamespace, ns, "model-registry", modelRegistryRBACRules()); err != nil {
+			errs = append(errs, fmt.Errorf("model-registry namespace RBAC in %s: %w", ns, err))
+		}
+	}
+
+	// Invalid targets are deliberately absent from desired. Run GC even when
+	// validation or apply failed so removing opt-in immediately revokes stale grants.
+	if err := r.gcStaleNamespacedRBAC(ctx, dashboard, desired); err != nil {
+		errs = append(errs, err)
+	}
+
+	return errors.Join(errs...)
+}]]></code>
+        </function>
+        <function name="reconcileNamespacedRBACGrant" kind="function">
+          <source line="143"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="desired" type="map[string]bool"/>
+            <param name="enforceConsent" type="bool"/>
+            <param name="saName" type="string"/>
+            <param name="saNamespace" type="string"/>
+            <param name="namespace" type="string"/>
+            <param name="suffix" type="string"/>
+            <param name="rules" type="[]rbacv1.PolicyRule"/>
+          </params>
+          <metrics complexity="6" lines="28"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileNamespacedRBACGrant(
+	ctx context.Context,
+	dashboard *v1alpha1.Dashboard,
+	desired map[string]bool,
+	enforceConsent bool,
+	saName, saNamespace, namespace, suffix string,
+	rules []rbacv1.PolicyRule,
+) error {
+	key := namespacedRBACKey(namespace, suffix)
+	if enforceConsent {
+		if err := r.validateNamespacedRBACTarget(ctx, namespace); err != nil {
+			// Only an authoritative revocation signal (the Namespace is gone or
+			// consent is absent) may remove an existing grant. Preserve it across
+			// transient API failures so a timeout or throttling response cannot
+			// revoke otherwise valid access.
+			if !k8serrors.IsNotFound(err) && !errors.Is(err, errNamespacedRBACConsentMissing) {
+				desired[key] = true
+			}
+			return err
+		}
+	}
+
+	desired[key] = true
+	if err := r.recordNamespacedRBACGrant(ctx, dashboard, key); err != nil {
+		return fmt.Errorf("recording grant: %w", err)
+	}
+	return r.applyNamespacedRBAC(ctx, saName, saNamespace, namespace, suffix, rules, false)
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/namespaced_rbac_test.go" language="go">
+        <function name="newReconciler" kind="function">
+          <source line="32"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="platform" type="cluster.Platform"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[func newReconciler(t *testing.T, platform cluster.Platform, objects ...client.Object) (*ctrlpkg.DashboardReconciler, client.Client) {
+	t.Helper()
+	s := testScheme(t)
+	baseObjects := []client.Object{
+		optedInNamespace(testNotebooksNS),
+		optedInNamespace(testModelRegistryNS),
+	}
+	baseObjects = append(baseObjects, objects...)
+	cli := fake.NewClientBuilder().WithScheme(s).WithObjects(baseObjects...).Build()
+	r := &ctrlpkg.DashboardReconciler{
+		Client:                         cli,
+		APIReader:                      cli,
+		Scheme:                         s,
+		ManifestsBasePath:              t.TempDir(),
+		Platform:                       platform,
+		Namespace:                      testNamespace,
+		ApplicationsNamespace:          testAppNamespace,
+		NamespacedRBACAdmissionEnabled: true,
+		NamespacedRBACWebhookEnabled:   true,
+	}
+	return r, cli
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/controller/openshift_reconciliation.go" language="go">
+        <function name="reconcileOpenShiftCore" kind="function">
+          <source line="36"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="manifest" type="render.ManifestInfo"/>
+          </params>
+          <metrics complexity="14" lines="66"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileOpenShiftCore(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, manifest render.ManifestInfo) (*deferredCoreApplyResources, error) {
+	if err := r.cleanupLegacyResources(ctx); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithError(err), conditions.WithReason("LegacyCleanupFailed"))
+		return nil, fmt.Errorf("failed to clean up legacy resources: %w", err)
+	}
+
+	manifests := []render.ManifestInfo{manifest}
+	if err := applyKustomizeParams(dashboard, manifests, r.Platform); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("KustomizeParamsFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to apply kustomize params: %w", err)
+	}
+
+	engine := kustomize.NewEngine()
+	var allResources, uploadConfigResources []unstructured.Unstructured
+	for _, m := range manifests {
+		rendered, err := engine.Render(m.String(), kustomize.WithNamespace(r.ApplicationsNamespace))
+		if err != nil {
+			cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("RenderFailed"), conditions.WithError(err))
+			return nil, fmt.Errorf("failed to render manifests from %s: %w", m, err)
+		}
+		for _, resource := range rendered {
+			if resource.GetKind() == "ConfigMap" && resource.GetName() == modelRegistryConfigMapName {
+				uploadConfigResources = append(uploadConfigResources, resource)
+			} else {
+				allResources = append(allResources, resource)
+			}
+		}
+	}
+
+	remapRayDashboardGatewayRBAC(allResources)
+	remapDataConnectHubGatewayRBAC(allResources, r.ApplicationsNamespace)
+	if err := sanitizeDeploymentProbes(ctx, r.Client, allResources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("ProbeSanitizeFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to sanitize deployment probes: %w", err)
+	}
+	if err := removeStaleContainers(ctx, r.Client, allResources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("StaleContainerRemovalFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to remove stale containers: %w", err)
+	}
+	if err := revertServicePortDrift(ctx, r.apiReader(), r.Client, allResources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("ServicePortDriftRepairFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to repair Service port drift: %w", err)
+	}
+	if err := r.revertCoreDeploymentDrift(ctx, allResources); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithError(err), conditions.WithReason("DeploymentDriftRepairFailed"))
+		return nil, fmt.Errorf("failed to repair Dashboard Deployment drift: %w", err)
+	}
+
+	deployer := deploy.NewDeployer(
+		deploy.WithFieldOwner(dashboardFieldOwner),
+		deploy.WithLabel(labels.PlatformPartOf, strings.ToLower(v1alpha1.DashboardKind)),
+		deploy.WithApplyOrder(),
+		deploy.WithMergeStrategy(deploymentGVK, deploy.MergeDeployments),
+	)
+	if err := deployer.Deploy(ctx, deploy.DeployInput{Client: r.Client, Owner: dashboard, Release: deploy.ReleaseInfo{Type: string(r.Platform)}, Resources: allResources}); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("DeployFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to deploy resources: %w", err)
+	}
+	// The replacement Role and RoleBinding must exist before retiring the
+	// legacy cluster-scoped grant.
+	if err := r.cleanupLegacyBuildsAndImagesRBAC(ctx); err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("LegacyCleanupFailed"), conditions.WithError(err))
+		return nil, fmt.Errorf("failed to clean up legacy builds-and-images RBAC: %w", err)
+	}
+	return &deferredCoreApplyResources{modelRegistryUploadConfigResources: uploadConfigResources}, nil
+}]]></code>
+        </function>
+        <function name="reconcileOpenShiftFeatures" kind="function">
+          <source line="164"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="dashboard" type="*v1alpha1.Dashboard"/>
+            <param name="cm" type="*conditions.Manager"/>
+            <param name="observabilityConfigResolved" type="bool"/>
+            <param name="observabilityManifest" type="render.ManifestInfo"/>
+          </params>
+          <metrics complexity="4" lines="24"/>
+          <code><![CDATA[func (r *DashboardReconciler) reconcileOpenShiftFeatures(ctx context.Context, dashboard *v1alpha1.Dashboard, cm *conditions.Manager, observabilityConfigResolved bool, observabilityManifest render.ManifestInfo) (openShiftFeatureState, error) {
+	logger := log.FromContext(ctx)
+	statuses, err := r.reconcileModuleDemand(ctx, dashboard)
+	if err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithError(err), conditions.WithReason("ModuleDeployFailed"))
+		return openShiftFeatureState{}, fmt.Errorf("failed to deploy module manifests: %w", err)
+	}
+	cm.MarkTrue(string(common.ConditionTypeProvisioningSucceeded), conditions.WithReason("ResourcesApplied"), conditions.WithMessage("Dashboard and module manifests applied successfully"))
+	preserveModuleStatusTransitionTimes(dashboard.Status.ModuleStatuses, statuses)
+	dashboard.Status.ModuleStatuses = statuses
+
+	state := openShiftFeatureState{statuses: statuses, observabilityRetryAfter: observabilityDetectionRetryInterval}
+	if observabilityConfigResolved {
+		state.observabilityRetryAfter = r.reconcileObservability(ctx, dashboard, cm, observabilityManifest)
+	}
+	state.federationData, err = r.deployFederationConfigMap(ctx, statuses, dashboard, observabilityConfigResolved)
+	if err != nil {
+		cm.MarkFalse(string(common.ConditionTypeProvisioningSucceeded), conditions.WithError(err), conditions.WithReason("FederationConfigMapFailed"))
+		cm.MarkTrue(string(common.ConditionTypeDegraded), conditions.WithError(err), conditions.WithReason("FederationConfigMapFailed"))
+		logger.Error(err, "Failed to deploy federation ConfigMap")
+		return state, fmt.Errorf("federation ConfigMap: %w", err)
+	}
+	return state, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="dashboard-operator/internal/tls/watcher.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="5" lines="25"/>
+          <code><![CDATA[func (w *ProfileWatcher) Reconcile(
+	ctx context.Context, req reconcile.Request,
+) (reconcile.Result, error) {
+	if req.Name != apiServerName {
+		return reconcile.Result{}, nil
+	}
+
+	apiServer := &unstructured.Unstructured{}
+	apiServer.SetGroupVersionKind(apiServerGVK)
+	if err := w.Get(ctx, req.NamespacedName, apiServer); err != nil {
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	current, _, _ := unstructured.NestedMap(
+		apiServer.Object, "spec", "tlsSecurityProfile",
+	)
+	current = normalizeProfileMap(current)
+	if w.OnProfileChange != nil &&
+		!reflect.DeepEqual(w.lastProfile, current) {
+		w.lastProfile = current
+		w.OnProfileChange(ctx)
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="packages/autorag/bff/internal/repositories/maas.go" language="go">
+        <function name="reconcileCreatedKey" kind="function">
+          <source line="877"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="principal" type="string"/>
+            <param name="subscriptionName" type="string"/>
+            <param name="keyName" type="string"/>
+          </params>
+          <metrics complexity="7" lines="36"/>
+          <code><![CDATA[func (r *SubscriptionMaaSService) reconcileCreatedKey(
+	ctx context.Context,
+	principal,
+	subscriptionName,
+	keyName string,
+) error {
+	matches := 0
+	err := r.visitMaaSAPIKeyPages(ctx, models.MaaSAPIKeySearchRequest{
+		Filters: &models.MaaSAPIKeySearchFilters{
+			Username:     principal,
+			Subscription: subscriptionName,
+			Status:       []string{"active"},
+		},
+		Pagination: &models.MaaSAPIKeySearchPagination{Limit: maasKeySearchPageSize},
+	}, func(keys []models.MaaSAPIKeyMetadata) bool {
+		for _, key := range keys {
+			if key.Name == keyName {
+				matches++
+				if matches > 1 {
+					return true
+				}
+			}
+		}
+		return false
+	})
+	if err != nil {
+		return err
+	}
+	if matches > 1 {
+		return fmt.Errorf("multiple active keys found for deterministic name %q", keyName)
+	}
+	if matches == 1 {
+		return fmt.Errorf("key %q exists but its plaintext was not returned", keyName)
+	}
+	return errMaaSKeyNotFound
+}]]></code>
+        </function>
+      </file>
+      <file path="packages/data-connect-hub/bff/internal/integrations/kubernetes/shared_k8s_client.go" language="go">
+        <function name="reconcileSecretWrite" kind="function">
+          <source line="129"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="namespace" type="string"/>
+            <param name="name" type="string"/>
+            <param name="desired" type="map[string]string"/>
+          </params>
+          <metrics complexity="3" lines="18"/>
+          <code><![CDATA[func (kc *SharedClientLogic) reconcileSecretWrite(
+	ctx context.Context,
+	namespace string,
+	name string,
+	desired map[string]string,
+) (string, bool) {
+	recoveryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	secret, err := kc.Client.CoreV1().Secrets(namespace).Get(recoveryCtx, name, metav1.GetOptions{})
+	if err != nil {
+		return "", false
+	}
+	current, err := secretDataToStrings(secret.Data)
+	if err != nil || !maps.Equal(current, desired) {
+		return "", false
+	}
+	return secret.ResourceVersion, true
+}]]></code>
+        </function>
+      </file>
+      <file path="packages/model-registry/upstream/frontend/src/odh/components/mcpDeployGateway/utils.ts" language="typescript">
+        <function name="reconcileGatewayChoice" kind="function">
+          <source line="136"/>
+          <params>
+            <param name="choice" type="McpGatewayChoice"/>
+            <param name="gateways" type="McpAvailableGateway[]"/>
+          </params>
+          <metrics complexity="7" lines="23"/>
+          <code><![CDATA[export const reconcileGatewayChoice = (
+  choice: McpGatewayChoice,
+  gateways: McpAvailableGateway[],
+): McpGatewayChoice => {
+  const { selection, lost } = choice;
+  if (!selection) {
+    return !lost && gateways.length === 1 ? { selection: selectGateway(gateways[0]) } : choice;
+  }
+  const gateway = findGateway(gateways, selection);
+  if (!gateway) {
+    return { lost: 'gateway' };
+  }
+  if (selection.listener && !hasListener(gateway, selection.listener)) {
+    return {
+      selection: {
+        extensionName: selection.extensionName,
+        extensionNamespace: selection.extensionNamespace,
+      },
+      lost: 'listener',
+    };
+  }
+  return choice;
+};]]></code>
+        </function>
+      </file>
+      <file path="packages/notebooks/upstream/workspaces/backend/cmd/tls_wiring_test.go" language="go">
+        <function name="reconcileCluster" kind="function">
+          <source line="150"/>
+          <params>
+            <param name="w" type="*tlsprofile.ProfileWatcher"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func reconcileCluster(w *tlsprofile.ProfileWatcher) error {
+	_, err := w.Reconcile(context.Background(), reconcile.Request{NamespacedName: types.NamespacedName{Name: "cluster"}})
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="packages/notebooks/upstream/workspaces/controller/pkg/tls/watcher.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="6" lines="35"/>
+          <code><![CDATA[func (w *ProfileWatcher) Reconcile(
+	ctx context.Context, req reconcile.Request,
+) (reconcile.Result, error) {
+	if req.Name != apiServerName {
+		return reconcile.Result{}, nil
+	}
+
+	apiServer := &unstructured.Unstructured{}
+	apiServer.SetGroupVersionKind(apiServerGVK)
+	if err := w.Get(ctx, req.NamespacedName, apiServer); err != nil {
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	current, _, _ := unstructured.NestedMap(
+		apiServer.Object, fieldSpec, fieldTLSSecurityProfile,
+	)
+	current = normalizeProfileMap(current)
+	currentAdherence, _, adhErr := unstructured.NestedString(
+		apiServer.Object, fieldSpec, fieldTLSAdherence,
+	)
+	// A malformed adherence field coerces to "" and would compare equal to a previous
+	// unset value, silently hiding the change. Treat a decode error as a change so the
+	// callback re-resolves (which flags it PolicyUnreadable and retains/retries).
+	if w.OnProfileChange != nil &&
+		(adhErr != nil || !reflect.DeepEqual(w.lastProfile, current) || w.lastAdherence != currentAdherence) {
+		if err := w.OnProfileChange(ctx); err != nil {
+			// Leave the last-seen values unchanged so the change is retried on requeue.
+			return reconcile.Result{}, err
+		}
+		w.lastProfile = current
+		w.lastAdherence = currentAdherence
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <resource kind="Service" name="maas-portal">
+        <source file="manifests/distributions/maas-portal/service.yaml" line="0"/>
+        <summary>targets maas-portal, ports: portal-ui/8443</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard">
+        <source file="manifests/base/service.yaml" line="0"/>
+        <summary>targets odh-dashboard, ports: dashboard-ui/8443, core-bff/8943</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-agent-ops-ui">
+        <source file="manifests/modules/agent-ops/service.yaml" line="0"/>
+        <summary>targets agent-ops-ui, ports: agent-ops-ui/8843</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-automl-ui">
+        <source file="manifests/modules/automl/service.yaml" line="0"/>
+        <summary>targets automl-ui, ports: automl-ui/8643</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-autorag-ui">
+        <source file="manifests/modules/autorag/service.yaml" line="0"/>
+        <summary>targets autorag-ui, ports: autorag-ui/8743</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-data-connect-hub-ui">
+        <source file="manifests/modules/data-connect-hub/service.yaml" line="0"/>
+        <summary>targets data-connect-hub-ui, ports: dch-ui/9243</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-data-registry-ui">
+        <source file="manifests/modules/data-registry/service.yaml" line="0"/>
+        <summary>targets data-registry-ui, ports: data-registry-ui/9143</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-eval-hub-ui">
+        <source file="manifests/modules/eval-hub/service.yaml" line="0"/>
+        <summary>targets eval-hub-ui, ports: eval-hub-ui/8543</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-gen-ai-ui">
+        <source file="manifests/modules/gen-ai/service.yaml" line="0"/>
+        <summary>targets gen-ai-ui, ports: gen-ai-ui/8143</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-maas-ui">
+        <source file="manifests/modules/maas/service.yaml" line="0"/>
+        <summary>targets maas-ui, ports: maas-ui/8243</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-mlflow-ui">
+        <source file="manifests/modules/mlflow/service.yaml" line="0"/>
+        <summary>targets mlflow-ui, ports: mlflow-ui/8343</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-model-registry-ui">
+        <source file="manifests/modules/model-registry/service.yaml" line="0"/>
+        <summary>targets model-registry-ui, ports: mr-ui/8043</summary>
+      </resource>
+      <resource kind="Service" name="odh-dashboard-notebooks-ui">
+        <source file="manifests/modules/notebooks/service.yaml" line="0"/>
+        <summary>targets notebooks-ui, ports: notebooks-ui/9043</summary>
+      </resource>
+      <resource kind="Service" name="rhaii-dashboard">
+        <source file="manifests/distributions/rhaii/service.yaml" line="0"/>
+        <summary>targets rhaii-dashboard, ports: dashboard/8443</summary>
+      </resource>
+      <resource kind="Deployment" name="agent-ops-ui">
+        <source file="manifests/modules/agent-ops/deployment.yaml" line="0"/>
+        <summary>containers: agent-ops-ui, sa=odh-dashboard-agent-ops</summary>
+      </resource>
+      <resource kind="Deployment" name="automl-ui">
+        <source file="manifests/modules/automl/deployment.yaml" line="0"/>
+        <summary>containers: automl-ui, sa=odh-dashboard-automl</summary>
+      </resource>
+      <resource kind="Deployment" name="autorag-ui">
+        <source file="manifests/modules/autorag/deployment.yaml" line="0"/>
+        <summary>containers: autorag-ui, sa=odh-dashboard-autorag</summary>
+      </resource>
+      <resource kind="Deployment" name="dashboard-operator">
+        <source file="dashboard-operator/config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=dashboard-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="data-connect-hub-ui">
+        <source file="manifests/modules/data-connect-hub/deployment.yaml" line="0"/>
+        <summary>containers: data-connect-hub-ui, sa=odh-dashboard-data-connect-hub-ui</summary>
+      </resource>
+      <resource kind="Deployment" name="data-registry-ui">
+        <source file="manifests/modules/data-registry/deployment.yaml" line="0"/>
+        <summary>containers: data-registry-ui, sa=odh-dashboard-data-registry-ui</summary>
+      </resource>
+      <resource kind="Deployment" name="eval-hub-ui">
+        <source file="manifests/modules/eval-hub/deployment.yaml" line="0"/>
+        <summary>containers: eval-hub-ui, sa=odh-dashboard-eval-hub</summary>
+      </resource>
+      <resource kind="Deployment" name="gen-ai-ui">
+        <source file="manifests/modules/gen-ai/deployment.yaml" line="0"/>
+        <summary>containers: gen-ai-ui, sa=odh-dashboard-gen-ai</summary>
+      </resource>
+      <resource kind="Deployment" name="maas-portal">
+        <source file="manifests/distributions/maas-portal/deployment.yaml" line="0"/>
+        <summary>containers: maas-portal, sa=maas-portal</summary>
+      </resource>
+      <resource kind="Deployment" name="maas-ui">
+        <source file="manifests/modules/maas/deployment.yaml" line="0"/>
+        <summary>containers: maas-ui, sa=odh-dashboard-maas</summary>
+      </resource>
+      <resource kind="Deployment" name="mlflow-ui">
+        <source file="manifests/modules/mlflow/deployment.yaml" line="0"/>
+        <summary>containers: mlflow-ui, sa=odh-dashboard-mlflow</summary>
+      </resource>
+      <resource kind="Deployment" name="model-registry-ui">
+        <source file="manifests/modules/model-registry/deployment.yaml" line="0"/>
+        <summary>containers: model-registry-ui, sa=odh-dashboard-model-registry</summary>
+      </resource>
+      <resource kind="Deployment" name="notebooks-ui">
+        <source file="manifests/modules/notebooks/deployment.yaml" line="0"/>
+        <summary>containers: notebooks-ui, sa=odh-dashboard-notebooks</summary>
+      </resource>
+      <resource kind="Deployment" name="odh-dashboard">
+        <source file="manifests/base/deployment.yaml" line="0"/>
+        <summary>containers: odh-dashboard, kube-rbac-proxy, core-bff</summary>
+      </resource>
+      <resource kind="Deployment" name="rhaii-dashboard">
+        <source file="manifests/distributions/rhaii/deployment.yaml" line="0"/>
+        <summary>containers: rhaii-dashboard, kube-rbac-proxy, sa=rhaii-dashboard</summary>
+      </resource>
+      <resource kind="Webhook" name="validate.dashboards.components.platform.opendatahub.io">
+        <source file="dashboard-operator/config/webhook/webhook.yaml" line="0"/>
+        <summary>validating path=/validate-dashboard</summary>
+      </resource>
+      <relationship kind="external-database">
+        <from function="mockConnectionCredentials" file="packages/data-connect-hub/bff/internal/api/connection_credentials_handler.go:112"/>
+        <to resource="postgres"/>
+      </relationship>
+      <relationship kind="external-database">
+        <from function="mockConnectionTypes" file="packages/data-connect-hub/bff/internal/api/data_connect_hub_mocks.go:131"/>
+        <to resource="postgres"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="buildAWSClient" file="packages/autox-core/services/s3/client.go:370"/>
+        <to resource="s3"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="buildModelRegistryURI" file="packages/automl/bff/internal/repositories/model_registry.go:156"/>
+        <to resource="s3"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="probeS3" file="distributions/core-bff/bff/internal/api/connection_test_probes.go:297"/>
+        <to resource="s3"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/autoscaler/autoscaler_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (*NoOpAutoscaler) Reconcile(ctx context.Context) error {
+	return nil
+}]]></code>
+        </function>
+        <function name="NewAutoscalerReconciler" kind="function">
+          <source line="65"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="componentMeta" type="metav1.ObjectMeta"/>
+            <param name="componentExt" type="*v1beta1.ComponentExtensionSpec"/>
+            <param name="configMap" type="*corev1.ConfigMap"/>
+          </params>
+          <metrics complexity="2" lines="17"/>
+          <code><![CDATA[func NewAutoscalerReconciler(client client.Client,
+	scheme *runtime.Scheme,
+	componentMeta metav1.ObjectMeta,
+	componentExt *v1beta1.ComponentExtensionSpec,
+	configMap *corev1.ConfigMap,
+) (*AutoscalerReconciler, error) {
+	as, err := createAutoscaler(client, scheme, componentMeta, componentExt, configMap)
+	if err != nil {
+		return nil, err
+	}
+	return &AutoscalerReconciler{
+		client:       client,
+		scheme:       scheme,
+		Autoscaler:   as,
+		componentExt: componentExt,
+	}, err
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="118"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func (r *AutoscalerReconciler) Reconcile(ctx context.Context) error {
+	// reconcile Autoscaling resources
+	err := r.Autoscaler.Reconcile(ctx)
+	if err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

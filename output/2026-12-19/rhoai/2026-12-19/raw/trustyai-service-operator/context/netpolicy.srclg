@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/trustyai-service-operator">
+      <commit sha="9114b634f53e102b4bf71ab39717217b4b1343d2"/>
+    </repository>
+    <component>trustyai-service-operator</component>
+    <extracted>2026-12-19T04:43:48Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="kustomize:config/overlays/odh"/>
+        <title>NetworkPolicy "trustyai-service-operator-controller-manager-allow-ports" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "trustyai-service-operator-controller-manager-allow-ports" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="controller-manager-allow-traffic">
+        <source file="trustyai-operator-module/config/manager/networkpolicy.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 1 ingress, 1 egress, 1 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="8081/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="trustyai-service-operator-controller-manager-allow-egress">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 1 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="trustyai-service-operator-controller-manager-allow-ports">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 3 ingress, 0 egress, 3 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring;namespace:kubernetes.io/metadata.name=openshift-user-workload-monitoring" ports="8443/TCP"/>
+        <ingress-rule from="any" ports="8081/TCP"/>
+        <ingress-rule from="any" ports="9443/TCP"/>
+        <issue>ingress rule 2 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>ingress rule 3 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

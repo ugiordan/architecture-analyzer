@@ -1,0 +1,647 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer c27a900dc18d1cb83881cc921d10a584bbcc6dc6</producer>
+    <repository uri="red-hat-data-services/workload-variant-autoscaler">
+      <commit sha="08827eeb535cc7648e686b3fb15b072ea24b63eb"/>
+    </repository>
+    <component>workload-variant-autoscaler</component>
+    <extracted>2026-12-19T04:47:19Z</extracted>
+    <layer name="upgrade"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="legacy/cmd/main.go" line="93"/>
+        <title>Pre-release API usage: kedav1alpha1.AddToScheme at legacy/cmd/main.go:93 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kedav1alpha1.AddToScheme at legacy/cmd/main.go:93 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-002" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="legacy/internal/controller/scaledobject_reconciler.go" line="67"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kedav1alpha1.ScaledObject{},
+			builder.WithPredicates(AnnotatedScalerPredicate()),
+		).
+		Named("scaledobject").
+		Complete at legacy/internal/controller/scaledobject_reconciler.go:67 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kedav1alpha1.ScaledObject{},
+			builder.WithPredicates(AnnotatedScalerPredicate()),
+		).
+		Named("scaledobject").
+		Complete at legacy/internal/controller/scaledobject_reconciler.go:67 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-003" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="legacy/internal/controller/scaledobject_reconciler.go" line="67"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kedav1alpha1.ScaledObject{},
+			builder.WithPredicates(AnnotatedScalerPredicate()),
+		).
+		Named at legacy/internal/controller/scaledobject_reconciler.go:67 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kedav1alpha1.ScaledObject{},
+			builder.WithPredicates(AnnotatedScalerPredicate()),
+		).
+		Named at legacy/internal/controller/scaledobject_reconciler.go:67 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-004" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="legacy/internal/engines/scalefromzero/engine.go" line="171"/>
+        <title>Pre-release API usage: func(variant wvav1alpha1.VariantAutoscaling) {
+			defer wg.Done()
+			defer func() { &lt;-sem }()
+
+			err := e.processInactiveVariant(ctx, scaleTargets, variant, 1)
+			if err != nil {
+				logger.V(logging.DEBUG).Error(err, "Error Processing variant", "name", variant.Name)
+				errorCh &lt;- err
+			} else {
+				errorCh &lt;- nil
+			}
+		} at legacy/internal/engines/scalefromzero/engine.go:171 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: func(variant wvav1alpha1.VariantAutoscaling) {
+			defer wg.Done()
+			defer func() { &lt;-sem }()
+
+			err := e.processInactiveVariant(ctx, scaleTargets, variant, 1)
+			if err != nil {
+				logger.V(logging.DEBUG).Error(err, "Error Processing variant", "name", variant.Name)
+				errorCh &lt;- err
+			} else {
+				errorCh &lt;- nil
+			}
+		} at legacy/internal/engines/scalefromzero/engine.go:171 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-005" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="legacy/internal/engines/scalefromzero/engine.go" line="396"/>
+        <title>Pre-release API usage: wvav1alpha1.SetCondition at legacy/internal/engines/scalefromzero/engine.go:396 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: wvav1alpha1.SetCondition at legacy/internal/engines/scalefromzero/engine.go:396 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="legacy/cmd/main.go" language="go">
+        <function name="init" kind="function">
+          <source line="86"/>
+          <metrics complexity="1" lines="11"/>
+          <code><![CDATA[func init() {
+	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
+	utilruntime.Must(promoperator.AddToScheme(scheme))
+	utilruntime.Must(inferencePoolV1.Install(scheme))
+	utilruntime.Must(inferencePoolV1alpha2.Install(scheme))
+	// KEDA scheme is registered unconditionally so the client can list ScaledObjects
+	// when the CRD is present. Listing fails gracefully (NoMatchError) when not installed.
+	utilruntime.Must(kedav1alpha1.AddToScheme(scheme))
+	// Note: LeaderWorkerSet scheme is added conditionally in main() after checking if CRD exists
+	// +kubebuilder:scaffold:scheme
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/controller/scaledobject_reconciler.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="66"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func (r *ScaledObjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&kedav1alpha1.ScaledObject{},
+			builder.WithPredicates(AnnotatedScalerPredicate()),
+		).
+		Named("scaledobject").
+		Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="legacy/internal/engines/saturation/engine.go" language="go">
+        <function name="convertSaturationTargetsToDecisions" kind="function">
+          <source line="1219"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="saturationTargets" type="map[string]int"/>
+            <param name="saturationAnalysis" type="*domain.ModelSaturationAnalysis"/>
+            <param name="variantStates" type="[]domain.VariantReplicaState"/>
+          </params>
+          <metrics complexity="9" lines="78"/>
+          <code><![CDATA[func (e *Engine) convertSaturationTargetsToDecisions(
+	ctx context.Context,
+	saturationTargets map[string]int,
+	saturationAnalysis *domain.ModelSaturationAnalysis,
+	variantStates []domain.VariantReplicaState,
+) []domain.VariantDecision {
+	logger := ctrl.LoggerFrom(ctx)
+	decisions := make([]domain.VariantDecision, 0, len(saturationTargets))
+
+	// Build variant analysis map for quick lookup
+	vaMap := make(map[string]*domain.VariantSaturationAnalysis)
+	for i := range saturationAnalysis.VariantAnalyses {
+		va := &saturationAnalysis.VariantAnalyses[i]
+		vaMap[va.VariantName] = va
+	}
+
+	// Build state map for quick lookup
+	stateMap := make(map[string]domain.VariantReplicaState)
+	for _, state := range variantStates {
+		stateMap[state.VariantName] = state
+	}
+
+	for variantName, targetReplicas := range saturationTargets {
+		state := stateMap[variantName]
+		va := vaMap[variantName]
+
+		var action domain.SaturationAction
+		switch {
+		case targetReplicas > state.CurrentReplicas:
+			action = domain.ActionScaleUp
+		case targetReplicas < state.CurrentReplicas:
+			action = domain.ActionScaleDown
+		default:
+			action = domain.ActionNoChange
+		}
+
+		// Use GPUsPerReplica from variant state (extracted from scale target)
+		gpusPerReplica := state.GPUsPerReplica
+		if gpusPerReplica <= 0 {
+			gpusPerReplica = 1 // Fallback default
+		}
+
+		decision := domain.VariantDecision{
+			VariantName:            variantName,
+			Namespace:              saturationAnalysis.Namespace,
+			ModelID:                saturationAnalysis.ModelID,
+			Role:                   state.Role,
+			CurrentReplicas:        state.CurrentReplicas,
+			TargetReplicas:         targetReplicas,
+			OriginalTargetReplicas: targetReplicas, // Store original before limiter modifies it
+			DesiredReplicas:        state.DesiredReplicas,
+			SaturationBased:        true,
+			SaturationOnly:         true,
+			ModelBasedDecision:     false,
+			SafetyOverride:         false,
+			GPUsPerReplica:         gpusPerReplica,
+			MinReplicas:            state.MinReplicas,
+			MaxReplicas:            state.MaxReplicas,
+		}
+		decision.SetDecisionReason(action, domain.DecisionReasonSaturationOnly, fmt.Sprintf("%s: %s", string(domain.DecisionReasonSaturationOnly), string(action)))
+
+		if va != nil {
+			decision.AcceleratorName = va.AcceleratorName
+			decision.Cost = va.Cost
+			// Use average spare KV capacity as the SpareCapacity indicator for limiter prioritization
+			decision.SpareCapacity = va.AvgSpareKvCapacity
+			// V1 Utilization: mean of per-replica KvCacheUsage fractions
+			decision.Utilization = va.AvgKvCacheUsage
+		} else {
+			logger.Info("No variant analysis found for decision (metrics may be unavailable)",
+				"variant", variantName)
+		}
+
+		decisions = append(decisions, decision)
+	}
+
+	return decisions
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="legacy/internal/engines/saturation/engine_v1_utilization_test.go" language="go">
+        <function name="TestConvertSaturationTargetsToDecisions_V1Utilization" kind="function">
+          <source line="15"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="77"/>
+          <code><![CDATA[func TestConvertSaturationTargetsToDecisions_V1Utilization(t *testing.T) {
+	engine := &Engine{}
+	ctx := context.Background()
+
+	saturationAnalysis := &domain.ModelSaturationAnalysis{
+		ModelID:   "test-model",
+		Namespace: "test-ns",
+		VariantAnalyses: []domain.VariantSaturationAnalysis{
+			{
+				VariantName:        "variant-a",
+				AcceleratorName:    "nvidia-a100",
+				Cost:               10.0,
+				AvgKvCacheUsage:    0.65,
+				AvgSpareKvCapacity: 0.15,
+			},
+			{
+				VariantName:        "variant-b",
+				AcceleratorName:    "nvidia-h100",
+				Cost:               15.0,
+				AvgKvCacheUsage:    0.80,
+				AvgSpareKvCapacity: 0.05,
+			},
+		},
+	}
+
+	saturationTargets := map[string]int{
+		"variant-a": 3,
+		"variant-b": 5,
+	}
+
+	variantStates := []domain.VariantReplicaState{
+		{VariantName: "variant-a", CurrentReplicas: 2, DesiredReplicas: 0, GPUsPerReplica: 1},
+		{VariantName: "variant-b", CurrentReplicas: 4, DesiredReplicas: 0, GPUsPerReplica: 2},
+	}
+
+	decisions := engine.convertSaturationTargetsToDecisions(ctx, saturationTargets, saturationAnalysis, variantStates)
+
+	if len(decisions) != 2 {
+		t.Fatalf("expected 2 decisions, got %d", len(decisions))
+	}
+
+	// Find decisions by variant name
+	decisionMap := make(map[string]domain.VariantDecision)
+	for _, d := range decisions {
+		decisionMap[d.VariantName] = d
+	}
+
+	// Verify variant-a decision
+	if d, ok := decisionMap["variant-a"]; ok {
+		if d.Utilization != 0.65 {
+			t.Errorf("variant-a: expected Utilization=0.65, got %.2f", d.Utilization)
+		}
+		if d.SpareCapacity != 0.15 {
+			t.Errorf("variant-a: expected SpareCapacity=0.15, got %.2f", d.SpareCapacity)
+		}
+		if d.AcceleratorName != "nvidia-a100" {
+			t.Errorf("variant-a: expected AcceleratorName=nvidia-a100, got %s", d.AcceleratorName)
+		}
+	} else {
+		t.Error("variant-a decision not found")
+	}
+
+	// Verify variant-b decision
+	if d, ok := decisionMap["variant-b"]; ok {
+		if d.Utilization != 0.80 {
+			t.Errorf("variant-b: expected Utilization=0.80, got %.2f", d.Utilization)
+		}
+		if d.SpareCapacity != 0.05 {
+			t.Errorf("variant-b: expected SpareCapacity=0.05, got %.2f", d.SpareCapacity)
+		}
+		if d.AcceleratorName != "nvidia-h100" {
+			t.Errorf("variant-b: expected AcceleratorName=nvidia-h100, got %s", d.AcceleratorName)
+		}
+	} else {
+		t.Error("variant-b decision not found")
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="legacy/internal/engines/scalefromzero/engine.go" language="go">
+        <function name="optimize" kind="function">
+          <source line="128"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="9" lines="74"/>
+          <code><![CDATA[func (e *Engine) optimize(ctx context.Context) error {
+	logger := log.FromContext(ctx)
+
+	// Get all inactive (replicas == 0) VAs
+	inactiveVAs, scaleTargets, err := utils.InactiveVariantAutoscaling(ctx, e.client)
+	if err != nil {
+		return err
+	}
+
+	logger.V(logging.DEBUG).Info("Found inactive VariantAutoscaling resources", "count", len(inactiveVAs))
+
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, e.maxConcurrency)
+	errorCh := make(chan error, e.maxConcurrency)
+
+	// Start error aggregation in a separate goroutine to prevent deadlock
+	var aggregatedErrors []error
+	var errorWg sync.WaitGroup
+	errorWg.Add(1)
+	go func() {
+		defer errorWg.Done()
+		for err := range errorCh {
+			if err != nil {
+				aggregatedErrors = append(aggregatedErrors, err)
+			}
+		}
+	}()
+
+variantLoop:
+	for _, va := range inactiveVAs {
+		// Check if context is cancelled, but don't return immediately
+		select {
+		case <-ctx.Done():
+			logger.V(logging.DEBUG).Info("Context cancelled, stopping new work")
+			break variantLoop
+		default:
+		}
+
+		logger.V(logging.DEBUG).Info("Processing variant", "name", va.Name)
+		wg.Add(1)
+
+		// This call blocks if the channel is full (concurrency limit reached)
+		sem <- struct{}{}
+		go func(variant wvav1alpha1.VariantAutoscaling) {
+			defer wg.Done()
+			defer func() { <-sem }()
+
+			err := e.processInactiveVariant(ctx, scaleTargets, variant, 1)
+			if err != nil {
+				logger.V(logging.DEBUG).Error(err, "Error Processing variant", "name", variant.Name)
+				errorCh <- err
+			} else {
+				errorCh <- nil
+			}
+		}(va)
+	}
+
+	// Wait for all goroutines to complete, then close error channel
+	wg.Wait()
+	close(errorCh)
+
+	// Wait for error aggregation to complete
+	errorWg.Wait()
+
+	// After all work is done, if the context was cancelled, return that error
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	if len(aggregatedErrors) > 0 {
+		return errors.Join(aggregatedErrors...)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="processInactiveVariant" kind="function">
+          <source line="204"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="scaleTargets" type="map[string]scaletarget.ScaleTargetAccessor"/>
+            <param name="va" type="wvav1alpha1.VariantAutoscaling"/>
+            <param name="targetWorkloadReplicas" type="int"/>
+          </params>
+          <metrics complexity="25" lines="213"/>
+          <code><![CDATA[func (e *Engine) processInactiveVariant(ctx context.Context, scaleTargets map[string]scaletarget.ScaleTargetAccessor, va wvav1alpha1.VariantAutoscaling, targetWorkloadReplicas int) error {
+	logger := log.FromContext(ctx)
+	objAPI := va.GetScaleTargetAPI()
+	objKind := va.GetScaleTargetKind()
+	objName := va.GetScaleTargetName()
+
+	// Parse Group, Version, Kind, Resource
+	gvr, err := poolutil.GetResourceForKind(e.Mapper, objAPI, objKind)
+	if err != nil {
+		return err
+	}
+
+	unstructuredObj, err := e.DynamicClient.Resource(gvr).Namespace(va.Namespace).Get(ctx, objName, metav1.GetOptions{})
+	if err != nil {
+		return err
+	}
+
+	// Extract Labels for the pods created by the ScaleTarget object
+	// Use ScaleTargetAccessor to handle both Deployment and LeaderWorkerSet uniformly
+	key := utils.GetNamespacedKey(va.Namespace, objName)
+	scaleTarget, found := scaleTargets[key]
+	if !found {
+		// Fetch on-demand if not in the cache
+		scaleTarget, err = scaletarget.FetchScaleTarget(ctx, e.client, va.Name, objKind, objName, va.Namespace)
+		if err != nil {
+			return err
+		}
+	}
+	podTemplateSpec := scaleTarget.GetLeaderPodTemplateSpec()
+	if podTemplateSpec == nil {
+		return errors.New("pod template spec is missing for target workload object")
+	}
+	labels := podTemplateSpec.Labels
+	if labels == nil {
+		return errors.New("labels are missing for target workload object")
+	}
+
+	// Check if inferencepool datastore is empty: this can happen during bootstrapping
+	dsPoolList := e.Datastore.PoolList()
+	if len(dsPoolList) == 0 {
+		logger.Info("Inferencepool datastore is empty - skipping processing inactive variant", "value", va.Name)
+		return nil
+	}
+
+	// Find target EPP for metrics collection in the same namespace as the VA
+	pool, err := e.Datastore.PoolGetFromLabels(va.Namespace, labels)
+	if err != nil {
+		// Only skip on "not found" errors - return other errors to surface real datastore failures
+		if errors.Is(err, datastore.ErrPoolNotSynced) {
+			logger.V(logging.DEBUG).Info("Skipping variant, target EPP not found in datastore",
+				"variant", va.Name,
+				"namespace", va.Namespace,
+				"modelID", va.Spec.ModelID)
+			return nil
+		}
+		// Unexpected error - log and return to surface the issue
+		logger.Error(err, "Unexpected error finding target EPP",
+			"variant", va.Name,
+			"namespace", va.Namespace,
+			"modelID", va.Spec.ModelID)
+		return err
+	}
+
+	// Use EPP source from registry
+	namespacedPoolName := pool.Namespace + "/" + pool.Name
+	eppSource := e.Datastore.PoolGetMetricsSource(namespacedPoolName)
+	if eppSource == nil {
+		// This is unexpected - pool exists but metrics source is missing
+		err := fmt.Errorf("EPP metrics source not found in registry for pool %s", namespacedPoolName)
+		logger.Error(err, "Datastore inconsistency detected",
+			"variant", va.Name,
+			"namespace", va.Namespace,
+			"pool", namespacedPoolName)
+		return err
+	}
+
+	// Execute the query with timing
+	startTime := time.Now()
+	results, err := eppSource.Refresh(ctx, source.RefreshSpec{})
+	duration := time.Since(startTime).Seconds()
+	metrics.ObserveMetricsCollectionDuration(duration, constants.QueryTypeQueueLength)
+
+	if err != nil {
+		reason := prometheus.CategorizePrometheusError(err)
+		metrics.IncMetricsCollectionErrors(constants.QueryTypeQueueLength, reason)
+		return err
+	}
+
+	// Check for pending requests using EPP flowcontrol queue size metrics
+	result := results["all_metrics"]
+	pendingRequestExist := false
+	for _, value := range result.Values {
+		metricName := value.Labels["__name__"]
+		if metricName == targetEPPMetricName && value.Value > 0 {
+			if value.Labels[targetEPPMetricLabel] == va.Spec.ModelID {
+				logger.Info(
+					"Target workload has pending requests, scaling up from zero", "metricName", metricName,
+					"metric", value.Labels, "value", value.Value)
+				pendingRequestExist = true
+				break
+			}
+		}
+	}
+
+	if !pendingRequestExist {
+		// Scale-from-zero loop runs every 100ms; log at DEBUG to avoid flooding (10/sec per inactive VA).
+		logger.V(logging.DEBUG).Info("Scale-from-zero: skipping VA, no pending requests in flow control queue",
+			"va", va.Name,
+			"namespace", va.Namespace,
+			"modelID", va.Spec.ModelID)
+		return nil
+	}
+
+	// 1.  Scale up from zero to one
+	// TODO: Right now we are scaling all the VA for the same target model. We need to scale only the VA that has the lowest cost.
+	err = e.Actuator.ScaleTargetObject(ctx, unstructuredObj, int32(targetWorkloadReplicas))
+	if err != nil {
+		logger.Error(err, "Error scaling up Target Workload", "variant", va.Name, "target VA model", va.Spec.ModelID)
+		return err
+	}
+	logger.Info("Successfully scaled up Target Workload", "variant", va.Name, "target VA model", va.Spec.ModelID, "inferencepool", pool.EndpointPicker.ServiceName)
+
+	// 2. Create or update VariantDecision
+	va.Status.Actuation.Applied = false
+	// Determine accelerator - try status first, then labels
+	var accelerator string
+	accelerator = va.Status.DesiredOptimizedAlloc.Accelerator
+	if accelerator == "" {
+		// Try to get from deployment/LWS nodeSelector/nodeAffinity, or VA labels
+		key := utils.GetNamespacedKey(va.Namespace, va.GetScaleTargetName())
+		if scaleTarget, found := scaleTargets[key]; found {
+			accelerator = accel.GetAcceleratorNameFromScaleTarget(&va, scaleTarget)
+		} else {
+			// Deployment/LWS not cached, fall back to VA label via nil deployment/LWS
+			accelerator = accel.GetAcceleratorNameFromScaleTarget(&va, nil)
+		}
+	}
+
+	decision, hasDecision := common.DecisionCache.Get(va.Name, va.Namespace)
+	if !hasDecision {
+		cost, err := strconv.ParseFloat(va.Spec.VariantCost, 64)
+		if err != nil {
+			return err
+		}
+		d := domain.VariantDecision{
+			VariantName:        va.Name,
+			Namespace:          va.Namespace,
+			ModelID:            va.Spec.ModelID,
+			Cost:               cost,
+			TargetReplicas:     targetWorkloadReplicas, // Scale up to 1 replica
+			CurrentReplicas:    targetWorkloadReplicas,
+			DesiredReplicas:    targetWorkloadReplicas,
+			LastRunTime:        metav1.Now(),
+			SaturationBased:    false,
+			SafetyOverride:     false,
+			ModelBasedDecision: false,
+			AcceleratorName:    accelerator,
+			MetricsAvailable:   true,
+			MetricsReason:      MetricsReasonAvailable,
+			MetricsMessage:     MetricsMessageAvailable,
+		}
+		d.SetDecisionReason(domain.ActionScaleUp, domain.DecisionReasonScaleFromZero, string(domain.DecisionReasonScaleFromZero)+reasonDetails)
+		common.DecisionCache.Set(va.Name, va.Namespace, d)
+	} else {
+		if decision.CurrentReplicas == 0 {
+			decision.TargetReplicas = targetWorkloadReplicas
+			decision.CurrentReplicas = targetWorkloadReplicas
+			decision.DesiredReplicas = targetWorkloadReplicas
+			decision.LastRunTime = metav1.Now()
+			decision.SaturationBased = false
+			decision.SafetyOverride = false
+			decision.ModelBasedDecision = false
+			decision.SetDecisionReason(domain.ActionScaleUp, domain.DecisionReasonScaleFromZero, string(domain.DecisionReasonScaleFromZero)+reasonDetails)
+			decision.AcceleratorName = accelerator
+			decision.MetricsAvailable = true
+			decision.MetricsReason = MetricsReasonAvailable
+			decision.MetricsMessage = MetricsMessageAvailable
+			common.DecisionCache.Set(va.Name, va.Namespace, decision)
+		} else {
+			logger.Info("Target variant decision.CurrentReplicas is not zero", "value", decision.CurrentReplicas)
+		}
+	}
+
+	// 3. Updates VA status.
+	numReplicas := int32(targetWorkloadReplicas)
+	va.Status.DesiredOptimizedAlloc = wvav1alpha1.OptimizedAlloc{
+		NumReplicas: &numReplicas,
+		LastRunTime: metav1.Now(),
+		Accelerator: accelerator,
+	}
+
+	// Set condition based on decision characteristics
+	wvav1alpha1.SetCondition(&va,
+		wvav1alpha1.TypeOptimizationReady,
+		metav1.ConditionTrue,
+		"ScaleFromZeroMode",
+		"scalefromzero decision: "+string(domain.DecisionReasonScaleFromZero)+reasonDetails)
+
+	// Record event just before Actuation.Applied = true
+	if hasDecision && targetWorkloadReplicas > 0 {
+		e.recorder.Eventf(&va, corev1.EventTypeNormal, constants.K8SEventScaledUp, string(domain.DecisionReasonScaleFromZero)+reasonDetails)
+	}
+	va.Status.Actuation.Applied = true
+
+	// Log scaling decision for E2E and operators (mirrors saturation engine "Applied ... via shared cache").
+	logger.Info("Scale-from-zero decision written to cache",
+		"va", va.Name,
+		"namespace", va.Namespace,
+		"targetReplicas", targetWorkloadReplicas,
+		"reason", string(domain.DecisionReasonScaleFromZero)+reasonDetails)
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="e.convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine.go" line="889" resolved="false"/>
+        <to function="convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine.go" line="1219"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="configMapReconciler.SetupWithManager" file="legacy/cmd/main.go" line="604" resolved="false"/>
+        <to function="SetupWithManager" file="legacy/internal/controller/scaledobject_reconciler.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.processInactiveVariant" file="legacy/internal/engines/scalefromzero/engine_test.go" line="522" resolved="false"/>
+        <to function="processInactiveVariant" file="legacy/internal/engines/scalefromzero/engine.go" line="204"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.optimize" file="legacy/internal/engines/scalefromzero/engine_test.go" line="385" resolved="false"/>
+        <to function="optimize" file="legacy/internal/engines/scalefromzero/engine.go" line="128"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="e.processInactiveVariant" file="legacy/internal/engines/scalefromzero/engine.go" line="175" resolved="false"/>
+        <to function="processInactiveVariant" file="legacy/internal/engines/scalefromzero/engine.go" line="204"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="inferencePoolReconciler.SetupWithManager" file="legacy/cmd/main.go" line="599" resolved="false"/>
+        <to function="SetupWithManager" file="legacy/internal/controller/scaledobject_reconciler.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.optimize" file="legacy/internal/engines/scalefromzero/engine_test.go" line="202" resolved="false"/>
+        <to function="optimize" file="legacy/internal/engines/scalefromzero/engine.go" line="128"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine_test.go" line="358" resolved="false"/>
+        <to function="convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine.go" line="1219"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controller.HPAReconciler{&#10;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;Datastore: ds,&#10;&#9;}).SetupWithManager" file="legacy/cmd/main.go" line="566" resolved="false"/>
+        <to function="SetupWithManager" file="legacy/internal/controller/scaledobject_reconciler.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.optimize" file="legacy/internal/engines/scalefromzero/engine_test.go" line="311" resolved="false"/>
+        <to function="optimize" file="legacy/internal/engines/scalefromzero/engine.go" line="128"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controller.ScaledObjectReconciler{&#10;&#9;&#9;&#9;Client:    mgr.GetClient(),&#10;&#9;&#9;&#9;Datastore: ds,&#10;&#9;&#9;}).SetupWithManager" file="legacy/cmd/main.go" line="576" resolved="false"/>
+        <to function="SetupWithManager" file="legacy/internal/controller/scaledobject_reconciler.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="engine.convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine_v1_utilization_test.go" line="50" resolved="false"/>
+        <to function="convertSaturationTargetsToDecisions" file="legacy/internal/engines/saturation/engine.go" line="1219"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

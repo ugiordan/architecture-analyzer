@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/hpa/hpa_reconciler.go" language="go">
+        <function name="NewHPAReconciler" kind="function">
+          <source line="48"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="componentMeta" type="metav1.ObjectMeta"/>
+            <param name="componentExt" type="*v1beta1.ComponentExtensionSpec"/>
+          </params>
+          <metrics complexity="2" lines="16"/>
+          <code><![CDATA[func NewHPAReconciler(client client.Client,
+	scheme *runtime.Scheme,
+	componentMeta metav1.ObjectMeta,
+	componentExt *v1beta1.ComponentExtensionSpec,
+) (*HPAReconciler, error) {
+	hpa, err := createHPA(componentMeta, componentExt)
+	if err != nil {
+		return nil, err
+	}
+	return &HPAReconciler{
+		client:       client,
+		scheme:       scheme,
+		HPA:          hpa,
+		componentExt: componentExt,
+	}, nil
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="291"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="7" lines="26"/>
+          <code><![CDATA[func (r *HPAReconciler) Reconcile(ctx context.Context) error {
+	// reconcile HorizontalPodAutoscaler
+	checkResult, _, err := r.checkHPAExist(ctx, r.client)
+	log.Info("HorizontalPodAutoscaler reconcile", "checkResult", checkResult, "err", err)
+	if err != nil {
+		return err
+	}
+
+	var opErr error
+	switch checkResult {
+	case constants.CheckResultCreate:
+		opErr = r.client.Create(ctx, r.HPA)
+	case constants.CheckResultUpdate:
+		opErr = r.client.Update(ctx, r.HPA)
+	case constants.CheckResultDelete:
+		opErr = r.client.Delete(ctx, r.HPA)
+	default:
+		return nil
+	}
+
+	if opErr != nil {
+		return opErr
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
