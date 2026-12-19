@@ -1056,7 +1056,7 @@ func cmdFullAnalysis(args []string) error {
 					Layer:               layer,
 					CPG:                 cpg,
 					Arch:                archResult,
-					Findings:            findings,
+					Findings:            findingsForContext(findings),
 					SecurityAnnotations: secAnnotations,
 				})
 				if cbErr != nil {
@@ -1144,9 +1144,13 @@ func reorderArgs(fs *flag.FlagSet, args []string) []string {
 
 var secAnnotationRulePrefix = map[string]string{
 	"RBAC_CLUSTER_SCOPE_SENSITIVE": "SEC-RBAC",
+	"RBAC_DEAD_API_GROUP":          "SEC-RBAC",
+	"RBAC_MISSING_END_USER_ROLE":   "SEC-RBAC",
+	"RBAC_CRD_AUDIT_INCOMPLETE":    "SEC-RBAC",
 	"ROUTE_NO_TLS":                 "SEC-ROUTE",
 	"SECRET_IN_CONTAINER_ARGS":     "SEC-SECRET",
 	"CRD_CONFUSED_DEPUTY":          "SEC-CRD",
+	"CRD_STALE_PATCH_REFERENCE":    "SEC-CRD",
 	"MISSING_AUTH_REQUIREMENT":     "SEC-AUTH",
 }
 
@@ -1164,9 +1168,21 @@ func securityAnnotationsToFindings(annotations []extractor.SecurityAnnotation) [
 			Severity:        a.Severity,
 			Message:         a.Description,
 			File:            a.Source,
+			Line:            a.Line,
 			Domain:          "security",
 			ArchitectureRef: "security_annotations:" + a.Type,
 		})
 	}
 	return findings
+}
+
+func findingsForContext(findings []query.Finding) []query.Finding {
+	var contextFindings []query.Finding
+	for _, finding := range findings {
+		if strings.HasPrefix(finding.ArchitectureRef, "security_annotations:") {
+			continue
+		}
+		contextFindings = append(contextFindings, finding)
+	}
+	return contextFindings
 }
