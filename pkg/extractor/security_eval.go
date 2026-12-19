@@ -52,6 +52,7 @@ var imageFieldRE = regexp.MustCompile(`(?i)(image|container[_-]?image|runtime[_-
 func EvaluateSecurityAnnotations(arch *ComponentArchitecture, repoPath string) []SecurityAnnotation {
 	var annotations []SecurityAnnotation
 	annotations = append(annotations, evalRBACScope(arch)...)
+	annotations = append(annotations, evalRepositoryRBACCRDConsistency(repoPath)...)
 	annotations = append(annotations, evalSecretExposureInArgs(arch)...)
 	annotations = append(annotations, evalRouteNoTLS(arch)...)
 	annotations = append(annotations, evalCRDConfusedDeputy(arch, repoPath)...)

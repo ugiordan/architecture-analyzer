@@ -1,0 +1,2070 @@
+package extractor
+
+import (
+	"bytes"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"gopkg.in/yaml.v3"
+)
+
+const (
+	securityAnnotationRBACDeadAPIGroup       = "RBAC_DEAD_API_GROUP"
+	securityAnnotationCRDStalePatchReference = "CRD_STALE_PATCH_REFERENCE"
+	securityAnnotationRBACCRDAuditIncomplete = "RBAC_CRD_AUDIT_INCOMPLETE"
+	maxRBACAuditYAMLNodes                    = 100000
+	maxRBACAuditYAMLMergeNodes               = 10000
+)
+
+var (
+	apiGroupMarkerRE       = regexp.MustCompile(`\+groupName\s*=\s*([A-Za-z0-9.-]+)`)
+	apiGroupValueRE        = regexp.MustCompile(`Group\s*:\s*"([A-Za-z0-9.-]+)"`)
+	groupNameValueRE       = regexp.MustCompile(`GroupName\s*=\s*"([A-Za-z0-9.-]+)"`)
+	kubebuilderAuditRBACRE = regexp.MustCompile(`//\s*\+kubebuilder:rbac:(.+)`)
+)
+
+type auditedCRD struct {
+	Group                string
+	Plural               string
+	Kind                 string
+	Scope                string
+	Subresources         []string
+	Source               string
+	Line                 int
+	Rank                 int
+	OwnedByRepo          bool
+	RepositoryDefinition bool
+}
+
+type rbacCRDInventory struct {
+	groups                 map[string]struct{}
+	resources              map[string]map[string]struct{}
+	subresources           map[string]map[string]map[string]struct{}
+	crds                   map[string]auditedCRD
+	ownDomains             map[string]struct{}
+	ownedGroups            map[string]struct{}
+	crdCoverageIncomplete  bool
+	rbacCoverageIncomplete bool
+	incompleteFiles        []incompleteAuditFile
+}
+
+type incompleteAuditFile struct {
+	Source                string
+	CRDDefinitions        bool
+	RBACArtifacts         bool
+	Reason                string
+	SuppressAbsenceChecks bool
+}
+
+type auditedRBACRule struct {
+	APIGroups     []string
+	APIGroupsLine []int
+	Resources     []string
+	ResourceNames []string
+	Line          int
+}
+
+type auditedRBACArtifact struct {
+	Name             string
+	Kind             string
+	Source           string
+	Line             int
+	Rules            []auditedRBACRule
+	CSV              bool
+	RuntimeCandidate bool
+	RuntimeTemplate  bool
+	EndUserFacing    bool
+	GoMarker         bool
+}
+
+type staleCRDPatchReference struct {
+	Name   string
+	Source string
+	Line   int
+}
+
+type yamlAuditTraversal struct {
+	active     map[*yaml.Node]bool
+	nodes      int
+	incomplete bool
+}
+
+type yamlMergeLookupKey struct {
+	node *yaml.Node
+	key  string
+}
+
+type yamlMergeLookupResult struct {
+	node     *yaml.Node
+	complete bool
+}
+
+type yamlMergeLookup struct {
+	active  map[*yaml.Node]bool
+	memo    map[yamlMergeLookupKey]yamlMergeLookupResult
+	visits  int
+	maxWork int
+}
+
+func evalRepositoryRBACCRDConsistency(repoPath string) []SecurityAnnotation {
+	annotations, _ := evalRepositoryRBACCRDContext(repoPath)
+	return annotations
+}
+
+func evalRepositoryRBACCRDContext(repoPath string) ([]SecurityAnnotation, []RBACAPIResource) {
+	if repoPath == "" {
+		return nil, nil
+	}
+	root, err := filepath.Abs(repoPath)
+	if err != nil {
+		return nil, nil
+	}
+	repoPath = root
+	inventory, artifacts, patchRefs := collectRBACCRDAuditData(repoPath)
+	var annotations []SecurityAnnotation
+	annotations = append(annotations, evalDeadRBACAPIGroups(repoPath, inventory, artifacts)...)
+	annotations = append(annotations, evalStaleCRDPatchReferences(inventory, patchRefs)...)
+	annotations = append(annotations, evalIncompleteRBACCRDAudit(inventory)...)
+	return annotations, inventory.apiResources(artifacts, annotations)
+}
+
+func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACArtifact, []staleCRDPatchReference) {
+	inventory := &rbacCRDInventory{
+		groups:       make(map[string]struct{}),
+		resources:    make(map[string]map[string]struct{}),
+		subresources: make(map[string]map[string]map[string]struct{}),
+		crds:         make(map[string]auditedCRD),
+		ownDomains:   make(map[string]struct{}),
+		ownedGroups:  make(map[string]struct{}),
+	}
+	var artifacts []auditedRBACArtifact
+	var patchRefs []staleCRDPatchReference
+
+	files, walkFailures := findRBACAuditYAMLFiles(repoPath)
+	for _, incomplete := range walkFailures {
+		inventory.crdCoverageIncomplete = true
+		inventory.rbacCoverageIncomplete = true
+		inventory.incompleteFiles = append(inventory.incompleteFiles, incomplete)
+	}
+	for _, path := range files {
+		rel := filepath.ToSlash(relativePath(repoPath, path))
+		docs, content, complete := parseRBACAuditYAML(path)
+		if !complete {
+			crdDefinitions, rbacArtifacts := incompleteAuditCoverage(rel, content)
+			if crdDefinitions || rbacArtifacts {
+				inventory.crdCoverageIncomplete = inventory.crdCoverageIncomplete || crdDefinitions
+				inventory.rbacCoverageIncomplete = inventory.rbacCoverageIncomplete || rbacArtifacts
+				inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
+					Source:                rel,
+					CRDDefinitions:        crdDefinitions,
+					RBACArtifacts:         rbacArtifacts,
+					Reason:                "YAML could not be fully read or parsed",
+					SuppressAbsenceChecks: true,
+				})
+			}
+		}
+		traversal := &yamlAuditTraversal{active: make(map[*yaml.Node]bool)}
+		for _, doc := range docs {
+			collectRBACAuditDocument(doc, rel, inventory, &artifacts, &patchRefs, traversal)
+		}
+		if traversal.incomplete {
+			inventory.crdCoverageIncomplete = true
+			inventory.rbacCoverageIncomplete = true
+			inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
+				Source:                rel,
+				CRDDefinitions:        true,
+				RBACArtifacts:         true,
+				Reason:                "recursive YAML aliases, merge lookups, or List nesting exceeded the audit traversal bound",
+				SuppressAbsenceChecks: true,
+			})
+		}
+	}
+
+	collectGoAPIsForRBACAudit(repoPath, inventory)
+	artifacts = append(artifacts, collectGoRBACMarkerArtifacts(repoPath)...)
+	var runtimeCandidates []string
+	for _, artifact := range artifacts {
+		if artifact.RuntimeCandidate {
+			runtimeCandidates = append(runtimeCandidates, artifact.Source)
+		}
+	}
+	embeddedRuntimeResources := collectGoEmbeddedRuntimeRBACPaths(repoPath, runtimeCandidates)
+	for i := range artifacts {
+		if artifacts[i].RuntimeCandidate {
+			artifacts[i].RuntimeTemplate = embeddedRuntimeResources[artifacts[i].Source]
+		}
+	}
+	for group := range inventory.ownedGroups {
+		if !isPlatformAPIGroup(group) {
+			inventory.ownDomains[apiGroupDomainSuffix(group)] = struct{}{}
+		}
+	}
+	sort.Slice(artifacts, func(i, j int) bool {
+		if artifacts[i].Source != artifacts[j].Source {
+			return artifacts[i].Source < artifacts[j].Source
+		}
+		if artifacts[i].Line != artifacts[j].Line {
+			return artifacts[i].Line < artifacts[j].Line
+		}
+		return artifacts[i].Name < artifacts[j].Name
+	})
+	sort.Slice(patchRefs, func(i, j int) bool {
+		if patchRefs[i].Source != patchRefs[j].Source {
+			return patchRefs[i].Source < patchRefs[j].Source
+		}
+		return patchRefs[i].Line < patchRefs[j].Line
+	})
+	return inventory, artifacts, patchRefs
+}
+
+func incompleteAuditCoverage(source, content string) (bool, bool) {
+	source = strings.ToLower(filepath.ToSlash(source))
+	content = strings.ToLower(content)
+	if strings.TrimSpace(content) == "" {
+		return true, true
+	}
+	crdDefinitions := strings.Contains(source, "/crd/") || strings.Contains(source, "/crds/") ||
+		strings.Contains(filepath.Base(source), "crd") ||
+		strings.Contains(content, "customresourcedefinition") ||
+		strings.Contains(content, "customresourcedefinitions:")
+	rbacArtifacts := strings.Contains(source, "/rbac/") ||
+		strings.Contains(filepath.Base(source), "role") ||
+		strings.Contains(filepath.Base(source), "permission") ||
+		strings.Contains(filepath.Base(source), "clusterserviceversion") ||
+		strings.Contains(content, "kind: role") || strings.Contains(content, "kind: clusterrole") ||
+		strings.Contains(content, "kind: clusterserviceversion") ||
+		strings.Contains(content, "apigroups:") || strings.Contains(content, "clusterpermissions:")
+	return crdDefinitions, rbacArtifacts
+}
+
+func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
+	var artifacts []auditedRBACArtifact
+	for _, path := range findGoFiles(repoPath) {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		readPath := path
+		if !filepath.IsAbs(readPath) {
+			var ok bool
+			readPath, ok = safeRepoJoin(repoPath, readPath)
+			if !ok {
+				continue
+			}
+		}
+		data, err := os.ReadFile(readPath)
+		if err != nil {
+			continue
+		}
+		for lineNo, line := range strings.Split(string(data), "\n") {
+			match := kubebuilderAuditRBACRE.FindStringSubmatch(line)
+			if len(match) < 2 {
+				continue
+			}
+			fields := parseKubebuilderMarker(match[1])
+			groups := normalizeMarkerValues(fields["groups"])
+			resources := normalizeMarkerValues(fields["resources"])
+			if len(groups) == 0 {
+				continue
+			}
+			artifacts = append(artifacts, auditedRBACArtifact{
+				Name:   "kubebuilder RBAC marker",
+				Kind:   "Kubebuilder RBAC marker",
+				Source: filepath.ToSlash(relativePath(repoPath, path)),
+				Line:   lineNo + 1,
+				Rules: []auditedRBACRule{{
+					APIGroups:     groups,
+					APIGroupsLine: repeatedLine(lineNo+1, len(groups)),
+					Resources:     resources,
+					Line:          lineNo + 1,
+				}},
+				GoMarker: true,
+			})
+		}
+	}
+	return artifacts
+}
+
+type goEmbedReference struct {
+	Source   string
+	Variable string
+}
+
+type goEmbedPattern struct {
+	Path          string
+	IncludeHidden bool
+}
+
+func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map[string]bool {
+	if len(candidates) == 0 {
+		return nil
+	}
+	root, err := filepath.Abs(repoPath)
+	if err != nil {
+		return nil
+	}
+	candidateSet := make(map[string]bool, len(candidates))
+	for _, candidate := range candidates {
+		candidateSet[filepath.ToSlash(candidate)] = true
+	}
+	var goFiles []string
+	for _, path := range findGoFiles(root) {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		goFiles = append(goFiles, path)
+	}
+	sort.Strings(goFiles)
+
+	contents := make(map[string]string, len(goFiles))
+	filesByPackage := make(map[string][]string)
+	embedFiles := make(map[string][]goEmbedReference)
+	for _, path := range goFiles {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		content := string(data)
+		contents[path] = content
+		packageDir := filepath.Dir(path)
+		filesByPackage[packageDir] = append(filesByPackage[packageDir], path)
+		lines := strings.Split(content, "\n")
+		for lineIndex, line := range lines {
+			line = strings.TrimSpace(line)
+			if !strings.HasPrefix(line, "//go:embed ") {
+				continue
+			}
+			variable := goEmbedVariableName(lines, lineIndex)
+			if variable == "" {
+				continue
+			}
+			for _, pattern := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(line, "//go:embed"))) {
+				if filepath.IsAbs(pattern.Path) || strings.Contains(pattern.Path, "..") {
+					continue
+				}
+				matches, err := filepath.Glob(filepath.Join(packageDir, filepath.FromSlash(pattern.Path)))
+				if err != nil {
+					continue
+				}
+				for _, match := range matches {
+					for _, embedded := range goEmbedFiles(match, pattern.IncludeHidden) {
+						relative := filepath.ToSlash(relativePath(root, embedded))
+						if candidateSet[relative] {
+							embedFiles[relative] = append(embedFiles[relative], goEmbedReference{
+								Source:   path,
+								Variable: variable,
+							})
+						}
+					}
+				}
+			}
+		}
+	}
+
+	used := make(map[string]bool)
+	for resourcePath, references := range embedFiles {
+		resourceAbsolute := filepath.Join(root, filepath.FromSlash(resourcePath))
+		for _, reference := range references {
+			packageDir := filepath.Dir(reference.Source)
+			relativeResource, err := filepath.Rel(packageDir, resourceAbsolute)
+			if err != nil {
+				continue
+			}
+			relativeResource = filepath.ToSlash(relativeResource)
+			constant := embeddedResourceConstant(contents[reference.Source], relativeResource)
+			for _, source := range filesByPackage[packageDir] {
+				if goFileUsesEmbeddedResource(source, contents[source], reference.Variable, constant, relativeResource) {
+					used[resourcePath] = true
+					break
+				}
+			}
+		}
+	}
+	return used
+}
+
+func goEmbedVariableName(lines []string, directiveLine int) string {
+	inGroup := false
+	for i := directiveLine + 1; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		if !inGroup && strings.HasPrefix(line, "var (") {
+			inGroup = true
+			continue
+		}
+		if inGroup {
+			if line == ")" {
+				return ""
+			}
+			fields := strings.Fields(line)
+			if len(fields) > 0 {
+				return fields[0]
+			}
+			continue
+		}
+		if !strings.HasPrefix(line, "var ") {
+			return ""
+		}
+		fields := strings.Fields(strings.TrimSpace(strings.TrimPrefix(line, "var ")))
+		if len(fields) > 0 {
+			return fields[0]
+		}
+		return ""
+	}
+	return ""
+}
+
+func parseGoEmbedPatterns(value string) []goEmbedPattern {
+	var patterns []goEmbedPattern
+	for i := 0; i < len(value); {
+		for i < len(value) && (value[i] == ' ' || value[i] == '\t' || value[i] == '\n') {
+			i++
+		}
+		if i >= len(value) {
+			break
+		}
+		includeHidden := false
+		if strings.HasPrefix(value[i:], "all:") {
+			includeHidden = true
+			i += len("all:")
+		}
+		if i >= len(value) {
+			break
+		}
+		start := i
+		if value[i] == '"' || value[i] == '`' {
+			quote := value[i]
+			i++
+			for i < len(value) {
+				if quote == '"' && value[i] == '\\' && i+1 < len(value) {
+					i += 2
+					continue
+				}
+				if value[i] == quote {
+					i++
+					break
+				}
+				i++
+			}
+		} else {
+			for i < len(value) && value[i] != ' ' && value[i] != '\t' && value[i] != '\n' {
+				i++
+			}
+		}
+		field := value[start:i]
+		if unquoted, err := strconv.Unquote(field); err == nil {
+			field = unquoted
+		} else {
+			field = strings.Trim(field, `"'`)
+		}
+		if field != "" {
+			patterns = append(patterns, goEmbedPattern{Path: field, IncludeHidden: includeHidden})
+		}
+	}
+	return patterns
+}
+
+func goEmbedFiles(path string, includeHidden bool) []string {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	if !info.IsDir() {
+		return []string{path}
+	}
+	var files []string
+	_ = filepath.WalkDir(path, func(current string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if entry.IsDir() {
+			if current != path && !includeHidden &&
+				(strings.HasPrefix(entry.Name(), ".") || strings.HasPrefix(entry.Name(), "_")) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Type()&fs.ModeSymlink == 0 {
+			files = append(files, current)
+		}
+		return nil
+	})
+	return files
+}
+
+func embeddedResourceConstant(source, resourcePath string) string {
+	for _, line := range strings.Split(source, "\n") {
+		if strings.Contains(strings.TrimSpace(line), "//go:embed ") {
+			continue
+		}
+		equals := strings.IndexByte(line, '=')
+		if equals < 0 {
+			continue
+		}
+		value := strings.TrimSpace(line[equals+1:])
+		if !strings.Contains(value, strconv.Quote(resourcePath)) &&
+			!strings.Contains(value, "`"+resourcePath+"`") {
+			continue
+		}
+		fields := strings.Fields(line[:equals])
+		if len(fields) > 0 {
+			return fields[len(fields)-1]
+		}
+	}
+	return ""
+}
+
+func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, resourcePath string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), path, source, 0)
+	if err != nil {
+		return false
+	}
+	found := false
+	for _, declaration := range file.Decls {
+		ast.Inspect(declaration, func(node ast.Node) bool {
+			switch expression := node.(type) {
+			case *ast.CallExpr:
+				found = goCallReadsEmbeddedFS(expression, embedVariable, resourceConstant, resourcePath) ||
+					(resourceConstant == "" && goCallConsumesEmbeddedValue(expression, embedVariable))
+			case *ast.CompositeLit:
+				found = goCompositeRegistersEmbeddedTemplate(expression, embedVariable, resourceConstant, resourcePath)
+			}
+			return !found
+		})
+		if found {
+			return true
+		}
+	}
+	return found
+}
+
+func goCompositeRegistersEmbeddedTemplate(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
+	if isTemplateInfoType(literal.Type) {
+		return goCompositeHasEmbeddedFSPath(literal, embedVariable, resourceConstant, resourcePath)
+	}
+	arrayType, ok := literal.Type.(*ast.ArrayType)
+	if !ok || !isTemplateInfoType(arrayType.Elt) {
+		return false
+	}
+	for _, element := range literal.Elts {
+		if nested, ok := element.(*ast.CompositeLit); ok &&
+			goCompositeHasEmbeddedFSPath(nested, embedVariable, resourceConstant, resourcePath) {
+			return true
+		}
+	}
+	return false
+}
+
+func isTemplateInfoType(expression ast.Expr) bool {
+	switch value := expression.(type) {
+	case *ast.Ident:
+		return value.Name == "TemplateInfo"
+	case *ast.SelectorExpr:
+		return value.Sel.Name == "TemplateInfo"
+	default:
+		return false
+	}
+}
+
+func goCompositeHasEmbeddedFSPath(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
+	hasFileSystem := false
+	hasPath := false
+	for _, element := range literal.Elts {
+		field, ok := element.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, ok := field.Key.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		switch key.Name {
+		case "FS":
+			hasFileSystem = goNodeReferencesIdentifier(field.Value, embedVariable)
+		case "Path":
+			hasPath = goNodeReferencesEmbeddedPath(field.Value, resourceConstant, resourcePath)
+		}
+	}
+	return hasFileSystem && hasPath
+}
+
+func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string) bool {
+	if !goNodeReferencesEmbeddedPath(call, resourceConstant, resourcePath) {
+		return false
+	}
+	name := goCallName(call)
+	switch function := call.Fun.(type) {
+	case *ast.SelectorExpr:
+		if receiver, ok := function.X.(*ast.Ident); ok &&
+			receiver.Name == embedVariable && isEmbeddedFSReadMethod(name) {
+			return true
+		}
+	}
+	return isEmbeddedFSReadFunction(name) && goCallArgumentsReferenceIdentifier(call, embedVariable)
+}
+
+func goCallConsumesEmbeddedValue(call *ast.CallExpr, embedVariable string) bool {
+	if isRBACTemplateDiagnosticCall(goCallName(call)) {
+		return false
+	}
+	return goNodeReferencesIdentifier(call, embedVariable)
+}
+
+func isRBACTemplateDiagnosticCall(name string) bool {
+	switch name {
+	case "Print", "Printf", "Println", "Debug", "Debugf", "Info", "Infof",
+		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf":
+		return true
+	default:
+		return false
+	}
+}
+
+func goCallName(call *ast.CallExpr) string {
+	switch function := call.Fun.(type) {
+	case *ast.Ident:
+		return function.Name
+	case *ast.SelectorExpr:
+		return function.Sel.Name
+	default:
+		return ""
+	}
+}
+
+func isEmbeddedFSReadMethod(name string) bool {
+	switch name {
+	case "Open", "ReadFile", "ReadDir", "Glob", "Stat":
+		return true
+	default:
+		return false
+	}
+}
+
+func isEmbeddedFSReadFunction(name string) bool {
+	switch name {
+	case "ReadFile", "ReadDir", "Glob", "Stat", "ParseFS":
+		return true
+	default:
+		return false
+	}
+}
+
+func goCallArgumentsReferenceIdentifier(call *ast.CallExpr, name string) bool {
+	for _, argument := range call.Args {
+		if goNodeReferencesIdentifier(argument, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func goNodeReferencesIdentifier(node ast.Node, name string) bool {
+	found := false
+	ast.Inspect(node, func(child ast.Node) bool {
+		ident, ok := child.(*ast.Ident)
+		if ok && ident.Name == name {
+			found = true
+			return false
+		}
+		return !found
+	})
+	return found
+}
+
+func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath string) bool {
+	found := false
+	ast.Inspect(node, func(child ast.Node) bool {
+		switch value := child.(type) {
+		case *ast.Ident:
+			found = resourceConstant != "" && value.Name == resourceConstant
+		case *ast.BasicLit:
+			if value.Kind == token.STRING {
+				unquoted, err := strconv.Unquote(value.Value)
+				found = err == nil && unquoted == resourcePath
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+func normalizeMarkerValues(value interface{}) []string {
+	var items []string
+	switch values := value.(type) {
+	case []string:
+		items = values
+	case []interface{}:
+		for _, item := range values {
+			if text, ok := item.(string); ok {
+				items = append(items, text)
+			}
+		}
+	case string:
+		items = strings.Split(values, ";")
+	}
+	var values []string
+	for _, item := range items {
+		item = strings.Trim(strings.TrimSpace(item), `"'`)
+		if item != "" {
+			values = append(values, item)
+		}
+	}
+	return values
+}
+
+func repeatedLine(line, count int) []int {
+	lines := make([]int, count)
+	for i := range lines {
+		lines[i] = line
+	}
+	return lines
+}
+
+func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
+	root, err := filepath.Abs(repoPath)
+	if err != nil {
+		return nil, []incompleteAuditFile{{
+			Source:                filepath.ToSlash(repoPath),
+			CRDDefinitions:        true,
+			RBACArtifacts:         true,
+			Reason:                "YAML directory traversal could not resolve the repository root",
+			SuppressAbsenceChecks: true,
+		}}
+	}
+	var files []string
+	var incomplete []incompleteAuditFile
+	excludedOverrides := map[string]bool{"examples": false}
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			source := filepath.ToSlash(relativePath(root, path))
+			incomplete = append(incomplete, incompleteAuditFile{
+				Source:                source,
+				CRDDefinitions:        true,
+				RBACArtifacts:         true,
+				Reason:                "YAML directory traversal failed: " + walkErr.Error(),
+				SuppressAbsenceChecks: true,
+			})
+			return nil
+		}
+		if entry.IsDir() {
+			if path == root {
+				return nil
+			}
+			name := entry.Name()
+			if strings.HasPrefix(name, ".") || isExcludedDir(name, excludedOverrides) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Type()&fs.ModeSymlink != 0 {
+			return nil
+		}
+		name := strings.ToLower(entry.Name())
+		if strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml") ||
+			strings.HasSuffix(name, ".yaml.tmpl") || strings.HasSuffix(name, ".yml.tmpl") {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		incomplete = append(incomplete, incompleteAuditFile{
+			Source:                ".",
+			CRDDefinitions:        true,
+			RBACArtifacts:         true,
+			Reason:                "YAML directory traversal failed: " + err.Error(),
+			SuppressAbsenceChecks: true,
+		})
+	}
+	sort.Strings(files)
+	return files, incomplete
+}
+
+func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, "", false
+	}
+	info, err := file.Stat()
+	if err != nil || info.Size() > maxFileSize {
+		_ = file.Close()
+		return nil, "", false
+	}
+	data, err := io.ReadAll(io.LimitReader(file, int64(maxFileSize)+1))
+	closeErr := file.Close()
+	if err != nil || closeErr != nil || len(data) > maxFileSize {
+		return nil, "", false
+	}
+	content := string(data)
+	if isGoTemplateYAMLPath(path) || strings.Contains(content, "{{") {
+		content = stripGoTemplateDirectives(content)
+	}
+	decoder := yaml.NewDecoder(bytes.NewBufferString(content))
+	var docs []*yaml.Node
+	for {
+		var document yaml.Node
+		err := decoder.Decode(&document)
+		if err == io.EOF {
+			return docs, content, true
+		}
+		if err != nil {
+			return docs, content, false
+		}
+		if len(document.Content) > 0 {
+			docs = append(docs, document.Content[0])
+		}
+	}
+}
+
+func isGoTemplateYAMLPath(path string) bool {
+	base := strings.ToLower(filepath.Base(path))
+	return strings.Contains(base, ".tmpl.") || strings.HasSuffix(base, ".yaml.tmpl") || strings.HasSuffix(base, ".yml.tmpl")
+}
+
+func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDInventory, artifacts *[]auditedRBACArtifact, patchRefs *[]staleCRDPatchReference, traversal *yamlAuditTraversal) {
+	value := func(node *yaml.Node, key string) *yaml.Node {
+		return yamlNodeValue(node, key, traversal)
+	}
+	doc = resolveYAMLNode(doc)
+	if doc == nil || traversal.nodes >= maxRBACAuditYAMLNodes || traversal.active[doc] {
+		traversal.incomplete = true
+		return
+	}
+	traversal.nodes++
+	traversal.active[doc] = true
+	defer delete(traversal.active, doc)
+	if yamlNodeString(value(doc, "kind")) == "List" {
+		for _, item := range yamlNodeSequence(value(doc, "items")) {
+			collectRBACAuditDocument(item, source, inventory, artifacts, patchRefs, traversal)
+		}
+		return
+	}
+
+	kind := yamlNodeString(value(doc, "kind"))
+	switch kind {
+	case "CustomResourceDefinition":
+		spec := value(doc, "spec")
+		group := yamlNodeString(value(spec, "group"))
+		names := value(spec, "names")
+		plural := yamlNodeString(value(names, "plural"))
+		crdKind := yamlNodeString(value(names, "kind"))
+		scope := yamlNodeString(value(spec, "scope"))
+		line := yamlNodeLine(value(names, "plural"), yamlNodeLine(doc))
+		if isCRDPatchPath(source) && !isPrefetchedManifestPath(source) {
+			metadata := value(doc, "metadata")
+			nameNode := value(metadata, "name")
+			if name := yamlNodeString(nameNode); name != "" {
+				*patchRefs = append(*patchRefs, staleCRDPatchReference{
+					Name:   name,
+					Source: source,
+					Line:   yamlNodeLine(nameNode, yamlNodeLine(doc)),
+				})
+			}
+			return
+		}
+		if group != "" && plural != "" {
+			inventory.addCRD(auditedCRD{
+				Group:                group,
+				Plural:               plural,
+				Kind:                 crdKind,
+				Scope:                scope,
+				Subresources:         yamlCRDSubresources(spec, traversal),
+				Source:               source,
+				Line:                 line,
+				Rank:                 3,
+				OwnedByRepo:          !isPrefetchedManifestPath(source) && !strings.HasPrefix(source, "examples/"),
+				RepositoryDefinition: !isPrefetchedManifestPath(source) && !strings.HasPrefix(source, "examples/"),
+			})
+			return
+		}
+	case "ClusterServiceVersion":
+		prefetched := isPrefetchedManifestPath(source)
+		collectCSVOwnedCRDs(doc, source, inventory, !prefetched, traversal)
+		if !prefetched {
+			*artifacts = append(*artifacts, collectCSVPermissionArtifacts(doc, source, traversal)...)
+		}
+	case "Role", "ClusterRole":
+		if isPrefetchedManifestPath(source) {
+			return
+		}
+		metadata := value(doc, "metadata")
+		name := yamlNodeString(value(metadata, "name"))
+		*artifacts = append(*artifacts, auditedRBACArtifact{
+			Name:             name,
+			Kind:             kind,
+			Source:           source,
+			Line:             yamlNodeLine(doc),
+			Rules:            parseAuditedRBACRules(doc, traversal),
+			RuntimeCandidate: isRuntimeRBACPath(source),
+			EndUserFacing:    isEndUserFacingRole(name, metadata, traversal),
+		})
+	}
+}
+
+func collectCSVOwnedCRDs(doc *yaml.Node, source string, inventory *rbacCRDInventory, ownedByRepo bool, traversal *yamlAuditTraversal) {
+	owned := yamlNodePathForAudit(doc, traversal, "spec", "customresourcedefinitions", "owned")
+	for _, item := range yamlNodeSequence(owned) {
+		nameNode := yamlNodeValue(item, "name", traversal)
+		plural, group := splitCRDName(yamlNodeString(nameNode))
+		if group == "" || plural == "" {
+			continue
+		}
+		inventory.addCRD(auditedCRD{
+			Group:       group,
+			Plural:      plural,
+			Kind:        yamlNodeString(yamlNodeValue(item, "kind", traversal)),
+			Source:      source,
+			Line:        yamlNodeLine(nameNode, yamlNodeLine(item)),
+			Rank:        1,
+			OwnedByRepo: ownedByRepo,
+		})
+	}
+}
+
+func collectCSVPermissionArtifacts(doc *yaml.Node, source string, traversal *yamlAuditTraversal) []auditedRBACArtifact {
+	installSpec := yamlNodePathForAudit(doc, traversal, "spec", "install", "spec")
+	var artifacts []auditedRBACArtifact
+	for _, field := range []string{"permissions", "clusterPermissions"} {
+		for _, permission := range yamlNodeSequence(yamlNodeValue(installSpec, field, traversal)) {
+			rules := parseAuditedRBACRules(permission, traversal)
+			if len(rules) == 0 {
+				continue
+			}
+			artifacts = append(artifacts, auditedRBACArtifact{
+				Name:   yamlNodeString(yamlNodeValue(permission, "serviceAccountName", traversal)),
+				Kind:   "CSV " + field,
+				Source: source,
+				Line:   yamlNodeLine(permission),
+				Rules:  rules,
+				CSV:    true,
+			})
+		}
+	}
+	return artifacts
+}
+
+func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditTraversal) []auditedRBACRule {
+	rulesNode := yamlNodeValue(roleOrPermission, "rules", traversal...)
+	var rules []auditedRBACRule
+	for _, ruleNode := range yamlNodeSequence(rulesNode) {
+		apiGroupsNode := yamlNodeValue(ruleNode, "apiGroups", traversal...)
+		apiGroups, apiGroupsLines := yamlNodeStringsWithLines(apiGroupsNode)
+		line := yamlNodeLineFromAlias(rulesNode, ruleNode)
+		if len(apiGroupsLines) > 0 {
+			line = apiGroupsLines[0]
+		}
+		rules = append(rules, auditedRBACRule{
+			APIGroups:     apiGroups,
+			APIGroupsLine: apiGroupsLines,
+			Resources:     yamlNodeStrings(yamlNodeValue(ruleNode, "resources", traversal...)),
+			ResourceNames: yamlNodeStrings(yamlNodeValue(ruleNode, "resourceNames", traversal...)),
+			Line:          line,
+		})
+	}
+	return rules
+}
+
+func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
+	apiRoot := filepath.Join(repoPath, "api")
+	var files []string
+	_ = filepath.WalkDir(apiRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if entry.IsDir() {
+			if path != apiRoot && strings.HasPrefix(entry.Name(), ".") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if entry.Type()&fs.ModeSymlink != 0 || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		files = append(files, path)
+		return nil
+	})
+	sort.Strings(files)
+
+	groupByDir := make(map[string]string)
+	sourceByPath := make(map[string][]byte, len(files))
+	for _, path := range files {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		sourceByPath[path] = content
+		text := string(content)
+		group := ""
+		if match := apiGroupMarkerRE.FindStringSubmatch(text); len(match) > 1 {
+			group = match[1]
+		} else if strings.HasSuffix(filepath.Base(path), "groupversion_info.go") {
+			if match := apiGroupValueRE.FindStringSubmatch(text); len(match) > 1 {
+				group = match[1]
+			} else if match := groupNameValueRE.FindStringSubmatch(text); len(match) > 1 {
+				group = match[1]
+			}
+		}
+		if group != "" {
+			dir := filepath.Dir(path)
+			if groupByDir[dir] == "" {
+				groupByDir[dir] = group
+			}
+			inventory.addGroup(group)
+			inventory.ownedGroups[group] = struct{}{}
+		}
+	}
+
+	for _, path := range files {
+		content := sourceByPath[path]
+		if len(content) == 0 {
+			continue
+		}
+		fileSet := token.NewFileSet()
+		file, err := parser.ParseFile(fileSet, path, content, parser.ParseComments)
+		if err != nil {
+			continue
+		}
+		group := apiGroupForDirectory(filepath.Dir(path), apiRoot, groupByDir)
+		for _, declaration := range file.Decls {
+			typeDeclaration, ok := declaration.(*ast.GenDecl)
+			if !ok || typeDeclaration.Tok != token.TYPE {
+				continue
+			}
+			declarationComments := rawCommentGroup(typeDeclaration.Doc)
+			for _, spec := range typeDeclaration.Specs {
+				typeSpec, ok := spec.(*ast.TypeSpec)
+				if !ok || typeSpec.Name == nil || typeSpec.Type == nil {
+					continue
+				}
+				if _, ok := typeSpec.Type.(*ast.StructType); !ok || strings.HasSuffix(typeSpec.Name.Name, "List") {
+					continue
+				}
+				markerText := declarationComments
+				if typeSpec.Doc != nil {
+					markerText += rawCommentGroup(typeSpec.Doc)
+				}
+				if typeSpec.Comment != nil {
+					markerText += "\n" + rawCommentGroup(typeSpec.Comment)
+				}
+				markerText += "\n" + rawCommentsBeforeType(file, typeDeclaration, typeSpec)
+				if !strings.Contains(markerText, "+kubebuilder:object:root=true") &&
+					!strings.Contains(markerText, "+kubebuilder:resource:") {
+					continue
+				}
+				if group == "" {
+					continue
+				}
+				plural, scope := parseGoResourceMarker(markerText)
+				if plural == "" {
+					plural = pluralizeKind(typeSpec.Name.Name)
+				}
+				if scope == "" {
+					scope = "Namespaced"
+				}
+				position := fileSet.Position(typeSpec.Pos())
+				inventory.addCRD(auditedCRD{
+					Group:                group,
+					Plural:               plural,
+					Kind:                 typeSpec.Name.Name,
+					Scope:                scope,
+					Subresources:         goCRDSubresources(markerText),
+					Source:               filepath.ToSlash(relativePath(repoPath, path)),
+					Line:                 position.Line,
+					Rank:                 2,
+					OwnedByRepo:          true,
+					RepositoryDefinition: true,
+				})
+			}
+		}
+	}
+}
+
+func rawCommentsBeforeType(file *ast.File, declaration *ast.GenDecl, typeSpec *ast.TypeSpec) string {
+	if len(declaration.Specs) != 1 {
+		return ""
+	}
+	typePosition := typeSpec.Pos()
+	var previousDeclarationEnd token.Pos
+	for _, candidate := range file.Decls {
+		if candidate == declaration || candidate.End() >= typePosition {
+			continue
+		}
+		if candidate.End() > previousDeclarationEnd {
+			previousDeclarationEnd = candidate.End()
+		}
+	}
+	var text strings.Builder
+	for _, group := range file.Comments {
+		if group.Pos() <= previousDeclarationEnd || group.End() >= typePosition {
+			continue
+		}
+		raw := rawCommentGroup(group)
+		if strings.Contains(raw, "+kubebuilder:object:root=true") || strings.Contains(raw, "+kubebuilder:resource:") {
+			text.WriteString(raw)
+		}
+	}
+	return text.String()
+}
+
+func rawCommentGroup(group *ast.CommentGroup) string {
+	if group == nil {
+		return ""
+	}
+	var text strings.Builder
+	for _, comment := range group.List {
+		text.WriteString(comment.Text)
+		text.WriteByte('\n')
+	}
+	return text.String()
+}
+
+func apiGroupForDirectory(dir, apiRoot string, groups map[string]string) string {
+	for current := dir; current != "." && current != apiRoot; current = filepath.Dir(current) {
+		if group := groups[current]; group != "" {
+			return group
+		}
+	}
+	return groups[apiRoot]
+}
+
+func parseGoResourceMarker(text string) (string, string) {
+	var plural, scope string
+	for _, line := range strings.Split(text, "\n") {
+		idx := strings.Index(line, "+kubebuilder:resource:")
+		if idx < 0 {
+			continue
+		}
+		for _, field := range strings.Split(line[idx+len("+kubebuilder:resource:"):], ",") {
+			key, value, found := strings.Cut(strings.TrimSpace(field), "=")
+			if !found {
+				continue
+			}
+			switch strings.TrimSpace(key) {
+			case "path":
+				plural = unquoteMarkerValue(value)
+				if fields := strings.Fields(plural); len(fields) > 0 {
+					plural = fields[0]
+				}
+			case "scope":
+				scope = unquoteMarkerValue(value)
+			}
+		}
+	}
+	return plural, scope
+}
+
+func unquoteMarkerValue(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) < 2 || (value[0] != '"' && value[0] != '`') {
+		return value
+	}
+	if unquoted, err := strconv.Unquote(value); err == nil {
+		return unquoted
+	}
+	return value[1 : len(value)-1]
+}
+
+func goCRDSubresources(text string) []string {
+	var subresources []string
+	for _, subresource := range []string{"status", "scale"} {
+		if strings.Contains(text, "+kubebuilder:subresource:"+subresource) {
+			subresources = append(subresources, subresource)
+		}
+	}
+	return subresources
+}
+
+func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []string {
+	var subresources []string
+	for _, version := range yamlNodeSequence(yamlNodeValue(spec, "versions", traversal...)) {
+		if !strings.EqualFold(yamlNodeString(yamlNodeValue(version, "served", traversal...)), "true") {
+			continue
+		}
+		definitions := resolveYAMLNode(yamlNodeValue(version, "subresources", traversal...))
+		if definitions == nil || definitions.Kind != yaml.MappingNode {
+			continue
+		}
+		for i := 0; i+1 < len(definitions.Content); i += 2 {
+			if name := definitions.Content[i].Value; name != "" {
+				subresources = append(subresources, name)
+			}
+		}
+	}
+	return subresources
+}
+
+func pluralizeKind(kind string) string {
+	lower := strings.ToLower(kind)
+	if lower == "" {
+		return ""
+	}
+	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
+		beforeY := lower[len(lower)-2]
+		if !strings.ContainsRune("aeiou", rune(beforeY)) {
+			return strings.TrimSuffix(lower, "y") + "ies"
+		}
+	}
+	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
+		if strings.HasSuffix(lower, suffix) {
+			return lower + "es"
+		}
+	}
+	return lower + "s"
+}
+
+func (inventory *rbacCRDInventory) addGroup(group string) {
+	if group == "" {
+		return
+	}
+	inventory.groups[group] = struct{}{}
+	if inventory.resources[group] == nil {
+		inventory.resources[group] = make(map[string]struct{})
+	}
+	if inventory.subresources[group] == nil {
+		inventory.subresources[group] = make(map[string]map[string]struct{})
+	}
+}
+
+func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
+	if crd.Group == "" || crd.Plural == "" {
+		return
+	}
+	inventory.addGroup(crd.Group)
+	if crd.OwnedByRepo {
+		inventory.ownedGroups[crd.Group] = struct{}{}
+	}
+	inventory.resources[crd.Group][crd.Plural] = struct{}{}
+	key := crd.Group + "/" + crd.Plural
+	previous, exists := inventory.crds[key]
+	if !exists {
+		inventory.crds[key] = crd
+		inventory.setCRDSubresources(crd)
+		return
+	}
+	ownedByRepo := previous.OwnedByRepo || crd.OwnedByRepo
+	if previous.RepositoryDefinition != crd.RepositoryDefinition {
+		if crd.RepositoryDefinition {
+			crd.OwnedByRepo = ownedByRepo
+			inventory.crds[key] = crd
+			inventory.setCRDSubresources(crd)
+		} else {
+			previous.OwnedByRepo = ownedByRepo
+			inventory.crds[key] = previous
+			inventory.setCRDSubresources(previous)
+		}
+		return
+	}
+	switch {
+	case previous.Rank > crd.Rank:
+		if previous.Scope == "" {
+			previous.Scope = crd.Scope
+		}
+		previous.OwnedByRepo = ownedByRepo
+		inventory.crds[key] = previous
+		inventory.setCRDSubresources(previous)
+	case previous.Rank == crd.Rank:
+		merged := mergeUniqueStrings(previous.Subresources, crd.Subresources)
+		if previous.Source <= crd.Source {
+			previous.Subresources = merged
+			if previous.Scope == "" {
+				previous.Scope = crd.Scope
+			}
+			previous.OwnedByRepo = ownedByRepo
+			inventory.crds[key] = previous
+			inventory.setCRDSubresources(previous)
+		} else {
+			crd.Subresources = merged
+			if crd.Scope == "" {
+				crd.Scope = previous.Scope
+			}
+			crd.OwnedByRepo = ownedByRepo
+			inventory.crds[key] = crd
+			inventory.setCRDSubresources(crd)
+		}
+	default:
+		crd.OwnedByRepo = ownedByRepo
+		if crd.Scope == "" {
+			crd.Scope = previous.Scope
+		}
+		inventory.crds[key] = crd
+		inventory.setCRDSubresources(crd)
+	}
+}
+
+func (inventory *rbacCRDInventory) setCRDSubresources(crd auditedCRD) {
+	inventory.subresources[crd.Group][crd.Plural] = make(map[string]struct{})
+	for _, subresource := range crd.Subresources {
+		inventory.addSubresource(crd.Group, crd.Plural, subresource)
+	}
+}
+
+func mergeUniqueStrings(first, second []string) []string {
+	set := make(map[string]struct{}, len(first)+len(second))
+	for _, value := range first {
+		set[value] = struct{}{}
+	}
+	for _, value := range second {
+		set[value] = struct{}{}
+	}
+	values := make([]string, 0, len(set))
+	for value := range set {
+		values = append(values, value)
+	}
+	sort.Strings(values)
+	return values
+}
+
+func (inventory *rbacCRDInventory) hasGroup(group string) bool {
+	_, ok := inventory.groups[group]
+	return ok
+}
+
+func (inventory *rbacCRDInventory) hasResource(group, resource string) bool {
+	_, ok := inventory.resources[group][resource]
+	return ok
+}
+
+func (inventory *rbacCRDInventory) addSubresource(group, resource, subresource string) {
+	if inventory.subresources[group] == nil {
+		inventory.subresources[group] = make(map[string]map[string]struct{})
+	}
+	if inventory.subresources[group][resource] == nil {
+		inventory.subresources[group][resource] = make(map[string]struct{})
+	}
+	inventory.subresources[group][resource][subresource] = struct{}{}
+}
+
+func (inventory *rbacCRDInventory) hasSubresource(group, resource, subresource string) bool {
+	_, ok := inventory.subresources[group][resource][subresource]
+	return ok
+}
+
+func (inventory *rbacCRDInventory) apiResources(artifacts []auditedRBACArtifact, annotations []SecurityAnnotation) []RBACAPIResource {
+	selected := make(map[string]bool)
+	referencedGroups := make(map[string]bool)
+	addKnownRBACResources := func(group, resource string) {
+		base := strings.SplitN(resource, "/", 2)[0]
+		if base == "*" {
+			for knownResource := range inventory.resources[group] {
+				if rbacResourceMatchesKnownResource(inventory, group, resource, knownResource) {
+					selected[group+"/"+knownResource] = true
+				}
+			}
+			return
+		}
+		if inventory.hasResource(group, base) {
+			selected[group+"/"+base] = true
+		}
+	}
+	addResource := func(group, resource string) {
+		if group == "" || resource == "" ||
+			isDynamicRBACTemplateValue(group) || isDynamicRBACTemplateValue(resource) {
+			return
+		}
+		if group == "*" {
+			for knownGroup := range inventory.groups {
+				addKnownRBACResources(knownGroup, resource)
+			}
+			return
+		}
+		referencedGroups[group] = true
+		base := strings.SplitN(resource, "/", 2)[0]
+		if base == "*" {
+			addKnownRBACResources(group, resource)
+			return
+		}
+		if inventory.hasResource(group, base) {
+			selected[group+"/"+base] = true
+			return
+		}
+		if !inventory.isOwnDomainGroup(group) {
+			return
+		}
+		if suggestion := inventory.closestGroup(group, []string{base}); suggestion != "" &&
+			inventory.hasResource(suggestion, base) {
+			selected[suggestion+"/"+base] = true
+		}
+	}
+	for _, artifact := range artifacts {
+		for _, rule := range artifact.Rules {
+			for _, group := range rule.APIGroups {
+				if group == "*" {
+					for _, resource := range rule.Resources {
+						addResource(group, resource)
+					}
+					continue
+				}
+				referencedGroups[group] = true
+				for _, resource := range rule.Resources {
+					addResource(group, resource)
+				}
+			}
+		}
+	}
+	for _, annotation := range annotations {
+		for _, group := range annotation.APIGroups {
+			referencedGroups[group] = true
+			for _, resource := range strings.Split(annotation.Resource, ",") {
+				addResource(group, strings.TrimSpace(resource))
+			}
+		}
+	}
+
+	keys := make([]string, 0, len(selected))
+	for key := range selected {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	resources := make([]RBACAPIResource, 0, len(keys)+len(referencedGroups))
+	groupsWithResources := make(map[string]bool)
+	for _, key := range keys {
+		crd := inventory.crds[key]
+		subresources := make([]string, 0, len(inventory.subresources[crd.Group][crd.Plural]))
+		for subresource := range inventory.subresources[crd.Group][crd.Plural] {
+			subresources = append(subresources, subresource)
+		}
+		sort.Strings(subresources)
+		resources = append(resources, RBACAPIResource{
+			Group:        crd.Group,
+			Plural:       crd.Plural,
+			Kind:         crd.Kind,
+			Scope:        crd.Scope,
+			Subresources: subresources,
+			Source:       crd.Source,
+			Line:         crd.Line,
+			OwnedByRepo:  crd.OwnedByRepo,
+		})
+		groupsWithResources[crd.Group] = true
+	}
+	var groups []string
+	for group := range referencedGroups {
+		if group != "" && group != "*" && !groupsWithResources[group] && inventory.hasGroup(group) {
+			groups = append(groups, group)
+		}
+	}
+	sort.Strings(groups)
+	for _, group := range groups {
+		_, owned := inventory.ownedGroups[group]
+		resources = append(resources, RBACAPIResource{Group: group, OwnedByRepo: owned})
+	}
+	return resources
+}
+
+func (inventory *rbacCRDInventory) isOwnDomainGroup(group string) bool {
+	if group == "" || group == "*" {
+		return false
+	}
+	if _, owned := inventory.ownedGroups[group]; owned {
+		return true
+	}
+	if isPlatformAPIGroup(group) {
+		return false
+	}
+	if inventory.hasGroup(group) {
+		return true
+	}
+	_, ok := inventory.ownDomains[apiGroupDomainSuffix(group)]
+	return ok
+}
+
+func isPlatformAPIGroup(group string) bool {
+	if group == "" || group == "*" || group == "apps" || group == "batch" || group == "core" ||
+		group == "monitoring.coreos.com" {
+		return true
+	}
+	for _, suffix := range []string{".k8s.io", ".x-k8s.io", ".openshift.io", ".kubeflow.org", ".kserve.io"} {
+		if strings.HasSuffix(group, suffix) {
+			return true
+		}
+	}
+	return group == "k8s.io" || group == "openshift.io" || group == "kubeflow.org" || group == "kserve.io"
+}
+
+func apiGroupDomainSuffix(group string) string {
+	parts := strings.Split(group, ".")
+	if len(parts) < 2 {
+		return group
+	}
+	return strings.Join(parts[len(parts)-2:], ".")
+}
+
+func evalDeadRBACAPIGroups(repoPath string, inventory *rbacCRDInventory, artifacts []auditedRBACArtifact) []SecurityAnnotation {
+	var annotations []SecurityAnnotation
+	for _, artifact := range artifacts {
+		for _, rule := range artifact.Rules {
+			dynamicRule := containsDynamicRBACTemplateValue(rule.Resources)
+			for _, group := range rule.APIGroups {
+				dynamicRule = dynamicRule || isDynamicRBACTemplateValue(group)
+			}
+			if dynamicRule {
+				annotations = append(annotations, unresolvedRBACTemplateAnnotation(artifact, rule.Line))
+			}
+			for groupIndex, group := range rule.APIGroups {
+				if isDynamicRBACTemplateValue(group) {
+					continue
+				}
+				if !inventory.isOwnDomainGroup(group) {
+					continue
+				}
+				line := rule.Line
+				if groupIndex < len(rule.APIGroupsLine) && rule.APIGroupsLine[groupIndex] > 0 {
+					line = rule.APIGroupsLine[groupIndex]
+				}
+				missingResources := missingRBACResources(inventory, group, rule.Resources)
+				if inventory.crdCoverageIncomplete && (!inventory.hasGroup(group) || len(missingResources) > 0) {
+					continue
+				}
+				if inventory.hasGroup(group) && len(missingResources) == 0 {
+					continue
+				}
+				suggestionResources := rule.Resources
+				if inventory.hasGroup(group) {
+					suggestionResources = missingResources
+				}
+				suggestion := inventory.closestGroup(group, suggestionResources)
+				if (inventory.hasGroup(group) && suggestion == group) ||
+					(len(suggestionResources) > 0 && !inventory.groupHasRBACResource(suggestion, suggestionResources)) {
+					suggestion = ""
+				}
+				title := "RBAC rule references an API group that this repository does not define."
+				detail := "The API group is in this repository's API domain but is absent from its CRD and API-type definitions. CWE-269."
+				if inventory.hasGroup(group) {
+					title = "RBAC rule references a resource that this repository does not define for the API group."
+					detail = "The declared API group exists, but the listed resource is not a known CRD plural for that group. CWE-269."
+				}
+				description := title + " " + detail + " "
+				description += "Rule location: " + artifact.Source + ":" + strconv.Itoa(line) + ". "
+				description += "Declared apiGroup: " + group + "; resources: " + formatAuditList(rule.Resources) + ". "
+				if suggestion != "" {
+					description += "Closest valid API group: " + suggestion + ". "
+				}
+				description += "Customer delivery: " + artifactDeliveryDescription(artifact) + "."
+				if len(missingResources) > 0 {
+					description += " Unknown resource(s): " + formatAuditList(missingResources) + "."
+				}
+				severity := "medium"
+				if artifact.RuntimeTemplate {
+					severity = "high"
+				}
+				annotations = append(annotations, SecurityAnnotation{
+					Type:        securityAnnotationRBACDeadAPIGroup,
+					Severity:    severity,
+					Resource:    strings.Join(rule.Resources, ", "),
+					APIGroups:   []string{group},
+					Source:      artifact.Source,
+					Line:        line,
+					Description: description,
+				})
+			}
+		}
+	}
+	return annotations
+}
+
+func missingRBACResources(inventory *rbacCRDInventory, group string, resources []string) []string {
+	var missing []string
+	for _, resource := range resources {
+		if resource == "" || resource == "*" || isDynamicRBACTemplateValue(resource) ||
+			hasRBACResource(inventory, group, resource) {
+			continue
+		}
+		missing = append(missing, resource)
+	}
+	return missing
+}
+
+func (inventory *rbacCRDInventory) groupHasRBACResource(group string, resources []string) bool {
+	for _, resource := range resources {
+		if hasRBACResource(inventory, group, resource) {
+			return true
+		}
+	}
+	return false
+}
+
+func isDynamicRBACTemplateValue(value string) bool {
+	return strings.Contains(value, "template-value")
+}
+
+func containsDynamicRBACTemplateValue(values []string) bool {
+	for _, value := range values {
+		if isDynamicRBACTemplateValue(value) {
+			return true
+		}
+	}
+	return false
+}
+
+func unresolvedRBACTemplateAnnotation(artifact auditedRBACArtifact, line int) SecurityAnnotation {
+	return SecurityAnnotation{
+		Type:        securityAnnotationRBACCRDAuditIncomplete,
+		Severity:    "low",
+		Source:      artifact.Source,
+		Line:        line,
+		Description: "RBAC rule contains a Go template expression in apiGroups or resources; repository cross-reference could not validate the rendered value.",
+	}
+}
+
+func hasRBACResource(inventory *rbacCRDInventory, group, resource string) bool {
+	parts := strings.SplitN(resource, "/", 2)
+	if parts[0] == "*" && len(parts) == 1 {
+		return true
+	}
+	for knownResource := range inventory.resources[group] {
+		if rbacResourceMatchesKnownResource(inventory, group, resource, knownResource) {
+			return true
+		}
+	}
+	return false
+}
+
+func rbacResourceMatchesKnownResource(inventory *rbacCRDInventory, group, resource, knownResource string) bool {
+	parts := strings.SplitN(resource, "/", 2)
+	if parts[0] == "*" {
+		return len(parts) == 1 || (len(parts) == 2 && inventory.hasSubresource(group, knownResource, parts[1]))
+	}
+	if parts[0] != knownResource {
+		return false
+	}
+	if len(parts) == 1 {
+		return true
+	}
+	return parts[1] == "finalizers" || inventory.hasSubresource(group, knownResource, parts[1])
+}
+
+func evalStaleCRDPatchReferences(inventory *rbacCRDInventory, refs []staleCRDPatchReference) []SecurityAnnotation {
+	if inventory.crdCoverageIncomplete {
+		return nil
+	}
+	var annotations []SecurityAnnotation
+	for _, ref := range refs {
+		plural, group := splitCRDName(ref.Name)
+		if !inventory.isOwnDomainGroup(group) {
+			continue
+		}
+		if inventory.hasRepositoryCRDDefinition(group, plural) {
+			continue
+		}
+		suggestion := inventory.closestGroup(group, []string{plural})
+		if suggestion == group || !inventory.hasRepositoryCRDDefinition(suggestion, plural) {
+			suggestion = ""
+		}
+		description := "CustomResourceDefinition patch references a CRD this repository does not define. "
+		description += "Patch location: " + ref.Source + ":" + strconv.Itoa(ref.Line) + ". "
+		description += "Declared CRD name: " + ref.Name + ". "
+		if suggestion != "" {
+			description += "Closest valid API group: " + suggestion + ". "
+			if inventory.hasResource(suggestion, plural) {
+				description += "Suggested CRD name: " + plural + "." + suggestion + ". "
+			}
+		}
+		description += "Customer delivery: static Kustomize configuration."
+		annotations = append(annotations, SecurityAnnotation{
+			Type:        securityAnnotationCRDStalePatchReference,
+			Severity:    "medium",
+			Resource:    plural,
+			APIGroups:   []string{group},
+			Source:      ref.Source,
+			Line:        ref.Line,
+			Description: description,
+		})
+	}
+	return annotations
+}
+
+func (inventory *rbacCRDInventory) hasRepositoryCRDDefinition(group, plural string) bool {
+	crd, ok := inventory.crds[group+"/"+plural]
+	return ok && crd.RepositoryDefinition
+}
+
+func evalIncompleteRBACCRDAudit(inventory *rbacCRDInventory) []SecurityAnnotation {
+	sort.Slice(inventory.incompleteFiles, func(i, j int) bool {
+		return inventory.incompleteFiles[i].Source < inventory.incompleteFiles[j].Source
+	})
+	var annotations []SecurityAnnotation
+	for _, incomplete := range inventory.incompleteFiles {
+		var areas []string
+		if incomplete.CRDDefinitions {
+			areas = append(areas, "CRD definition inventory")
+		}
+		if incomplete.RBACArtifacts {
+			areas = append(areas, "RBAC artifact inventory")
+		}
+		description := "RBAC-to-CRD audit coverage is incomplete because " + incomplete.Reason + "."
+		if incomplete.SuppressAbsenceChecks {
+			description += " Absence-based findings were suppressed for: " + strings.Join(areas, ", ") + "."
+		} else {
+			description += " Roles from the affected install roots were not counted as shipped."
+		}
+		annotations = append(annotations, SecurityAnnotation{
+			Type:        securityAnnotationRBACCRDAuditIncomplete,
+			Severity:    "low",
+			Source:      incomplete.Source,
+			Description: description,
+		})
+	}
+	return annotations
+}
+
+func isEndUserFacingRole(name string, metadata *yaml.Node, traversal ...*yamlAuditTraversal) bool {
+	if hasEndUserRoleName(name) {
+		return true
+	}
+	for _, field := range []string{"labels", "annotations"} {
+		values := yamlNodeValue(metadata, field, traversal...)
+		if values == nil || values.Kind != yaml.MappingNode {
+			continue
+		}
+		for i := 0; i+1 < len(values.Content); i += 2 {
+			key := strings.ToLower(values.Content[i].Value)
+			value := strings.ToLower(values.Content[i+1].Value)
+			if (strings.Contains(key, "aggregate-to-") && value == "true") ||
+				strings.Contains(key, "end-user") || strings.Contains(key, "tenant") ||
+				hasEndUserRoleName(value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasEndUserRoleName(name string) bool {
+	tokens := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	for _, token := range tokens {
+		switch token {
+		case "admin", "administrator", "user", "viewer", "view", "editor", "edit", "tenant", "developer", "enduser":
+			return true
+		}
+	}
+	return false
+}
+
+func artifactDeliveryDescription(artifact auditedRBACArtifact) string {
+	if artifact.RuntimeTemplate {
+		return "go:embed runtime template compiled into the operator image and referenced by Go code"
+	}
+	if artifact.RuntimeCandidate {
+		return "internal resources YAML candidate; go:embed/runtime use was not verified"
+	}
+	if artifact.CSV {
+		return "CSV-embedded OLM permissions shipped with the operator bundle"
+	}
+	if artifact.GoMarker {
+		return "Go kubebuilder RBAC marker; generated-manifest inclusion not established"
+	}
+	if strings.HasPrefix(filepath.ToSlash(artifact.Source), "examples/") {
+		return "example manifest, not ordinarily shipped to customers"
+	}
+	source := filepath.ToSlash(artifact.Source)
+	if strings.HasPrefix(source, "bundle/") || strings.HasPrefix(source, "odh-bundle/") ||
+		strings.HasPrefix(source, "rhoai-bundle/") {
+		return "static bundle manifest shipped through OLM"
+	}
+	return "static configuration/RBAC manifest; customer install inclusion was not established"
+}
+
+func isRuntimeRBACPath(source string) bool {
+	source = filepath.ToSlash(source)
+	return strings.HasPrefix(source, "internal/") && strings.Contains(source, "/resources/")
+}
+
+func isCRDPatchPath(source string) bool {
+	source = "/" + filepath.ToSlash(source) + "/"
+	return strings.Contains(source, "/crd/patches/")
+}
+
+func isPrefetchedManifestPath(source string) bool {
+	source = filepath.ToSlash(source)
+	return strings.HasPrefix(source, "opt/") || strings.HasPrefix(source, "prefetched-manifests/") ||
+		strings.Contains("/"+source+"/", "/crd/external/")
+}
+
+func splitCRDName(name string) (string, string) {
+	index := strings.IndexByte(name, '.')
+	if index <= 0 || index == len(name)-1 {
+		return "", ""
+	}
+	return name[:index], name[index+1:]
+}
+
+func (inventory *rbacCRDInventory) closestGroup(group string, resources []string) string {
+	type candidate struct {
+		group      string
+		resource   int
+		distance   int
+		prefix     int
+		suffix     int
+		sameDomain bool
+	}
+	var candidates []candidate
+	for definedGroup := range inventory.groups {
+		if isPlatformAPIGroup(definedGroup) {
+			continue
+		}
+		matches := 0
+		for _, resource := range resources {
+			if hasRBACResource(inventory, definedGroup, resource) {
+				matches++
+			}
+		}
+		candidates = append(candidates, candidate{
+			group:      definedGroup,
+			resource:   matches,
+			distance:   editDistance(group, definedGroup),
+			prefix:     commonGroupLabels(group, definedGroup, true),
+			suffix:     commonGroupLabels(group, definedGroup, false),
+			sameDomain: apiGroupDomainSuffix(group) == apiGroupDomainSuffix(definedGroup),
+		})
+	}
+	if len(candidates) == 0 {
+		return ""
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		a, b := candidates[i], candidates[j]
+		if a.resource != b.resource {
+			return a.resource > b.resource
+		}
+		if a.sameDomain != b.sameDomain {
+			return a.sameDomain
+		}
+		if a.prefix != b.prefix {
+			return a.prefix > b.prefix
+		}
+		if a.distance != b.distance {
+			return a.distance < b.distance
+		}
+		if a.suffix != b.suffix {
+			return a.suffix > b.suffix
+		}
+		return a.group < b.group
+	})
+	return candidates[0].group
+}
+
+func commonGroupLabels(a, b string, prefix bool) int {
+	left := strings.Split(a, ".")
+	right := strings.Split(b, ".")
+	count := 0
+	for i := 0; i < len(left) && i < len(right); i++ {
+		leftIndex, rightIndex := i, i
+		if !prefix {
+			leftIndex = len(left) - 1 - i
+			rightIndex = len(right) - 1 - i
+		}
+		if left[leftIndex] != right[rightIndex] {
+			break
+		}
+		count++
+	}
+	return count
+}
+
+func editDistance(a, b string) int {
+	previous := make([]int, len(b)+1)
+	for j := range previous {
+		previous[j] = j
+	}
+	for i, left := range a {
+		current := make([]int, len(b)+1)
+		current[0] = i + 1
+		for j, right := range b {
+			cost := 0
+			if left != right {
+				cost = 1
+			}
+			current[j+1] = minInt(current[j]+1, previous[j+1]+1, previous[j]+cost)
+		}
+		previous = current
+	}
+	return previous[len(b)]
+}
+
+func minInt(values ...int) int {
+	minimum := values[0]
+	for _, value := range values[1:] {
+		if value < minimum {
+			minimum = value
+		}
+	}
+	return minimum
+}
+
+func yamlNodePathForAudit(node *yaml.Node, traversal *yamlAuditTraversal, path ...string) *yaml.Node {
+	for _, key := range path {
+		node = yamlNodeValue(node, key, traversal)
+		if node == nil {
+			return nil
+		}
+	}
+	return node
+}
+
+func yamlNodeValue(node *yaml.Node, key string, traversal ...*yamlAuditTraversal) *yaml.Node {
+	value, complete := yamlNodeValueWithMerges(node, key, maxRBACAuditYAMLMergeNodes)
+	if !complete && len(traversal) > 0 && traversal[0] != nil {
+		traversal[0].incomplete = true
+	}
+	return value
+}
+
+func yamlNodeValueWithMerges(node *yaml.Node, key string, maxWork int) (*yaml.Node, bool) {
+	lookup := &yamlMergeLookup{
+		active:  make(map[*yaml.Node]bool),
+		memo:    make(map[yamlMergeLookupKey]yamlMergeLookupResult),
+		maxWork: maxWork,
+	}
+	return yamlNodeValueWithMergeLookup(node, key, lookup, 0)
+}
+
+func yamlNodeValueWithMergeLookup(node *yaml.Node, key string, lookup *yamlMergeLookup, depth int) (*yaml.Node, bool) {
+	if node == nil {
+		return nil, true
+	}
+	if depth > 32 {
+		return nil, true
+	}
+	if node.Kind == yaml.DocumentNode && len(node.Content) > 0 {
+		node = node.Content[0]
+	}
+	node = resolveYAMLNode(node)
+	if node == nil || node.Kind != yaml.MappingNode {
+		return nil, true
+	}
+	if lookup.active[node] {
+		return nil, true
+	}
+	lookupKey := yamlMergeLookupKey{node: node, key: key}
+	if result, ok := lookup.memo[lookupKey]; ok {
+		return result.node, result.complete
+	}
+	if lookup.visits >= lookup.maxWork {
+		return nil, false
+	}
+	lookup.visits++
+	lookup.active[node] = true
+	defer delete(lookup.active, node)
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			result := yamlMergeLookupResult{node: node.Content[i+1], complete: true}
+			lookup.memo[lookupKey] = result
+			return result.node, result.complete
+		}
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value != "<<" {
+			continue
+		}
+		merged := resolveYAMLNode(node.Content[i+1])
+		var sources []*yaml.Node
+		if merged != nil && merged.Kind == yaml.SequenceNode {
+			sources = merged.Content
+		} else if merged != nil {
+			sources = []*yaml.Node{merged}
+		}
+		for _, source := range sources {
+			inherited, complete := yamlNodeValueWithMergeLookup(source, key, lookup, depth+1)
+			if !complete {
+				return nil, false
+			}
+			if inherited != nil {
+				result := yamlMergeLookupResult{
+					node:     &yaml.Node{Kind: yaml.AliasNode, Alias: inherited, Line: node.Content[i].Line},
+					complete: true,
+				}
+				lookup.memo[lookupKey] = result
+				return result.node, result.complete
+			}
+		}
+	}
+	result := yamlMergeLookupResult{complete: true}
+	lookup.memo[lookupKey] = result
+	return nil, result.complete
+}
+
+func yamlNodeSequence(node *yaml.Node) []*yaml.Node {
+	node = resolveYAMLNode(node)
+	if node == nil || node.Kind != yaml.SequenceNode {
+		return nil
+	}
+	return node.Content
+}
+
+func yamlNodeString(node *yaml.Node) string {
+	node = resolveYAMLNode(node)
+	if node == nil || node.Kind != yaml.ScalarNode {
+		return ""
+	}
+	return node.Value
+}
+
+func yamlNodeStrings(node *yaml.Node) []string {
+	var values []string
+	for _, item := range yamlNodeSequence(node) {
+		if value := yamlNodeString(item); value != "" {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
+func yamlNodeStringsWithLines(node *yaml.Node) ([]string, []int) {
+	var values []string
+	var lines []int
+	for _, item := range yamlNodeSequence(node) {
+		value := yamlNodeString(item)
+		if value == "" {
+			continue
+		}
+		values = append(values, value)
+		lines = append(lines, yamlNodeLineFromAlias(node, item))
+	}
+	return values, lines
+}
+
+func yamlNodeLineFromAlias(parent, child *yaml.Node) int {
+	if parent != nil && parent.Kind == yaml.AliasNode && parent.Line > 0 {
+		return parent.Line
+	}
+	return yamlNodeLine(child)
+}
+
+func resolveYAMLNode(node *yaml.Node) *yaml.Node {
+	seen := make(map[*yaml.Node]struct{})
+	for node != nil && node.Kind == yaml.AliasNode {
+		if _, exists := seen[node]; exists {
+			return nil
+		}
+		seen[node] = struct{}{}
+		node = node.Alias
+	}
+	return node
+}
+
+func yamlNodeLine(node *yaml.Node, fallback ...int) int {
+	if node != nil && node.Line > 0 {
+		return node.Line
+	}
+	if len(fallback) > 0 {
+		return fallback[0]
+	}
+	return 0
+}
+
+func formatAuditList(values []string) string {
+	if len(values) == 0 {
+		return "[]"
+	}
+	return "[" + strings.Join(values, ", ") + "]"
+}

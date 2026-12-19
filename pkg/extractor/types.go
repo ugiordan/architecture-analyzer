@@ -85,13 +85,26 @@ type SecurityAnnotation struct {
 	Type        string   `json:"type"`
 	Severity    string   `json:"severity"`
 	Resource    string   `json:"resource,omitempty"`
+	APIGroups   []string `json:"api_groups,omitempty"`
 	Verbs       []string `json:"verbs,omitempty"`
 	Source      string   `json:"source"`
+	Line        int      `json:"line,omitempty"`
 	Field       string   `json:"field,omitempty"`
 	Container   string   `json:"container,omitempty"`
 	EnvVar      string   `json:"env_var,omitempty"`
 	CRDKind     string   `json:"crd_kind,omitempty"`
 	Description string   `json:"description"`
+}
+
+type RBACAPIResource struct {
+	Group        string   `json:"group"`
+	Plural       string   `json:"plural,omitempty"`
+	Kind         string   `json:"kind,omitempty"`
+	Scope        string   `json:"scope,omitempty"`
+	Subresources []string `json:"subresources,omitempty"`
+	Source       string   `json:"source,omitempty"`
+	Line         int      `json:"line,omitempty"`
+	OwnedByRepo  bool     `json:"owned_by_repo"`
 }
 
 // CRD represents a CustomResourceDefinition with all its versions.
