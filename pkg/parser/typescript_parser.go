@@ -151,7 +151,145 @@ func (tp *TypeScriptParser) ParseFile(path string, content []byte) (*ParseResult
 	result := &ParseResult{}
 	root := tree.RootNode()
 	tp.walk(root, content, path, "", result)
+
+	// Mark functions named in export clauses ("export { a as b };") or
+	// identifier default exports ("export default a;") as exported, keyed
+	// by declaration position so nested same-name functions are untouched.
+	exported := exportedTopLevelFunctions(root, content)
+	if len(exported) > 0 {
+		for _, fn := range result.Functions {
+			key := fmt.Sprintf("%s:%d:%d", fn.Name, fn.Line-1, fn.Column)
+			if exported[key] {
+				fn.IsExported = true
+			}
+		}
+	}
 	return result, nil
+}
+
+// exportedTopLevelFunctions returns "name:row:col" keys for module-level
+// function declarations exported by export clauses or identifier-valued
+// default exports. Re-exports ("export { x } from '...'") and nested
+// declarations are excluded; inline exports ("export function f") are
+// handled during the main walk via the parent export_statement check.
+func exportedTopLevelFunctions(root *sitter.Node, src []byte) map[string]bool {
+	type declSite struct {
+		row int
+		col int
+	}
+	topLevel := make(map[string]declSite)
+	recordDecl := func(name string, node *sitter.Node) {
+		topLevel[name] = declSite{row: int(node.StartPoint().Row), col: int(node.StartPoint().Column)}
+	}
+	for i := 0; i < int(root.ChildCount()); i++ {
+		child := root.Child(i)
+		if child == nil {
+			continue
+		}
+		switch child.Type() {
+		case "function_declaration":
+			if nameNode := child.ChildByFieldName("name"); nameNode != nil {
+				recordDecl(nameNode.Content(src), child)
+			}
+		case "lexical_declaration", "variable_declaration":
+			// Arrow-function constants: keyed by the variable_declarator
+			// position, matching how extractArrowFunctions builds nodes.
+			for j := 0; j < int(child.ChildCount()); j++ {
+				decl := child.Child(j)
+				if decl == nil || decl.Type() != "variable_declarator" {
+					continue
+				}
+				nameNode := decl.ChildByFieldName("name")
+				valueNode := decl.ChildByFieldName("value")
+				if nameNode != nil && valueNode != nil && isArrowFunction(valueNode) {
+					recordDecl(nameNode.Content(src), decl)
+				}
+			}
+		}
+	}
+	exported := make(map[string]bool)
+	record := func(name string) {
+		if site, ok := topLevel[name]; ok {
+			exported[fmt.Sprintf("%s:%d:%d", name, site.row, site.col)] = true
+		}
+	}
+	// Export statements are module-level: scan only the root's direct
+	// children so nested scopes (e.g. "declare module" blocks) cannot
+	// mark root declarations exported.
+	for i := 0; i < int(root.ChildCount()); i++ {
+		node := root.Child(i)
+		if node == nil || node.Type() != "export_statement" {
+			continue
+		}
+		if node.ChildByFieldName("source") != nil || node.ChildByFieldName("declaration") != nil {
+			continue
+		}
+		// Statement-level type-only export (export type { ... }) is not
+		// runtime API; skip the whole statement.
+		typeOnly := false
+		for k := 0; k < int(node.ChildCount()); k++ {
+			if c := node.Child(k); c != nil && c.Type() == "type" {
+				typeOnly = true
+				break
+			}
+		}
+		if typeOnly {
+			continue
+		}
+		for j := 0; j < int(node.ChildCount()); j++ {
+			child := node.Child(j)
+			if child == nil {
+				continue
+			}
+			switch child.Type() {
+			case "export_clause":
+				for k := 0; k < int(child.ChildCount()); k++ {
+					spec := child.Child(k)
+					if spec == nil || spec.Type() != "export_specifier" {
+						continue
+					}
+					// Type-only exports (export { type serve }) are not
+					// runtime API; skip specifiers carrying the type
+					// modifier.
+					typeOnly := false
+					for m := 0; m < int(spec.ChildCount()); m++ {
+						if c := spec.Child(m); c != nil && c.Type() == "type" {
+							typeOnly = true
+							break
+						}
+					}
+					if typeOnly {
+						continue
+					}
+					if nameNode := spec.ChildByFieldName("name"); nameNode != nil {
+						record(nameNode.Content(src))
+					}
+				}
+			case "identifier":
+				// export default <identifier>;
+				record(child.Content(src))
+			case "parenthesized_expression":
+				// export default (<identifier>), with arbitrary nesting.
+				var unwrap func(n *sitter.Node)
+				unwrap = func(n *sitter.Node) {
+					for k := 0; k < int(n.ChildCount()); k++ {
+						inner := n.Child(k)
+						if inner == nil {
+							continue
+						}
+						switch inner.Type() {
+						case "identifier":
+							record(inner.Content(src))
+						case "parenthesized_expression":
+							unwrap(inner)
+						}
+					}
+				}
+				unwrap(child)
+			}
+		}
+	}
+	return exported
 }
 
 // walk recursively traverses the AST. className tracks the enclosing class for methods.
@@ -204,6 +342,16 @@ func (tp *TypeScriptParser) extractFunction(node *sitter.Node, src []byte, file 
 		Annotations: make(map[string]bool),
 		Properties:  make(map[string]string),
 	}
+	// JSDoc attaches to the export wrapper when the function is exported
+	// inline ("export function"), not to the function node itself.
+	docAnchor := node
+	if parent := node.Parent(); parent != nil && parent.Type() == "export_statement" {
+		docAnchor = parent
+	}
+	fn.Doc = jsDocComment(docAnchor, src)
+	if parent := node.Parent(); parent != nil && parent.Type() == "export_statement" {
+		fn.IsExported = true
+	}
 	// Extract parameter types and names for request handler detection and data flow
 	params := node.ChildByFieldName("parameters")
 	if params != nil {
@@ -243,6 +391,13 @@ func (tp *TypeScriptParser) extractMethod(node *sitter.Node, src []byte, file, c
 		Annotations: make(map[string]bool),
 		Properties:  make(map[string]string),
 	}
+	// JSDoc attaches to the method (or an export wrapper); class methods
+	// participate in the documented-symbol output like functions.
+	docAnchor := node
+	if parent := node.Parent(); parent != nil && parent.Type() == "export_statement" {
+		docAnchor = parent
+	}
+	fn.Doc = jsDocComment(docAnchor, src)
 	// Extract parameter types and names for request handler detection and data flow
 	params := node.ChildByFieldName("parameters")
 	if params != nil {
@@ -310,6 +465,15 @@ func (tp *TypeScriptParser) extractArrowFunctions(node *sitter.Node, src []byte,
 				Annotations: make(map[string]bool),
 				Properties:  make(map[string]string),
 			}
+			// JSDoc and the export marker attach to the declaration (or
+			// its export wrapper) rather than the declarator.
+			decl := node
+			docAnchor := decl
+			if parent := decl.Parent(); parent != nil && parent.Type() == "export_statement" {
+				docAnchor = parent
+				fn.IsExported = true
+			}
+			fn.Doc = jsDocComment(docAnchor, src)
 			// Find the arrow_function node to extract params and data flow
 			arrowNode := findArrowFunction(valueNode)
 			if arrowNode != nil {
@@ -342,11 +506,16 @@ func isArrowFunction(node *sitter.Node) bool {
 	if node.Type() == "arrow_function" {
 		return true
 	}
-	// Check children for arrow function (handles type assertions, parenthesized expressions)
-	for i := 0; i < int(node.ChildCount()); i++ {
-		child := node.Child(i)
-		if child != nil && child.Type() == "arrow_function" {
-			return true
+	// Only transparent wrappers whose bound value IS the arrow count:
+	// type assertions and parenthesized expressions. Anything else
+	// (arrays, conditionals) is data that merely contains an arrow.
+	switch node.Type() {
+	case "type_assertion", "parenthesized_expression":
+		for i := 0; i < int(node.ChildCount()); i++ {
+			child := node.Child(i)
+			if child != nil && child.Type() == "arrow_function" {
+				return true
+			}
 		}
 	}
 	return false
@@ -421,15 +590,15 @@ func (tp *TypeScriptParser) maybeExtractExpressHandler(node *sitter.Node, src []
 	}
 
 	handler := &graph.Node{
-		ID:       NodeID(graph.NodeHTTPEndpoint, callText, file, line, col),
-		Kind:     graph.NodeHTTPEndpoint,
-		Name:     callText,
-		File:     file,
-		Line:     line,
-		Column:   col,
-		Language: "typescript",
+		ID:          NodeID(graph.NodeHTTPEndpoint, callText, file, line, col),
+		Kind:        graph.NodeHTTPEndpoint,
+		Name:        callText,
+		File:        file,
+		Line:        line,
+		Column:      col,
+		Language:    "typescript",
 		Annotations: make(map[string]bool),
-		Properties:  map[string]string{
+		Properties: map[string]string{
 			"method": httpMethod,
 		},
 	}
@@ -526,15 +695,15 @@ func (tp *TypeScriptParser) extractJSXRoute(node *sitter.Node, src []byte, file 
 	line := int(node.StartPoint().Row) + 1
 	col := int(node.StartPoint().Column)
 	handler := &graph.Node{
-		ID:       NodeID(graph.NodeHTTPEndpoint, "Route", file, line, col),
-		Kind:     graph.NodeHTTPEndpoint,
-		Name:     "Route",
-		File:     file,
-		Line:     line,
-		Column:   col,
-		Language: "typescript",
+		ID:          NodeID(graph.NodeHTTPEndpoint, "Route", file, line, col),
+		Kind:        graph.NodeHTTPEndpoint,
+		Name:        "Route",
+		File:        file,
+		Line:        line,
+		Column:      col,
+		Language:    "typescript",
 		Annotations: make(map[string]bool),
-		Properties:  map[string]string{
+		Properties: map[string]string{
 			"component": "true",
 		},
 	}
@@ -1444,4 +1613,3 @@ func (tp *TypeScriptParser) buildCFGSwitchTS(node *sitter.Node, src []byte, file
 
 	return mergeBlock
 }
-

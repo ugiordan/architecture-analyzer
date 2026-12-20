@@ -9,6 +9,7 @@ import (
 	testingdomain "github.com/ugiordan/architecture-analyzer/pkg/domains/testing"
 	"github.com/ugiordan/architecture-analyzer/pkg/extractor"
 	"github.com/ugiordan/architecture-analyzer/pkg/graph"
+	"github.com/ugiordan/architecture-analyzer/pkg/parser"
 )
 
 func TestBuildIncludesRepositoryAndGraphContext(t *testing.T) {
@@ -24,7 +25,7 @@ func TestBuildIncludesRepositoryAndGraphContext(t *testing.T) {
 		{ID: "main-call", Kind: graph.NodeCallSite, Name: "serve", File: "cmd/main.go", Line: 4, Language: "go"},
 		{ID: "test", Kind: graph.NodeFunction, Name: "TestServe", File: "pkg/serve_test.go", Line: 8, Language: "go", Annotations: map[string]bool{testingdomain.AnnotIsTestFunc: true}},
 		{ID: "test-call", Kind: graph.NodeCallSite, Name: "serve", File: "pkg/serve_test.go", Line: 9, Language: "go"},
-		{ID: "serve", Kind: graph.NodeFunction, Name: "serve", File: "pkg/serve.go", Line: 12, Language: "go", Complexity: 3},
+		{ID: "serve", Kind: graph.NodeFunction, Name: "Serve", File: "pkg/serve.go", Line: 12, Language: "go", Complexity: 3, Doc: "Serve handles the readiness probe.", IsExported: true},
 		{ID: "endpoint", Kind: graph.NodeHTTPEndpoint, Name: "GET /ready", File: "pkg/serve.go", Line: 10, Language: "go", HTTPMethod: "GET", Route: "/ready", TrustLevel: graph.TrustUntrusted},
 		{ID: "db", Kind: graph.NodeDBOperation, Name: "records", File: "pkg/store.go", Line: 14, Language: "go", Operation: "read", Table: "records"},
 		{ID: "external", Kind: graph.NodeExternalCall, Name: "client.Do", File: "pkg/client.go", Line: 21, Language: "go", TypeName: "http"},
@@ -81,7 +82,7 @@ func TestBuildIncludesRepositoryAndGraphContext(t *testing.T) {
 	if len(got.CallRelationships) != 2 || got.CallRelationships[0].Caller != "main" {
 		t.Fatalf("unexpected call relationships: %+v", got.CallRelationships)
 	}
-	if len(got.TestRelationships) != 1 || got.TestRelationships[0].Target != "serve" || got.TestRelationships[0].Confidence != string(graph.ConfidenceInferred) {
+	if len(got.TestRelationships) != 1 || got.TestRelationships[0].Target != "Serve" || got.TestRelationships[0].Confidence != string(graph.ConfidenceInferred) {
 		t.Fatalf("unexpected test relationships: %+v", got.TestRelationships)
 	}
 	if len(got.Operations) != 2 || len(got.TaintFlows) != 1 || got.TaintFlows[0].Label != "request->http" {
@@ -89,6 +90,19 @@ func TestBuildIncludesRepositoryAndGraphContext(t *testing.T) {
 	}
 	if len(got.SourceAreas) == 0 || got.SourceAreas[0].Path != "pkg" {
 		t.Fatalf("unexpected source areas: %+v", got.SourceAreas)
+	}
+	area := got.SourceAreas[0]
+	if area.Exported != 1 {
+		t.Fatalf("expected 1 exported function in the pkg area, got %d", area.Exported)
+	}
+	var serveSym *Symbol
+	for i := range area.Symbols {
+		if area.Symbols[i].Name == "Serve" {
+			serveSym = &area.Symbols[i]
+		}
+	}
+	if serveSym == nil || serveSym.Doc != "Serve handles the readiness probe." || !serveSym.Exported {
+		t.Fatalf("Serve symbol missing doc/exported: %+v", area.Symbols)
 	}
 
 	if again := Build(repoPath, arch, cpg); !reflect.DeepEqual(got, again) {
@@ -147,5 +161,67 @@ func TestReadmeDescriptionRejectsSymlinkEscape(t *testing.T) {
 	ctx := Build(repo, nil, nil)
 	if ctx.RepositoryDescription != "" {
 		t.Fatalf("escaping README content must not reach the context, got %q", ctx.RepositoryDescription)
+	}
+}
+
+func TestBuildCountsSameNameMethodsSeparately(t *testing.T) {
+	src := []byte(`package main
+
+type A struct{}
+type B struct{}
+
+func (a *A) Close() error { return nil }
+
+func (b *B) Close() error { return nil }
+
+func (a *A) Open() error { return nil }
+`)
+	p := parser.NewGoParser()
+	result, err := p.ParseFile("methods.go", src)
+	if err != nil {
+		t.Fatalf("ParseFile failed: %v", err)
+	}
+	cpg := graph.NewCPG()
+	for _, fn := range result.Functions {
+		if err := cpg.AddNode(fn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := Build(t.TempDir(), nil, cpg)
+	area := got.SourceAreas[0]
+	if area.Exported != 3 {
+		t.Errorf("same-name methods on different receivers must count separately, got %d", area.Exported)
+	}
+}
+
+func TestBuildCountsSameNamePythonFunctionsSeparately(t *testing.T) {
+	mods := map[string]string{
+		"a.py": "def load():\n    return 1\n",
+		"b.py": "def load():\n    return 2\n",
+	}
+	dir := t.TempDir()
+	for name, src := range mods {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := parser.NewPythonParser()
+	cpg := graph.NewCPG()
+	for name := range mods {
+		content, _ := os.ReadFile(filepath.Join(dir, name))
+		result, err := p.ParseFile(name, content)
+		if err != nil {
+			t.Fatalf("ParseFile failed: %v", err)
+		}
+		for _, fn := range result.Functions {
+			if err := cpg.AddNode(fn); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	got := Build(dir, nil, cpg)
+	area := got.SourceAreas[0]
+	if area.Exported != 2 {
+		t.Errorf("same-name functions in different modules must count separately, got %d", area.Exported)
 	}
 }

@@ -3,8 +3,13 @@ package parser
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 
 	sitter "github.com/smacker/go-tree-sitter"
 	"github.com/smacker/go-tree-sitter/c"
@@ -32,6 +37,21 @@ func (cp *CParser) Clone() Parser {
 	p := sitter.NewParser()
 	p.SetLanguage(c.GetLanguage())
 	return &CParser{parser: p}
+}
+
+// rebuildParser replaces the underlying tree-sitter parser with a fresh
+// instance. A stale cancellation flag (set when a previous parse's context
+// watcher lost the completion race near its deadline) lives in the old
+// parser's memory and is not cleared by Reset, so rebuilding is the only
+// way to make the parser usable again.
+func (cp *CParser) rebuildParser() {
+	old := cp.parser
+	p := sitter.NewParser()
+	p.SetLanguage(c.GetLanguage())
+	cp.parser = p
+	if old != nil {
+		old.Close()
+	}
 }
 
 // computeCComplexity counts decision points in a C function body.
@@ -114,7 +134,28 @@ func (cp *CParser) ParseFile(path string, content []byte) (*ParseResult, error) 
 	if looksLikeDataDump(content) {
 		return &ParseResult{}, nil
 	}
-	tree, err := cp.parser.ParseCtx(context.Background(), nil, content)
+	// Bound the parse: tree-sitter's C error recovery is pathological on
+	// some generated inputs, and one file must not consume the whole job.
+	// Reset first so a previous parse can never leak state into this one.
+	cp.parser.Reset()
+	parseCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	// Intentionally never call cancel(): the go-tree-sitter watcher
+	// goroutine races ctx.Done() against parse completion, and a late
+	// cancel can set the parser-wide cancellation flag after a successful
+	// parse, poisoning the next file. The watcher exits via the parse
+	// completion channel and the timer dies at its deadline on its own.
+	_ = cancel
+	tree, err := cp.parser.ParseCtx(parseCtx, nil, content)
+	if err != nil && !errors.Is(err, context.DeadlineExceeded) {
+		// A stale cancellation flag (set when a previous parse's watcher
+		// lost the completion race near its deadline) makes the parser
+		// fail with ErrOperationLimit. Rebuild the parser from scratch
+		// and retry once; a genuine timeout is not retried.
+		cp.rebuildParser()
+		retryCtx, retryCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		_ = retryCancel
+		tree, err = cp.parser.ParseCtx(retryCtx, nil, content)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("tree-sitter parse failed: %w", err)
 	}
@@ -122,46 +163,139 @@ func (cp *CParser) ParseFile(path string, content []byte) (*ParseResult, error) 
 
 	result := &ParseResult{}
 	root := tree.RootNode()
-	cp.walk(root, content, path, result, 0)
+	includes, condIncludes := collectQuotedIncludes(root, content)
+	cp.walk(root, content, path, result, includes, condIncludes)
+	reconcileInternalLinkage(result.Functions)
+	dir := filepath.ToSlash(filepath.Dir(path))
+	if len(includes) > 0 {
+		resolved := make([]string, 0, len(includes))
+		for _, inc := range includes {
+			resolved = append(resolved, filepath.ToSlash(filepath.Clean(filepath.Join(dir, inc))))
+		}
+		if result.IncludeEdges == nil {
+			result.IncludeEdges = make(map[string][]string)
+		}
+		result.IncludeEdges[path] = resolved
+	}
+	if len(condIncludes) > 0 {
+		resolved := make([]string, 0, len(condIncludes))
+		for _, inc := range condIncludes {
+			resolved = append(resolved, filepath.ToSlash(filepath.Clean(filepath.Join(dir, inc))))
+		}
+		if result.CondIncludeEdges == nil {
+			result.CondIncludeEdges = make(map[string][]string)
+		}
+		result.CondIncludeEdges[path] = resolved
+	}
 	return result, nil
 }
 
-func (cp *CParser) walk(node *sitter.Node, src []byte, file string, result *ParseResult, depth int) {
-	cp.walkCtx(node, src, file, result, depth, false)
+// collectQuotedIncludes returns the quoted (#include "...") targets of a
+// file. Includes guarded by preprocessor conditionals (#if/#ifdef) are
+// recorded separately as possible membership: without evaluating the
+// condition they are not evidence of translation-unit membership, but
+// the inclusion may be active.
+func collectQuotedIncludes(root *sitter.Node, src []byte) (unconditional, conditional []string) {
+	var visit func(node *sitter.Node, cond bool)
+	visit = func(node *sitter.Node, cond bool) {
+		if node == nil {
+			return
+		}
+		kind := node.Type()
+		if kind == "preproc_if" || kind == "preproc_ifdef" {
+			cond = true
+		}
+		if kind == "preproc_include" {
+			if pathNode := node.ChildByFieldName("path"); pathNode != nil {
+				text := strings.TrimSpace(pathNode.Content(src))
+				if len(text) >= 2 && strings.HasPrefix(text, `"`) && strings.HasSuffix(text, `"`) {
+					target := strings.Trim(text, `"`)
+					if cond {
+						conditional = append(conditional, target)
+					} else {
+						unconditional = append(unconditional, target)
+					}
+				}
+			}
+		}
+		for i := 0; i < int(node.ChildCount()); i++ {
+			visit(node.Child(i), cond)
+		}
+	}
+	visit(root, false)
+	return unconditional, conditional
 }
 
-func (cp *CParser) walkCtx(node *sitter.Node, src []byte, file string, result *ParseResult, depth int, inFunction bool) {
+// reconcileInternalLinkage applies C linkage rules within a file: once a
+// name has an unconditional static declaration, every later declaration
+// and the definition of that name keep internal linkage, even if
+// re-declared extern. Declarations inside preprocessor conditional
+// groups cannot establish linkage (their activity is unknown), though
+// they still inherit linkage from earlier unconditional declarations.
+func reconcileInternalLinkage(functions []*graph.Node) {
+	byFile := make(map[string][]*graph.Node)
+	for _, fn := range functions {
+		if fn.Language != "c" {
+			continue
+		}
+		byFile[fn.File] = append(byFile[fn.File], fn)
+	}
+	for _, fns := range byFile {
+		sorted := make([]*graph.Node, len(fns))
+		copy(sorted, fns)
+		sort.Slice(sorted, func(i, j int) bool { return sorted[i].Line < sorted[j].Line })
+		staticSeen := make(map[string]bool)
+		for _, fn := range sorted {
+			if fn.Properties["is_static"] == "true" && fn.Properties["preproc_conditional"] != "true" {
+				staticSeen[fn.Name] = true
+			}
+			if staticSeen[fn.Name] {
+				fn.Properties["is_static"] = "true"
+				fn.IsExported = false
+			}
+		}
+	}
+}
+
+func (cp *CParser) walk(node *sitter.Node, src []byte, file string, result *ParseResult, includes, condIncludes []string) {
+	cp.walkCtx(node, src, file, result, 0, false, includes, condIncludes, false)
+}
+
+func (cp *CParser) walkCtx(node *sitter.Node, src []byte, file string, result *ParseResult, depth int, inFunction bool, includes, condIncludes []string, conditional bool) {
 	if depth > dataflow.MaxASTDepth {
 		return
 	}
 
 	nextInFunction := inFunction
+	nextConditional := conditional
 	switch node.Type() {
 	case "function_definition":
-		cp.extractFunction(node, src, file, result)
+		cp.extractFunction(node, src, file, result, conditional, includes, condIncludes)
 		nextInFunction = true
 	case "declaration":
 		if !inFunction {
-			cp.extractPrototype(node, src, file, result)
+			cp.extractPrototype(node, src, file, result, conditional, includes, condIncludes)
 		}
 	case "call_expression":
-		cp.extractCallSite(node, src, file, result)
+		cp.extractCallSite(node, src, file, result, includes, condIncludes)
 	case "struct_specifier":
 		cp.extractStruct(node, src, file, result)
 	case "preproc_include":
 		// Includes are parsed but not emitted as nodes for now.
+	case "preproc_if", "preproc_ifdef":
+		nextConditional = true
 	}
 
 	for i := 0; i < int(node.ChildCount()); i++ {
 		child := node.Child(i)
 		if child != nil {
-			cp.walkCtx(child, src, file, result, depth+1, nextInFunction)
+			cp.walkCtx(child, src, file, result, depth+1, nextInFunction, includes, condIncludes, nextConditional)
 		}
 	}
 }
 
 // extractFunction creates a Function node from a function_definition.
-func (cp *CParser) extractFunction(node *sitter.Node, src []byte, file string, result *ParseResult) {
+func (cp *CParser) extractFunction(node *sitter.Node, src []byte, file string, result *ParseResult, conditional bool, includes, condIncludes []string) {
 	declarator := node.ChildByFieldName("declarator")
 	if declarator == nil {
 		return
@@ -213,6 +347,23 @@ func (cp *CParser) extractFunction(node *sitter.Node, src []byte, file string, r
 			}
 		}
 	}
+	fn.Doc = cDocComment(node, src)
+	// Record includes so cross-file linkage reconciliation can see the
+	// translation unit this definition belongs to.
+	if len(includes) > 0 {
+		if encoded, err := json.Marshal(includes); err == nil {
+			fn.Properties["tu_includes"] = string(encoded)
+		}
+	}
+	if len(condIncludes) > 0 {
+		if encoded, err := json.Marshal(condIncludes); err == nil {
+			fn.Properties["tu_cond_includes"] = string(encoded)
+		}
+	}
+	fn.IsExported = fn.Properties["is_static"] != "true"
+	if conditional {
+		fn.Properties["preproc_conditional"] = "true"
+	}
 
 	// Extract parameters
 	paramList := findChildOfType(declarator, "parameter_list")
@@ -248,7 +399,7 @@ func (cp *CParser) extractFunction(node *sitter.Node, src []byte, file string, r
 // (a declaration whose declarator contains a parameter_list). Prototypes
 // produce a Function node with EndLine == Line to distinguish them from
 // definitions.
-func (cp *CParser) extractPrototype(node *sitter.Node, src []byte, file string, result *ParseResult) {
+func (cp *CParser) extractPrototype(node *sitter.Node, src []byte, file string, result *ParseResult, conditional bool, includes, condIncludes []string) {
 	// A function prototype is a declaration with a function_declarator child.
 	// e.g.: int add(int a, int b);
 	declarator := node.ChildByFieldName("declarator")
@@ -316,6 +467,34 @@ func (cp *CParser) extractPrototype(node *sitter.Node, src []byte, file string, 
 		fn.Properties["return_type"] = fn.ReturnType
 	}
 
+	fn.Doc = cDocComment(node, src)
+	for i := 0; i < int(node.ChildCount()); i++ {
+		child := node.Child(i)
+		if child != nil && child.Type() == "storage_class_specifier" && child.Content(src) == "static" {
+			fn.Properties["is_static"] = "true"
+		}
+	}
+	if conditional {
+		fn.Properties["preproc_conditional"] = "true"
+	}
+	if isTestFunction(name, file) {
+		fn.IsTest = true
+		fn.Properties["is_test"] = "true"
+	}
+	// Record includes so cross-file linkage reconciliation can see the
+	// translation unit this definition belongs to.
+	if len(includes) > 0 {
+		if encoded, err := json.Marshal(includes); err == nil {
+			fn.Properties["tu_includes"] = string(encoded)
+		}
+	}
+	if len(condIncludes) > 0 {
+		if encoded, err := json.Marshal(condIncludes); err == nil {
+			fn.Properties["tu_cond_includes"] = string(encoded)
+		}
+	}
+	fn.IsExported = fn.Properties["is_static"] != "true"
+
 	// Count pointer depth from the original declarator (before unwrapping).
 	ptrDepth := countPointerDepth(declarator)
 	if ptrDepth > 0 {
@@ -363,8 +542,8 @@ func (cp *CParser) extractParams(paramList *sitter.Node, src []byte, fn *graph.N
 		paramName := ""
 		if declNode != nil {
 			paramName = extractIdentifier(declNode, src)
-			if isPointerDeclarator(declNode) {
-				typeName = typeName + " *"
+			if depth := countPointerDepth(declNode); depth > 0 {
+				typeName = typeName + " " + strings.Repeat("*", depth)
 			}
 		}
 
@@ -384,7 +563,7 @@ func (cp *CParser) extractParams(paramList *sitter.Node, src []byte, fn *graph.N
 }
 
 // extractCallSite creates a CallSite node from a call_expression.
-func (cp *CParser) extractCallSite(node *sitter.Node, src []byte, file string, result *ParseResult) {
+func (cp *CParser) extractCallSite(node *sitter.Node, src []byte, file string, result *ParseResult, includes, condIncludes []string) {
 	fnNode := node.ChildByFieldName("function")
 	if fnNode == nil {
 		return
@@ -408,6 +587,19 @@ func (cp *CParser) extractCallSite(node *sitter.Node, src []byte, file string, r
 	// Tag function pointer calls for downstream consumers.
 	if fnNode.Type() == "parenthesized_expression" {
 		cs.Properties["is_fn_ptr"] = "true"
+	}
+	// Record the file's quoted includes so call resolution can apply
+	// translation-unit semantics (header statics belong to includers).
+	// JSON encoding avoids delimiter collisions with odd filenames.
+	if len(includes) > 0 {
+		if encoded, err := json.Marshal(includes); err == nil {
+			cs.Properties["tu_includes"] = string(encoded)
+		}
+	}
+	if len(condIncludes) > 0 {
+		if encoded, err := json.Marshal(condIncludes); err == nil {
+			cs.Properties["tu_cond_includes"] = string(encoded)
+		}
 	}
 
 	// Extract string arguments
@@ -583,6 +775,8 @@ func extractIdentifier(node *sitter.Node, src []byte) string {
 }
 
 // isPointerDeclarator returns true if the declarator is or wraps a pointer_declarator.
+// Retained for callers that only need the boolean; countPointerDepth gives
+// the full indirection level.
 func isPointerDeclarator(node *sitter.Node) bool {
 	return node.Type() == "pointer_declarator"
 }
@@ -594,7 +788,7 @@ func isPointerDeclarator(node *sitter.Node) bool {
 func countPointerDepth(declarator *sitter.Node) int {
 	depth := 0
 	cur := declarator
-	for cur != nil && cur.Type() == "pointer_declarator" {
+	for cur != nil && (cur.Type() == "pointer_declarator" || cur.Type() == "abstract_pointer_declarator") {
 		depth++
 		cur = nil
 		for i := 0; i < int(declarator.ChildCount()); i++ {
@@ -602,7 +796,7 @@ func countPointerDepth(declarator *sitter.Node) int {
 			if child == nil {
 				continue
 			}
-			if child.Type() == "pointer_declarator" || child.Type() == "function_declarator" {
+			if child.Type() == "pointer_declarator" || child.Type() == "abstract_pointer_declarator" || child.Type() == "function_declarator" {
 				cur = child
 				declarator = child
 				break

@@ -59,6 +59,14 @@ func validateVersionLabel(label string) error {
 	if !versionLabelRe.MatchString(label) {
 		return fmt.Errorf("invalid version label %q: must match %s", label, versionLabelRe.String())
 	}
+	// "latest" is reserved for the stable manifest directory on the
+	// snapshots branch; a labeled run must not collide with it. Reject
+	// case variants and trailing-dot forms: publishing checkouts can be
+	// case-insensitive and some filesystems strip trailing periods.
+	trimmed := strings.TrimRight(strings.TrimRight(label, "."), " ")
+	if strings.EqualFold(label, "latest") || strings.EqualFold(trimmed, "latest") {
+		return fmt.Errorf("invalid version label %q: reserved", label)
+	}
 	return nil
 }
 

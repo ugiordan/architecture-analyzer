@@ -85,6 +85,7 @@ type SourceArea struct {
 	Path             string   `json:"path"`
 	SourceFiles      int      `json:"source_files"`
 	Functions        int      `json:"functions"`
+	Exported         int      `json:"exported"`
 	TestFunctions    int      `json:"test_functions"`
 	Languages        []string `json:"languages,omitempty"`
 	Symbols          []Symbol `json:"symbols,omitempty"`
@@ -95,6 +96,8 @@ type Symbol struct {
 	Name        string   `json:"name"`
 	Language    string   `json:"language,omitempty"`
 	Source      string   `json:"source"`
+	Doc         string   `json:"doc,omitempty"`
+	Exported    bool     `json:"exported,omitempty"`
 	Complexity  int      `json:"complexity,omitempty"`
 	Callers     int      `json:"callers"`
 	Annotations []string `json:"annotations,omitempty"`
@@ -106,6 +109,7 @@ type EntryPoint struct {
 	Method     string `json:"method,omitempty"`
 	Path       string `json:"path,omitempty"`
 	TrustLevel string `json:"trust_level,omitempty"`
+	Doc        string `json:"doc,omitempty"`
 	Source     string `json:"source"`
 }
 
@@ -172,11 +176,13 @@ type TaintFlow struct {
 }
 
 type areaAccumulator struct {
-	files     map[string]bool
-	languages map[string]bool
-	functions int
-	tests     int
-	symbols   []rankedSymbol
+	files         map[string]bool
+	languages     map[string]bool
+	functions     int
+	tests         int
+	exported      int
+	exportedNames map[string]bool
+	symbols       []rankedSymbol
 }
 
 type rankedSymbol struct {
@@ -253,7 +259,11 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 			areaPath := filepath.ToSlash(filepath.Dir(node.File))
 			area := areas[areaPath]
 			if area == nil {
-				area = &areaAccumulator{files: make(map[string]bool), languages: make(map[string]bool)}
+				area = &areaAccumulator{
+					files:         make(map[string]bool),
+					languages:     make(map[string]bool),
+					exportedNames: make(map[string]bool),
+				}
 				areas[areaPath] = area
 			}
 			area.files[node.File] = true
@@ -277,6 +287,19 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 		area.functions++
 		if isTest {
 			area.tests++
+		} else if node.IsExported {
+			// Count distinct exported identities. C prototype and
+			// definition nodes share a name within one linkage area and
+			// count once; other languages key by file and line too, so
+			// same-name functions in different modules stay distinct.
+			identity := node.Name + "\x00" + node.Properties["receiver"] + "\x00" + node.TypeName
+			if node.Language != "c" {
+				identity += "\x00" + node.File + "\x00" + strconv.Itoa(node.Line)
+			}
+			if !area.exportedNames[identity] {
+				area.exportedNames[identity] = true
+				area.exported++
+			}
 		}
 		callers := countIncomingCalls(cpg, node.ID)
 		area.symbols = append(area.symbols, rankedSymbol{
@@ -284,6 +307,8 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 				Name:        node.Name,
 				Language:    node.Language,
 				Source:      sourceLocation(node.File, node.Line),
+				Doc:         truncateDoc(node.Doc),
+				Exported:    node.IsExported,
 				Complexity:  node.Complexity,
 				Callers:     callers,
 				Annotations: trueAnnotations(node.Annotations),
@@ -354,6 +379,7 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 			Path:             path,
 			SourceFiles:      len(area.files),
 			Functions:        area.functions,
+			Exported:         area.exported,
 			TestFunctions:    area.tests,
 			Languages:        languages,
 			Symbols:          symbols,
@@ -503,7 +529,7 @@ func collectEntryPoints(cpg *graph.CPG) []EntryPoint {
 		if node.Name != "main" || node.File == "" {
 			continue
 		}
-		entry := EntryPoint{Kind: "executable", Name: node.Name, Source: sourceLocation(node.File, node.Line)}
+		entry := EntryPoint{Kind: "executable", Name: node.Name, Doc: truncateDoc(node.Doc), Source: sourceLocation(node.File, node.Line)}
 		if !seen[entry.Kind+"|"+entry.Source] {
 			seen[entry.Kind+"|"+entry.Source] = true
 			result = append(result, entry)
@@ -801,4 +827,18 @@ func trueAnnotations(annotations map[string]bool) []string {
 	}
 	sort.Strings(result)
 	return result
+}
+
+// truncateDoc normalizes a doc comment for the sidecar: newlines collapse
+// to single spaces and the text is capped at 480 runes.
+func truncateDoc(doc string) string {
+	doc = strings.Join(strings.Fields(doc), " ")
+	if doc == "" {
+		return ""
+	}
+	runes := []rune(doc)
+	if len(runes) > 480 {
+		return string(runes[:480])
+	}
+	return doc
 }
