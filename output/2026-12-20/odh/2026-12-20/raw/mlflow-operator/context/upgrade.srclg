@@ -6,7 +6,7 @@
       <commit sha="d782d6483b63c49f2f84c593cb950f892f3a9061"/>
     </repository>
     <component>mlflow-operator</component>
-    <extracted>2026-12-20T04:16:59Z</extracted>
+    <extracted>2026-12-20T04:37:13Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="go"/>
@@ -285,11 +285,15 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="internal/tls/tls.go" line="243" resolved="false"/>
+        <from function="(&amp;controller.NamespaceRBACReconciler{&#10;&#9;&#9;&#9;Client:              mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:              mgr.GetScheme(),&#10;&#9;&#9;&#9;ViewRBWatchCache:    viewRBWatchCache,&#10;&#9;&#9;&#9;EditRBWatchCache:    editRBWatchCache,&#10;&#9;&#9;&#9;ViewClusterRoleName: namePrefix + controller.ViewClusterRoleBaseName,&#10;&#9;&#9;&#9;EditClusterRoleName: namePrefix + controller.EditClusterRoleBaseName,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="460" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
       </relationship>
       <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="544" resolved="false"/>
+        <from function="(&amp;controller.MLflowOperatorReconciler{&#10;&#9;&#9;&#9;Client:                  mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:                  mgr.GetScheme(),&#10;&#9;&#9;&#9;ApplicationsNamespace:   namespace,&#10;&#9;&#9;&#9;ServiceMonitorAvailable: serviceMonitorAvailable,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="428" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="926" resolved="false"/>
         <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
       <relationship kind="calls">
@@ -301,39 +305,15 @@
         <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
       <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1062" resolved="false"/>
-        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+        <from function="r.clearForceMigrateAnnotation" file="internal/controller/migration.go" line="600" resolved="false"/>
+        <to function="clearForceMigrateAnnotation" file="internal/controller/migration.go" line="543"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;controller.MLflowOperatorReconciler{&#10;&#9;&#9;&#9;Client:                  mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:                  mgr.GetScheme(),&#10;&#9;&#9;&#9;ApplicationsNamespace:   namespace,&#10;&#9;&#9;&#9;ServiceMonitorAvailable: serviceMonitorAvailable,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="428" resolved="false"/>
+        <from function="watcher.SetupWithManager" file="internal/tls/tls.go" line="243" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="170" resolved="false"/>
-        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="987" resolved="false"/>
-        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
       <relationship kind="calls">
         <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="178" resolved="false"/>
-        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;controller.NamespaceRBACReconciler{&#10;&#9;&#9;&#9;Client:              mgr.GetClient(),&#10;&#9;&#9;&#9;Scheme:              mgr.GetScheme(),&#10;&#9;&#9;&#9;ViewRBWatchCache:    viewRBWatchCache,&#10;&#9;&#9;&#9;EditRBWatchCache:    editRBWatchCache,&#10;&#9;&#9;&#9;ViewClusterRoleName: namePrefix + controller.ViewClusterRoleBaseName,&#10;&#9;&#9;&#9;EditClusterRoleName: namePrefix + controller.EditClusterRoleBaseName,&#10;&#9;&#9;}).SetupWithManager" file="cmd/main.go" line="460" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="168" resolved="false"/>
-        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="408" resolved="false"/>
-        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="926" resolved="false"/>
         <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
       <relationship kind="calls">
@@ -341,19 +321,39 @@
         <to function="SetupWithManager" file="internal/controller/mlflowoperator_controller.go" line="146"/>
       </relationship>
       <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="408" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1062" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="987" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
         <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="895" resolved="false"/>
         <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
       <relationship kind="calls">
-        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1034" resolved="false"/>
-        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.clearForceMigrateAnnotation" file="internal/controller/migration.go" line="600" resolved="false"/>
-        <to function="clearForceMigrateAnnotation" file="internal/controller/migration.go" line="543"/>
+        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="168" resolved="false"/>
+        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
       </relationship>
       <relationship kind="calls">
         <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1011" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="170" resolved="false"/>
+        <to function="migrate_store" file="internal/controller/assets/mlflow_db_migrate.py" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="544" resolved="false"/>
+        <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="1034" resolved="false"/>
         <to function="hasForceMigrateAnnotation" file="internal/controller/migration.go" line="92"/>
       </relationship>
     </layer>

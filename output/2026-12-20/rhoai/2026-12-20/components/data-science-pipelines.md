@@ -26,7 +26,7 @@
 | Repository | [red-hat-data-services/data-science-pipelines](https://github.com/red-hat-data-services/data-science-pipelines) |
 | Aliases | DSP, dsp |
 | Commit | [d85a8368dfed754ea7937a630a5ee259fa5479b6](https://github.com/red-hat-data-services/data-science-pipelines/commit/d85a8368dfed754ea7937a630a5ee259fa5479b6) |
-| Extracted | 2026-12-20T04:17:57Z |
+| Extracted | 2026-12-20T04:35:26Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

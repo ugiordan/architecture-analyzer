@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/llama-stack](https://github.com/red-hat-data-services/llama-stack) |
 | Commit | [5d65c017b088eab0f40c88fc92e7b4aac9834a27](https://github.com/red-hat-data-services/llama-stack/commit/5d65c017b088eab0f40c88fc92e7b4aac9834a27) |
-| Extracted | 2026-12-20T04:21:27Z |
+| Extracted | 2026-12-20T04:41:52Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

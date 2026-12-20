@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/llama-stack](https://github.com/opendatahub-io/llama-stack) |
 | Commit | [659674429f46326be47a2311e5d39b629a240ce2](https://github.com/opendatahub-io/llama-stack/commit/659674429f46326be47a2311e5d39b629a240ce2) |
-| Extracted | 2026-12-20T04:19:51Z |
+| Extracted | 2026-12-20T04:40:14Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

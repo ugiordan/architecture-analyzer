@@ -21,7 +21,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/model-registry](https://github.com/opendatahub-io/model-registry) |
 | Commit | [bbcc0e4f8e4a772b30f7f41634d0a7db07034e5d](https://github.com/opendatahub-io/model-registry/commit/bbcc0e4f8e4a772b30f7f41634d0a7db07034e5d) |
-| Extracted | 2026-12-20T04:15:16Z |
+| Extracted | 2026-12-20T04:35:32Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

@@ -6,7 +6,7 @@
       <commit sha="db7d1253763060db50c2f8c661455b05cd7acbe4"/>
     </repository>
     <component>mlflow-operator</component>
-    <extracted>2026-12-20T04:19:16Z</extracted>
+    <extracted>2026-12-20T04:39:33Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -1200,24 +1200,28 @@
         <to resource="monitoring/v1/ServiceMonitor"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:653"/>
-        <to resource="batch/v1/CronJob"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:731"/>
-        <to resource="monitoring/v1/ServiceMonitor"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:723"/>
-        <to resource="apis/v1/HTTPRoute"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:651"/>
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
         <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:654"/>
         <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:655"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:723"/>
+        <to resource="apis/v1/HTTPRoute"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:656"/>
+        <to resource="/v1/PersistentVolumeClaim"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:653"/>
+        <to resource="batch/v1/CronJob"/>
       </relationship>
       <relationship kind="Owns">
         <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:652"/>
@@ -1228,12 +1232,8 @@
         <to resource="console/v1/ConsoleLink"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:655"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:656"/>
-        <to resource="/v1/PersistentVolumeClaim"/>
+        <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:731"/>
+        <to resource="monitoring/v1/ServiceMonitor"/>
       </relationship>
       <relationship kind="Watches">
         <from function="MLflowReconciler" file="internal/controller/mlflow_controller.go:662"/>

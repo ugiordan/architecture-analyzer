@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/odh-cli](https://github.com/red-hat-data-services/odh-cli) |
 | Commit | [23f08afd23d4739e1fcba6f3713cb38b1bb1eb29](https://github.com/red-hat-data-services/odh-cli/commit/23f08afd23d4739e1fcba6f3713cb38b1bb1eb29) |
-| Extracted | 2026-12-20T04:22:09Z |
+| Extracted | 2026-12-20T04:41:57Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

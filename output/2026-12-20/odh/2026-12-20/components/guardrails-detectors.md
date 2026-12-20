@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/guardrails-detectors](https://github.com/opendatahub-io/guardrails-detectors) |
 | Commit | [bca96a86605a7277921585456bf88371deea73d1](https://github.com/opendatahub-io/guardrails-detectors/commit/bca96a86605a7277921585456bf88371deea73d1) |
-| Extracted | 2026-12-20T04:19:04Z |
+| Extracted | 2026-12-20T04:39:19Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

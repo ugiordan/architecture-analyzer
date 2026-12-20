@@ -5,7 +5,7 @@
   ],
   "repo": "red-hat-data-services/model-registry-operator",
   "commit_sha": "71c55d621eb1a15ddd73bfed75007356435f4dd1",
-  "extracted_at": "2026-12-20T04:17:31Z",
+  "extracted_at": "2026-12-20T04:36:31Z",
   "analyzer_version": "ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886",
   "schema_version": "2",
   "crds": [
@@ -30,10 +30,10 @@
       "validation_rules": [
         "!(has(self.oauthProxy) \u0026\u0026 has(self.kubeRBACProxy))",
         "has(self.tlsCertificateSecret) == has(self.tlsKeySecret)",
-        "has(self.tlsCertificateSecret) == has(self.tlsKeySecret)",
         "has(self.generateDeployment) \u0026\u0026 self.generateDeployment ? true : (size(self.host) \u003e 0 || size(self.hostAddress) \u003e 0)",
         "has(self.database) \u0026\u0026 size(self.database) \u003e 0 ? has(self.username) \u0026\u0026 size(self.username) \u003e 0 : true",
-        "!(has(self.generateDeployment) \u0026\u0026 self.generateDeployment) || ((!has(self.host) || size(self.host) == 0) \u0026\u0026 (!has(self.hostAddress) || size(self.hostAddress) == 0))"
+        "!(has(self.generateDeployment) \u0026\u0026 self.generateDeployment) || ((!has(self.host) || size(self.host) == 0) \u0026\u0026 (!has(self.hostAddress) || size(self.hostAddress) == 0))",
+        "has(self.tlsCertificateSecret) == has(self.tlsKeySecret)"
       ],
       "source": "config/crd/bases/modelregistry.opendatahub.io_modelregistries.yaml"
     }

@@ -24,7 +24,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/models-as-a-service](https://github.com/opendatahub-io/models-as-a-service) |
 | Commit | [129dd820801f130fa8ee22656f2e2c634d232b6a](https://github.com/opendatahub-io/models-as-a-service/commit/129dd820801f130fa8ee22656f2e2c634d232b6a) |
-| Extracted | 2026-12-20T04:15:13Z |
+| Extracted | 2026-12-20T04:35:13Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

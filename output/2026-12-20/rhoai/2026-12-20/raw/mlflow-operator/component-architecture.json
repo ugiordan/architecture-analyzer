@@ -2,7 +2,7 @@
   "component": "mlflow-operator",
   "repo": "red-hat-data-services/mlflow-operator",
   "commit_sha": "db7d1253763060db50c2f8c661455b05cd7acbe4",
-  "extracted_at": "2026-12-20T04:17:32Z",
+  "extracted_at": "2026-12-20T04:37:20Z",
   "analyzer_version": "ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886",
   "schema_version": "2",
   "crds": [
@@ -97,9 +97,9 @@
         "!has(self.traceArchival) || !self.traceArchival.enabled || !has(self.storage) || !(((!has(self.env) || !self.env.exists(e, e.name == 'MLFLOW_BACKEND_STORE_URI')) \u0026\u0026 ((has(self.backendStoreUri) \u0026\u0026 (self.backendStoreUri.startsWith('sqlite://') || self.backendStoreUri.startsWith('sqlite+'))) || has(self.backendStoreUriFrom))) || (has(self.registryStoreUri) \u0026\u0026 (self.registryStoreUri.startsWith('sqlite://') || self.registryStoreUri.startsWith('sqlite+'))) || has(self.registryStoreUriFrom)) || (size(self.storage.accessModes) \u003e 0 \u0026\u0026 self.storage.accessModes[0] == 'ReadWriteMany')",
         "!has(oldSelf.storage) || (has(self.storage) \u0026\u0026 ((!has(oldSelf.storage.accessModes) \u0026\u0026 (!has(self.storage.accessModes) || self.storage.accessModes == ['ReadWriteOnce'])) || (has(oldSelf.storage.accessModes) \u0026\u0026 has(self.storage.accessModes) \u0026\u0026 self.storage.accessModes == oldSelf.storage.accessModes)))",
         "!has(self.resourceClaims) || self.resourceClaims.all(c, ((has(c.resourceClaimName) \u0026\u0026 size(c.resourceClaimName) \u003e 0) != (has(c.resourceClaimTemplateName) \u0026\u0026 size(c.resourceClaimTemplateName) \u003e 0)))",
-        "!has(self.resourceClaims) || self.resourceClaims.all(c, ((has(c.resourceClaimName) \u0026\u0026 size(c.resourceClaimName) \u003e 0) != (has(c.resourceClaimTemplateName) \u0026\u0026 size(c.resourceClaimTemplateName) \u003e 0)))",
         "self.all(key, size(self[key]) \u003c= 63)",
-        "self.all(key, size(self[key]) \u003c= 63)"
+        "self.all(key, size(self[key]) \u003c= 63)",
+        "!has(self.resourceClaims) || self.resourceClaims.all(c, ((has(c.resourceClaimName) \u0026\u0026 size(c.resourceClaimName) \u003e 0) != (has(c.resourceClaimTemplateName) \u0026\u0026 size(c.resourceClaimTemplateName) \u003e 0)))"
       ],
       "source": "config/crd/bases/mlflow.opendatahub.io_mlflows.yaml"
     }

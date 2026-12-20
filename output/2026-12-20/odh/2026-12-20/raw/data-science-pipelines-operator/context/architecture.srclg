@@ -6,7 +6,7 @@
       <commit sha="b707ddf74dcaeedda4a3a50aa578c861fdedece3"/>
     </repository>
     <component>data-science-pipelines-operator</component>
-    <extracted>2026-12-20T04:18:04Z</extracted>
+    <extracted>2026-12-20T04:37:50Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -1431,24 +1431,20 @@
         <to resource="api/v1/DataSciencePipelinesApplication"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:991"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:988"/>
-        <to resource="/v1/Secret"/>
+        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:987"/>
+        <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
         <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:990"/>
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:992"/>
-        <to resource="/v1/PersistentVolumeClaim"/>
+        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:991"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:987"/>
-        <to resource="apps/v1/Deployment"/>
+        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:988"/>
+        <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Owns">
         <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:993"/>
@@ -1467,24 +1463,24 @@
         <to resource="route/v1/Route"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:992"/>
+        <to resource="/v1/PersistentVolumeClaim"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="DSPAReconciler" file="controllers/dspipeline_controller.go:989"/>
         <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:368"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
       </relationship>
       <relationship kind="Watches">
         <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:367"/>
         <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:364"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Watches">
         <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:363"/>
         <to resource="/v1/ConfigMap"/>
-      </relationship>
-      <relationship kind="Watches">
-        <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:368"/>
-        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
       </relationship>
       <relationship kind="Watches">
         <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:365"/>
@@ -1493,6 +1489,10 @@
       <relationship kind="Watches">
         <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:366"/>
         <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="AIPipelinesArgoReconciler" file="controllers/aipipelines_argo_controller.go:364"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="external-api">
         <from function="fetch_quay_repo_tag_digest" file="scripts/release/params.py:61"/>

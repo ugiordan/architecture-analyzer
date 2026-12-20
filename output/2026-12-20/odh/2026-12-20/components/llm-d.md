@@ -21,7 +21,7 @@
 |-------|-------|
 | Repository | [llm-d/llm-d](https://github.com/llm-d/llm-d) |
 | Commit | [9081d86b063ad7e93b1b48f5824e5846171b447a](https://github.com/llm-d/llm-d/commit/9081d86b063ad7e93b1b48f5824e5846171b447a) |
-| Extracted | 2026-12-20T04:21:59Z |
+| Extracted | 2026-12-20T04:41:37Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

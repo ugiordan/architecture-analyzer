@@ -16,7 +16,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/vllm-cpu](https://github.com/red-hat-data-services/vllm-cpu) |
 | Commit | [c74ec57b8d670988d37c86515c0e90c31269a9ea](https://github.com/red-hat-data-services/vllm-cpu/commit/c74ec57b8d670988d37c86515c0e90c31269a9ea) |
-| Extracted | 2026-12-20T04:22:56Z |
+| Extracted | 2026-12-20T04:42:47Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

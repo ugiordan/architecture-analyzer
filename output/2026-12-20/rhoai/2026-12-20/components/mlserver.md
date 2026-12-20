@@ -13,7 +13,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/MLServer](https://github.com/red-hat-data-services/MLServer) |
 | Commit | [6cbc62778aeab06635aa26f03163432154a9369f](https://github.com/red-hat-data-services/MLServer/commit/6cbc62778aeab06635aa26f03163432154a9369f) |
-| Extracted | 2026-12-20T04:22:15Z |
+| Extracted | 2026-12-20T04:42:17Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

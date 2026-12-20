@@ -13,7 +13,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/rest-proxy](https://github.com/red-hat-data-services/rest-proxy) |
 | Commit | [bd45b21538ee00a9b930f8243caab1f51955d1eb](https://github.com/red-hat-data-services/rest-proxy/commit/bd45b21538ee00a9b930f8243caab1f51955d1eb) |
-| Extracted | 2026-12-20T04:22:58Z |
+| Extracted | 2026-12-20T04:42:44Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

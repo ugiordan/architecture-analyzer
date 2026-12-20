@@ -29,7 +29,7 @@
 | Repository | [opendatahub-io/model-registry-operator](https://github.com/opendatahub-io/model-registry-operator) |
 | Aliases | Model Registry operator |
 | Commit | [d797067f1a5be7ed5cafa54df2c6d86c32b078df](https://github.com/opendatahub-io/model-registry-operator/commit/d797067f1a5be7ed5cafa54df2c6d86c32b078df) |
-| Extracted | 2026-12-20T04:15:18Z |
+| Extracted | 2026-12-20T04:35:31Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 
@@ -38,7 +38,7 @@
 
 | Kind | Group | Version | Scope | Fields | Validation Rules | Discovery | Source |
 |------|-------|---------|-------|--------|------------------|-----------|--------|
-| ModelRegistry | modelregistry.opendatahub.io | v1beta1 | Namespaced | 113 | !(has(self.oauthProxy) &amp;&amp; has(self.kubeRBACProxy)), has(self.tlsCertificateSecret) == has(self.tlsKeySecret), has(self.tlsCertificateSecret) == has(self.tlsKeySecret), has(self.generateDeployment) &amp;&amp; self.generateDeployment ? true : (size(self.host) &gt; 0 \|\| size(self.hostAddress) &gt; 0), has(self.database) &amp;&amp; size(self.database) &gt; 0 ? has(self.username) &amp;&amp; size(self.username) &gt; 0 : true, !(has(self.generateDeployment) &amp;&amp; self.generateDeployment) \|\| ((!has(self.host) \|\| size(self.host) == 0) &amp;&amp; (!has(self.hostAddress) \|\| size(self.hostAddress) == 0)) | YAML | [`config/crd/bases/modelregistry.opendatahub.io_modelregistries.yaml`](https://github.com/opendatahub-io/model-registry-operator/blob/d797067f1a5be7ed5cafa54df2c6d86c32b078df/config/crd/bases/modelregistry.opendatahub.io_modelregistries.yaml) |
+| ModelRegistry | modelregistry.opendatahub.io | v1beta1 | Namespaced | 113 | !(has(self.oauthProxy) &amp;&amp; has(self.kubeRBACProxy)), has(self.tlsCertificateSecret) == has(self.tlsKeySecret), has(self.generateDeployment) &amp;&amp; self.generateDeployment ? true : (size(self.host) &gt; 0 \|\| size(self.hostAddress) &gt; 0), has(self.database) &amp;&amp; size(self.database) &gt; 0 ? has(self.username) &amp;&amp; size(self.username) &gt; 0 : true, !(has(self.generateDeployment) &amp;&amp; self.generateDeployment) \|\| ((!has(self.host) \|\| size(self.host) == 0) &amp;&amp; (!has(self.hostAddress) \|\| size(self.hostAddress) == 0)), has(self.tlsCertificateSecret) == has(self.tlsKeySecret) | YAML | [`config/crd/bases/modelregistry.opendatahub.io_modelregistries.yaml`](https://github.com/opendatahub-io/model-registry-operator/blob/d797067f1a5be7ed5cafa54df2c6d86c32b078df/config/crd/bases/modelregistry.opendatahub.io_modelregistries.yaml) |
 
 
 ## Webhooks
@@ -117,12 +117,12 @@
 **catalog-controller-manager / manager**
 
 - Ports: 9443/TCP (webhook-server), 8081/TCP (health)
-- Env: `ENABLE_WEBHOOKS=true`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_MODEL_METADATA_COLLECTION_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_PERFORMANCE_DATA_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_REGISTRY_OPERATOR_IMAGE=quay.io/opendatahub/model-registry-operator:latest`, `RELATED_IMAGE_POSTGRESQL_16_IMAGE=quay.io/sclorg/postgresql-16-c10s:latest`
+- Env: `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_MODEL_METADATA_COLLECTION_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_PERFORMANCE_DATA_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_REGISTRY_OPERATOR_IMAGE=quay.io/opendatahub/model-registry-operator:latest`, `RELATED_IMAGE_POSTGRESQL_16_IMAGE=quay.io/sclorg/postgresql-16-c10s:latest`, `ENABLE_WEBHOOKS=true`
 
 **model-registry-operator-controller-manager / manager**
 
 - Ports: 9443/TCP (webhook-server), 8443/TCP (https), 8081/TCP (health)
-- Env: `ENABLE_WEBHOOKS=true`, `RELATED_IMAGE_ODH_MODEL_METADATA_COLLECTION_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_POSTGRESQL_16_IMAGE=quay.io/sclorg/postgresql-16-c10s:latest`, `STORAGE_MIGRATION_SOURCE_VERSION=v1alpha1`, `STORAGE_MIGRATION_TARGET_VERSION=v1beta1`, `CREATE_AUTH_RESOURCES=true`, `OAUTH_PROXY_IMAGE=quay.io/openshift/origin-oauth-proxy:latest`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_MODEL_PERFORMANCE_DATA_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_REGISTRY_IMAGE=quay.io/opendatahub/model-registry:latest`, `RELATED_IMAGE_ODH_MODEL_REGISTRY_OPERATOR_IMAGE=quay.io/opendatahub/model-registry-operator:latest`
+- Env: `RELATED_IMAGE_ODH_MODEL_REGISTRY_IMAGE=quay.io/opendatahub/model-registry:latest`, `RELATED_IMAGE_ODH_MODEL_REGISTRY_OPERATOR_IMAGE=quay.io/opendatahub/model-registry-operator:latest`, `RELATED_IMAGE_POSTGRESQL_16_IMAGE=quay.io/sclorg/postgresql-16-c10s:latest`, `CREATE_AUTH_RESOURCES=true`, `STORAGE_MIGRATION_SOURCE_VERSION=v1alpha1`, `STORAGE_MIGRATION_TARGET_VERSION=v1beta1`, `ENABLE_WEBHOOKS=true`, `OAUTH_PROXY_IMAGE=quay.io/openshift/origin-oauth-proxy:latest`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`, `RELATED_IMAGE_ODH_MODEL_METADATA_COLLECTION_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`, `RELATED_IMAGE_ODH_MODEL_PERFORMANCE_DATA_IMAGE=quay.io/opendatahub/odh-model-metadata-collection:latest`
 
 **template-value / rest-container**
 

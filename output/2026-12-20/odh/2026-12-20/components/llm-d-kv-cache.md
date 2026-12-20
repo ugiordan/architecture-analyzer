@@ -17,7 +17,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/llm-d-kv-cache](https://github.com/opendatahub-io/llm-d-kv-cache) |
 | Commit | [e679cab81f3e1c6bb33e61727c6812cbb21303a1](https://github.com/opendatahub-io/llm-d-kv-cache/commit/e679cab81f3e1c6bb33e61727c6812cbb21303a1) |
-| Extracted | 2026-12-20T04:19:20Z |
+| Extracted | 2026-12-20T04:40:10Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

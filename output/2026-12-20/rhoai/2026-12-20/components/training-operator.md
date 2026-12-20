@@ -23,7 +23,7 @@
 | Repository | [red-hat-data-services/training-operator](https://github.com/red-hat-data-services/training-operator) |
 | Aliases | Training operator, Kubeflow Training operator |
 | Commit | [a7ba87c5aa4c79ccc9c8f8bc4eb0c99899a560bb](https://github.com/red-hat-data-services/training-operator/commit/a7ba87c5aa4c79ccc9c8f8bc4eb0c99899a560bb) |
-| Extracted | 2026-12-20T04:17:21Z |
+| Extracted | 2026-12-20T04:35:16Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

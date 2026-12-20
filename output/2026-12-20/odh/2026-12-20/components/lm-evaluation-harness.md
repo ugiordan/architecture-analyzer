@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/lm-evaluation-harness](https://github.com/opendatahub-io/lm-evaluation-harness) |
 | Commit | [7cabe0ef64d0facdf7cfdab049eedacfd1eaa17f](https://github.com/opendatahub-io/lm-evaluation-harness/commit/7cabe0ef64d0facdf7cfdab049eedacfd1eaa17f) |
-| Extracted | 2026-12-20T04:19:31Z |
+| Extracted | 2026-12-20T04:39:57Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

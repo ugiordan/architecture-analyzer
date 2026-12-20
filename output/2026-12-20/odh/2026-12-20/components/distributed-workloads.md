@@ -11,7 +11,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/distributed-workloads](https://github.com/opendatahub-io/distributed-workloads) |
 | Commit | [453001bd49277a2e413bd5432f7db070fa2002c7](https://github.com/opendatahub-io/distributed-workloads/commit/453001bd49277a2e413bd5432f7db070fa2002c7) |
-| Extracted | 2026-12-20T04:18:26Z |
+| Extracted | 2026-12-20T04:38:23Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

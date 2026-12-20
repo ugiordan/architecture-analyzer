@@ -6,7 +6,7 @@
       <commit sha="05683aab33eed443d864f36756109e9ca34b3e69"/>
     </repository>
     <component>kubeflow</component>
-    <extracted>2026-12-20T04:15:13Z</extracted>
+    <extracted>2026-12-20T04:35:13Z</extracted>
     <layer name="architecture"/>
   </head>
   <body>
@@ -1774,12 +1774,20 @@
         <to resource="api/v1/Notebook"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:802"/>
+        <to resource="apps/v1/StatefulSet"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:803"/>
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="NotebookReconciler" file="components/notebook-controller/controllers/notebook_controller.go:802"/>
-        <to resource="apps/v1/StatefulSet"/>
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:777"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:782"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:781"/>
@@ -1790,16 +1798,8 @@
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:777"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:779"/>
         <to resource="/v1/Secret"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:782"/>
-        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="OpenshiftNotebookReconciler" file="components/odh-notebook-controller/controllers/notebook_controller.go:780"/>

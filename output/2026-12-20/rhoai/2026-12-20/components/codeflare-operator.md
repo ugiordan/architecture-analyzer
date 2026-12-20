@@ -22,7 +22,7 @@
 | Repository | [red-hat-data-services/codeflare-operator](https://github.com/red-hat-data-services/codeflare-operator) |
 | Aliases | CodeFlare operator |
 | Commit | [464c7b13ebbfa0ddc2edecccd7fb0654f42d314a](https://github.com/red-hat-data-services/codeflare-operator/commit/464c7b13ebbfa0ddc2edecccd7fb0654f42d314a) |
-| Extracted | 2026-12-20T04:16:11Z |
+| Extracted | 2026-12-20T04:37:50Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

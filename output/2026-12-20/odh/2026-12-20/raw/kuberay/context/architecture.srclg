@@ -6,7 +6,7 @@
       <commit sha="e2b85bf7c3476dfd3224fa5cdaa67f235115eb53"/>
     </repository>
     <component>kuberay</component>
-    <extracted>2026-12-20T04:21:44Z</extracted>
+    <extracted>2026-12-20T04:41:45Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="python"/>
@@ -1505,6 +1505,10 @@
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:485"/>
+        <to resource="batch/v1/Job"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:484"/>
         <to resource="/v1/Service"/>
       </relationship>
@@ -1513,16 +1517,12 @@
         <to resource="ray/v1/RayCluster"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:485"/>
-        <to resource="batch/v1/Job"/>
+        <from function="RayServiceReconciler" file="ray-operator/controllers/ray/rayservice_controller.go:324"/>
+        <to resource="networking.k8s.io/v1/Ingress"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayServiceReconciler" file="ray-operator/controllers/ray/rayservice_controller.go:323"/>
         <to resource="/v1/Service"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="RayServiceReconciler" file="ray-operator/controllers/ray/rayservice_controller.go:324"/>
-        <to resource="networking.k8s.io/v1/Ingress"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayServiceReconciler" file="ray-operator/controllers/ray/rayservice_controller.go:322"/>

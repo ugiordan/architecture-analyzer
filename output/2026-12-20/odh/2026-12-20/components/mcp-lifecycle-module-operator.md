@@ -24,7 +24,7 @@
 | Repository | [opendatahub-io/mcp-lifecycle-module-operator](https://github.com/opendatahub-io/mcp-lifecycle-module-operator) |
 | Aliases | MCP Lifecycle Module operator, MCP Lifecycle operator |
 | Commit | [408aca44d28ff545d3f016f8404781d74e640d81](https://github.com/opendatahub-io/mcp-lifecycle-module-operator/commit/408aca44d28ff545d3f016f8404781d74e640d81) |
-| Extracted | 2026-12-20T04:15:26Z |
+| Extracted | 2026-12-20T04:35:32Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

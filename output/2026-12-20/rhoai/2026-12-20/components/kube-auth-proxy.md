@@ -14,7 +14,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/kube-auth-proxy](https://github.com/red-hat-data-services/kube-auth-proxy) |
 | Commit | [10771bc566401b9caf3e42dcb2862f87fbc22192](https://github.com/red-hat-data-services/kube-auth-proxy/commit/10771bc566401b9caf3e42dcb2862f87fbc22192) |
-| Extracted | 2026-12-20T04:18:31Z |
+| Extracted | 2026-12-20T04:39:02Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

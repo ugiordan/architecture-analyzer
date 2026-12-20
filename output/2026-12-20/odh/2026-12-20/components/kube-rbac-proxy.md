@@ -12,7 +12,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/kube-rbac-proxy](https://github.com/opendatahub-io/kube-rbac-proxy) |
 | Commit | [e42734a4a0a5ca2bc09f1ff97f79ffec18af9867](https://github.com/opendatahub-io/kube-rbac-proxy/commit/e42734a4a0a5ca2bc09f1ff97f79ffec18af9867) |
-| Extracted | 2026-12-20T04:20:59Z |
+| Extracted | 2026-12-20T04:41:39Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

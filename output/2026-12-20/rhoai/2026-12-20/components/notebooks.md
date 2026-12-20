@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/notebooks](https://github.com/red-hat-data-services/notebooks) |
 | Commit | [1e41a2f8d918387f298984542105043fb581ad7c](https://github.com/red-hat-data-services/notebooks/commit/1e41a2f8d918387f298984542105043fb581ad7c) |
-| Extracted | 2026-12-20T04:17:19Z |
+| Extracted | 2026-12-20T04:37:56Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

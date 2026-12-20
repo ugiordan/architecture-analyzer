@@ -12,7 +12,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/model-metadata-collection](https://github.com/red-hat-data-services/model-metadata-collection) |
 | Commit | [d82001e2da5549a8f2fd7b538b00b9f65db5d818](https://github.com/red-hat-data-services/model-metadata-collection/commit/d82001e2da5549a8f2fd7b538b00b9f65db5d818) |
-| Extracted | 2026-12-20T04:22:35Z |
+| Extracted | 2026-12-20T04:42:37Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

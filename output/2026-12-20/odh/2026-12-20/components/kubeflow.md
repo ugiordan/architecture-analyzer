@@ -21,7 +21,7 @@
 |-------|-------|
 | Repository | [opendatahub-io/kubeflow](https://github.com/opendatahub-io/kubeflow) |
 | Commit | [05683aab33eed443d864f36756109e9ca34b3e69](https://github.com/opendatahub-io/kubeflow/commit/05683aab33eed443d864f36756109e9ca34b3e69) |
-| Extracted | 2026-12-20T04:15:13Z |
+| Extracted | 2026-12-20T04:35:12Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

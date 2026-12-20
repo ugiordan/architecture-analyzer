@@ -14,8 +14,8 @@
 | Field | Value |
 |-------|-------|
 | Repository | [opendatahub-io/notebooks](https://github.com/opendatahub-io/notebooks) |
-| Commit | [a74230083667d5cb950fa12878a658135f04583d](https://github.com/opendatahub-io/notebooks/commit/a74230083667d5cb950fa12878a658135f04583d) |
-| Extracted | 2026-12-20T04:15:13Z |
+| Commit | [1a4eb2049ad8399fedf0e88d9e269efd907a1b6f](https://github.com/opendatahub-io/notebooks/commit/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f) |
+| Extracted | 2026-12-20T04:35:15Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 
@@ -24,13 +24,13 @@
 
 | Name | Type | Ports | Source |
 |------|------|-------|--------|
-| notebook | ClusterIP | 8888/TCP | [`jupyter/baseline/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/baseline/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/datascience/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/datascience/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/minimal/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/minimal/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/pytorch/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/pytorch/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/pytorch+llmcompressor/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/pytorch+llmcompressor/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/tensorflow/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/tensorflow/ubi9-python-3.12/kustomize/base/service.yaml) |
-| notebook | ClusterIP | 8888/TCP | [`jupyter/universal/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/jupyter/universal/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/baseline/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/baseline/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/datascience/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/datascience/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/minimal/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/minimal/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/pytorch/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/pytorch/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/pytorch+llmcompressor/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/pytorch+llmcompressor/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/tensorflow/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/tensorflow/ubi9-python-3.12/kustomize/base/service.yaml) |
+| notebook | ClusterIP | 8888/TCP | [`jupyter/universal/ubi9-python-3.12/kustomize/base/service.yaml`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/jupyter/universal/ubi9-python-3.12/kustomize/base/service.yaml) |
 
 
 ## Deployments
@@ -150,43 +150,43 @@
 
 | Operation | Resource Kind | Source |
 |-----------|-------------|--------|
-| kind_ref |  | [`ci/cached-builds/konflux_generate_component_build_pipelines.py:86`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/cached-builds/konflux_generate_component_build_pipelines.py#L86) |
-| create |  | [`tests/containers/podman_machine_utils.py:105`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/podman_machine_utils.py#L105) |
-| create |  | [`manifests/tools/backfill_rhoai_params_tags.py:111`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/manifests/tools/backfill_rhoai_params_tags.py#L111) |
-| create |  | [`ntb/strings.py:155`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ntb/strings.py#L155) |
-| create |  | [`scripts/cve/create_cve_trackers.py:470`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/create_cve_trackers.py#L470) |
-| create |  | [`scripts/cve/create_cve_trackers.py:503`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/create_cve_trackers.py#L503) |
-| create |  | [`ci/check-image-availability.py:351`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/check-image-availability.py#L351) |
-| delete |  | [`tests/containers/conftest.py:361`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/conftest.py#L361) |
-| delete |  | [`scripts/cve/jira_auth.py:214`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/jira_auth.py#L214) |
-| get |  | [`tests/containers/kubernetes_utils.py:232`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/kubernetes_utils.py#L232) |
-| get |  | [`tests/containers/docker_utils.py:247`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/docker_utils.py#L247) |
-| get |  | [`ci/cached-builds/has_tests.py:41`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/cached-builds/has_tests.py#L41) |
-| get |  | [`ci/cached-builds/konflux_generate_component_build_pipelines.py:801`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/cached-builds/konflux_generate_component_build_pipelines.py#L801) |
-| get |  | [`base-images/copr/src/copr_rebuild/copr_client.py:330`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/base-images/copr/src/copr_rebuild/copr_client.py#L330) |
-| get |  | [`tests/containers/kubernetes_utils.py:50`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/kubernetes_utils.py#L50) |
-| get |  | [`scripts/cve/create_cve_trackers.py:191`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/create_cve_trackers.py#L191) |
-| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:136`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L136) |
-| get |  | [`tests/containers/conftest.py:151`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/conftest.py#L151) |
-| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:781`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L781) |
-| get |  | [`scripts/cve/classify_ticket.py:400`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/classify_ticket.py#L400) |
-| get |  | [`ci/agentic-reviewer/src/odh_ci_agent/github_actions_tools.py:258`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/agentic-reviewer/src/odh_ci_agent/github_actions_tools.py#L258) |
-| get |  | [`scripts/notebook_info/org_pulse.py:43`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/notebook_info/org_pulse.py#L43) |
-| get |  | [`ci/check-image-availability.py:36`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/check-image-availability.py#L36) |
-| get |  | [`ntb/strings.py:159`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ntb/strings.py#L159) |
-| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:302`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L302) |
-| get |  | [`base-images/copr/src/copr_rebuild/rebuild.py:51`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/base-images/copr/src/copr_rebuild/rebuild.py#L51) |
-| get |  | [`scripts/cve/jira_auth.py:190`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/jira_auth.py#L190) |
-| get |  | [`tests/containers/conftest.py:334`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/conftest.py#L334) |
-| get |  | [`tests/containers/conftest.py:325`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/conftest.py#L325) |
-| get |  | [`tests/containers/docker_utils.py:83`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/docker_utils.py#L83) |
-| list |  | [`ci/cached-builds/gen_gha_matrix_jobs.py:255`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/cached-builds/gen_gha_matrix_jobs.py#L255) |
-| list |  | [`tests/containers/kubernetes_utils.py:307`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/kubernetes_utils.py#L307) |
-| list |  | [`scripts/cve/cve_due_dates.py:334`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/cve_due_dates.py#L334) |
-| list |  | [`scripts/cve/create_cve_trackers.py:641`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/create_cve_trackers.py#L641) |
-| list |  | [`scripts/cve/cve_due_dates.py:307`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/scripts/cve/cve_due_dates.py#L307) |
-| list |  | [`tests/containers/kubernetes_utils.py:219`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/kubernetes_utils.py#L219) |
-| list |  | [`manifests/tools/rollout_tag_on_imagestreams.py:309`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/manifests/tools/rollout_tag_on_imagestreams.py#L309) |
-| patch |  | [`ci/agentic-reviewer/src/odh_ci_agent/prepare_ci_run_context.py:25`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/ci/agentic-reviewer/src/odh_ci_agent/prepare_ci_run_context.py#L25) |
-| import |  | [`tests/containers/kubernetes_utils.py:12`](https://github.com/opendatahub-io/notebooks/blob/a74230083667d5cb950fa12878a658135f04583d/tests/containers/kubernetes_utils.py#L12) |
+| kind_ref |  | [`ci/cached-builds/konflux_generate_component_build_pipelines.py:86`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/cached-builds/konflux_generate_component_build_pipelines.py#L86) |
+| create |  | [`tests/containers/podman_machine_utils.py:105`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/podman_machine_utils.py#L105) |
+| create |  | [`manifests/tools/backfill_rhoai_params_tags.py:111`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/manifests/tools/backfill_rhoai_params_tags.py#L111) |
+| create |  | [`ntb/strings.py:155`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ntb/strings.py#L155) |
+| create |  | [`scripts/cve/create_cve_trackers.py:470`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/create_cve_trackers.py#L470) |
+| create |  | [`scripts/cve/create_cve_trackers.py:503`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/create_cve_trackers.py#L503) |
+| create |  | [`ci/check-image-availability.py:351`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/check-image-availability.py#L351) |
+| delete |  | [`tests/containers/conftest.py:361`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/conftest.py#L361) |
+| delete |  | [`scripts/cve/jira_auth.py:214`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/jira_auth.py#L214) |
+| get |  | [`tests/containers/kubernetes_utils.py:232`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/kubernetes_utils.py#L232) |
+| get |  | [`tests/containers/docker_utils.py:247`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/docker_utils.py#L247) |
+| get |  | [`ci/cached-builds/has_tests.py:41`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/cached-builds/has_tests.py#L41) |
+| get |  | [`ci/cached-builds/konflux_generate_component_build_pipelines.py:801`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/cached-builds/konflux_generate_component_build_pipelines.py#L801) |
+| get |  | [`base-images/copr/src/copr_rebuild/copr_client.py:330`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/base-images/copr/src/copr_rebuild/copr_client.py#L330) |
+| get |  | [`tests/containers/kubernetes_utils.py:50`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/kubernetes_utils.py#L50) |
+| get |  | [`scripts/cve/create_cve_trackers.py:191`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/create_cve_trackers.py#L191) |
+| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:136`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L136) |
+| get |  | [`tests/containers/conftest.py:151`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/conftest.py#L151) |
+| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:781`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L781) |
+| get |  | [`scripts/cve/classify_ticket.py:400`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/classify_ticket.py#L400) |
+| get |  | [`ci/agentic-reviewer/src/odh_ci_agent/github_actions_tools.py:258`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/agentic-reviewer/src/odh_ci_agent/github_actions_tools.py#L258) |
+| get |  | [`scripts/notebook_info/org_pulse.py:43`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/notebook_info/org_pulse.py#L43) |
+| get |  | [`ci/check-image-availability.py:36`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/check-image-availability.py#L36) |
+| get |  | [`ntb/strings.py:159`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ntb/strings.py#L159) |
+| get |  | [`prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py:302`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/prefetch-input/elyra-v4.3.1/elyra/kfp/bootstrapper.py#L302) |
+| get |  | [`base-images/copr/src/copr_rebuild/rebuild.py:51`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/base-images/copr/src/copr_rebuild/rebuild.py#L51) |
+| get |  | [`scripts/cve/jira_auth.py:190`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/jira_auth.py#L190) |
+| get |  | [`tests/containers/conftest.py:334`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/conftest.py#L334) |
+| get |  | [`tests/containers/conftest.py:325`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/conftest.py#L325) |
+| get |  | [`tests/containers/docker_utils.py:83`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/docker_utils.py#L83) |
+| list |  | [`ci/cached-builds/gen_gha_matrix_jobs.py:255`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/cached-builds/gen_gha_matrix_jobs.py#L255) |
+| list |  | [`tests/containers/kubernetes_utils.py:307`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/kubernetes_utils.py#L307) |
+| list |  | [`scripts/cve/cve_due_dates.py:334`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/cve_due_dates.py#L334) |
+| list |  | [`scripts/cve/create_cve_trackers.py:641`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/create_cve_trackers.py#L641) |
+| list |  | [`scripts/cve/cve_due_dates.py:307`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/scripts/cve/cve_due_dates.py#L307) |
+| list |  | [`tests/containers/kubernetes_utils.py:219`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/kubernetes_utils.py#L219) |
+| list |  | [`manifests/tools/rollout_tag_on_imagestreams.py:309`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/manifests/tools/rollout_tag_on_imagestreams.py#L309) |
+| patch |  | [`ci/agentic-reviewer/src/odh_ci_agent/prepare_ci_run_context.py:25`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/ci/agentic-reviewer/src/odh_ci_agent/prepare_ci_run_context.py#L25) |
+| import |  | [`tests/containers/kubernetes_utils.py:12`](https://github.com/opendatahub-io/notebooks/blob/1a4eb2049ad8399fedf0e88d9e269efd907a1b6f/tests/containers/kubernetes_utils.py#L12) |
 

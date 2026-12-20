@@ -6,7 +6,7 @@
       <commit sha="55f18151cf4eae5575080461104b4dd91ff555a2"/>
     </repository>
     <component>kuberay</component>
-    <extracted>2026-12-20T04:21:58Z</extracted>
+    <extracted>2026-12-20T04:41:52Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -3924,12 +3924,12 @@
         <to resource="ray/v1/RayService"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="AuthenticationController" file="ray-operator/controllers/ray/authentication_controller.go:1055"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="AuthenticationController" file="ray-operator/controllers/ray/authentication_controller.go:1058"/>
         <to resource="route/v1/Route"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AuthenticationController" file="ray-operator/controllers/ray/authentication_controller.go:1055"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
         <from function="AuthenticationController" file="ray-operator/controllers/ray/authentication_controller.go:1056"/>
@@ -3948,28 +3948,28 @@
         <to resource="monitoring/v1/PodMonitor"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2071"/>
-        <to resource="/v1/PersistentVolumeClaim"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2068"/>
-        <to resource="/v1/Pod"/>
+        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2069"/>
+        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2070"/>
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2069"/>
-        <to resource="/v1/Service"/>
+        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2068"/>
+        <to resource="/v1/Pod"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:256"/>
-        <to resource="/v1/ConfigMap"/>
+        <from function="RayClusterReconciler" file="ray-operator/controllers/ray/raycluster_controller.go:2071"/>
+        <to resource="/v1/PersistentVolumeClaim"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:255"/>
-        <to resource="/v1/Service"/>
+        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:257"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:254"/>
+        <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:259"/>
@@ -3980,12 +3980,16 @@
         <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:254"/>
-        <to resource="apps/v1/Deployment"/>
+        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:255"/>
+        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:257"/>
-        <to resource="/v1/ServiceAccount"/>
+        <from function="RayHistoryServerController" file="ray-operator/controllers/ray/rayhistoryserver_controller.go:256"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:917"/>
+        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:918"/>
@@ -3994,10 +3998,6 @@
       <relationship kind="Owns">
         <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:916"/>
         <to resource="ray/v1/RayCluster"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="RayJobReconciler" file="ray-operator/controllers/ray/rayjob_controller.go:917"/>
-        <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="RayServiceReconciler" file="ray-operator/controllers/ray/rayservice_controller.go:839"/>

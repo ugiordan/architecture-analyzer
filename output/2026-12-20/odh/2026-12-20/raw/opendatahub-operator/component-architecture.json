@@ -6,7 +6,7 @@
   ],
   "repo": "opendatahub-io/opendatahub-operator",
   "commit_sha": "fb533adf79cc3fc775a92497c1a471780e72e51a",
-  "extracted_at": "2026-12-20T04:15:25Z",
+  "extracted_at": "2026-12-20T04:35:19Z",
   "analyzer_version": "ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886",
   "schema_version": "2",
   "crds": [
@@ -85,16 +85,16 @@
       ],
       "fields_count": 231,
       "validation_rules": [
+        "self == oldSelf",
         "self.split('/').all(p, p != '.' \u0026\u0026 p != '..')",
         "self.managementState != 'Managed' || has(self.cacheSize)",
         "self.managementState != 'Managed' || (has(self.nodeNames) \u0026\u0026 size(self.nodeNames) \u003e 0) || (has(self.nodeSelector) \u0026\u0026 ((has(self.nodeSelector.matchLabels) \u0026\u0026 size(self.nodeSelector.matchLabels) \u003e 0) || (has(self.nodeSelector.matchExpressions) \u0026\u0026 size(self.nodeSelector.matchExpressions) \u003e 0)))",
         "!(has(self.nodeNames) \u0026\u0026 has(self.nodeSelector))",
-        "self == oldSelf",
+        "(!has(self.managementState) || self.managementState != 'Managed') || (oldSelf.instancesNamespace == '') || (!has(oldSelf.managementState) || oldSelf.managementState != 'Managed') || (self.instancesNamespace == oldSelf.instancesNamespace)",
         "!has(self.managementState) || self.managementState != 'Managed' || !has(oldSelf.managementState) || oldSelf.managementState != 'Managed' || !has(oldSelf.__namespace__) || oldSelf.__namespace__ == '' || (has(self.__namespace__) \u0026\u0026 self.__namespace__ == oldSelf.__namespace__)",
-        "self.trim() != ''",
-        "self.trim() != ''",
         "self.all(audience, audience.trim() != '')",
-        "(!has(self.managementState) || self.managementState != 'Managed') || (oldSelf.instancesNamespace == '') || (!has(oldSelf.managementState) || oldSelf.managementState != 'Managed') || (self.instancesNamespace == oldSelf.instancesNamespace)"
+        "self.trim() != ''",
+        "self.trim() != ''"
       ],
       "source": "config/crd/bases/datasciencecluster.opendatahub.io_datascienceclusters.yaml"
     },
@@ -121,9 +121,6 @@
         "has(self.alerting) ? has(self.metrics.storage)  : true",
         "!has(self.collectorReplicas) || (self.collectorReplicas \u003e 0 \u0026\u0026 ((has(self.metrics) \u0026\u0026 (has(self.metrics.storage) || (has(self.metrics.exporters) \u0026\u0026 size(self.metrics.exporters) \u003e 0))) || has(self.traces)))",
         "has(self.logs) ? has(self.logs.storage) : true",
-        "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
-        "!('otlphttp/loki' in self)",
-        "size(self) \u003c= 10",
         "has(self.storage) || !has(self.replicas) || self.replicas == 0",
         "!('prometheus' in self)",
         "!('otlp/tempo' in self)",
@@ -131,7 +128,10 @@
         "self == oldSelf",
         "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
         "self.backend != 'pv' ? (has(self.secret) \u0026\u0026 self.secret != \"\") : true",
-        "self.backend != 'pv' ? !has(self.size) : true"
+        "self.backend != 'pv' ? !has(self.size) : true",
+        "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
+        "!('otlphttp/loki' in self)",
+        "size(self) \u003c= 10"
       ],
       "source": "config/crd/bases/dscinitialization.opendatahub.io_dscinitializations.yaml"
     },
@@ -196,12 +196,12 @@
       "validation_rules": [
         "self.metadata.name == 'default-gateway'",
         "!has(self.ingressMode) || self.ingressMode != 'LoadBalancer' || !has(self.ocpRoute)",
+        "url(self).getHostname() != ''",
+        "duration(self) \u003e duration('0s') \u0026\u0026 duration(self) \u003c= duration('2147483647ms')",
         "self != 'data-science-gateway' \u0026\u0026 self != 'rh-ai-gateway'",
         "has(self.name) \u0026\u0026 size(self.name) \u003e 0",
         "size(self.key) \u003e 0",
-        "!has(self.optional) || !self.optional",
-        "duration(self) \u003e duration('0s') \u0026\u0026 duration(self) \u003c= duration('2147483647ms')",
-        "url(self).getHostname() != ''"
+        "!has(self.optional) || !self.optional"
       ],
       "source": "config/crd/bases/services.platform.opendatahub.io_gatewayconfigs.yaml"
     }
@@ -4849,7 +4849,7 @@
       }
     ],
     "issues": [
-      "k8s.io modules span multiple minor versions: v0.35 (k8s.io/apimachinery, k8s.io/client-go, k8s.io/apimachinery, k8s.io/client-go, k8s.io/api, k8s.io/apimachinery, k8s.io/client-go, k8s.io/api, k8s.io/apimachinery, k8s.io/client-go); v0.36 (k8s.io/api, k8s.io/apimachinery, k8s.io/client-go); v0.37 (k8s.io/api, k8s.io/apiextensions-apiserver, k8s.io/apimachinery, k8s.io/client-go)"
+      "k8s.io modules span multiple minor versions: v0.37 (k8s.io/api, k8s.io/apiextensions-apiserver, k8s.io/apimachinery, k8s.io/client-go); v0.35 (k8s.io/apimachinery, k8s.io/client-go, k8s.io/apimachinery, k8s.io/client-go, k8s.io/api, k8s.io/apimachinery, k8s.io/client-go, k8s.io/api, k8s.io/apimachinery, k8s.io/client-go); v0.36 (k8s.io/api, k8s.io/apimachinery, k8s.io/client-go)"
     ]
   },
   "secrets_referenced": [

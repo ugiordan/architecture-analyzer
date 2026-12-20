@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/batch-gateway](https://github.com/red-hat-data-services/batch-gateway) |
 | Commit | [e7253e0ba125e5ed9af8107807db43450bb863ee](https://github.com/red-hat-data-services/batch-gateway/commit/e7253e0ba125e5ed9af8107807db43450bb863ee) |
-| Extracted | 2026-12-20T04:21:31Z |
+| Extracted | 2026-12-20T04:41:35Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

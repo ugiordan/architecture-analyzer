@@ -24,7 +24,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/kuberay](https://github.com/red-hat-data-services/kuberay) |
 | Commit | [55f18151cf4eae5575080461104b4dd91ff555a2](https://github.com/red-hat-data-services/kuberay/commit/55f18151cf4eae5575080461104b4dd91ff555a2) |
-| Extracted | 2026-12-20T04:19:58Z |
+| Extracted | 2026-12-20T04:40:13Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

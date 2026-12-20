@@ -15,7 +15,7 @@
 |-------|-------|
 | Repository | [red-hat-data-services/lm-evaluation-harness](https://github.com/red-hat-data-services/lm-evaluation-harness) |
 | Commit | [02cca04ea3d37981241b05a8766862a18925d1e0](https://github.com/red-hat-data-services/lm-evaluation-harness/commit/02cca04ea3d37981241b05a8766862a18925d1e0) |
-| Extracted | 2026-12-20T04:20:59Z |
+| Extracted | 2026-12-20T04:41:16Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 

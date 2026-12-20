@@ -20,7 +20,7 @@
 | Repository | [opendatahub-io/trainer-operator](https://github.com/opendatahub-io/trainer-operator) |
 | Aliases | Trainer operator, Kubeflow Trainer operator |
 | Commit | [4de61eec63c10b9144fb82e75fe8469eb039b73c](https://github.com/opendatahub-io/trainer-operator/commit/4de61eec63c10b9144fb82e75fe8469eb039b73c) |
-| Extracted | 2026-12-20T04:15:19Z |
+| Extracted | 2026-12-20T04:35:22Z |
 | Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
 | Data Coverage | full |
 
