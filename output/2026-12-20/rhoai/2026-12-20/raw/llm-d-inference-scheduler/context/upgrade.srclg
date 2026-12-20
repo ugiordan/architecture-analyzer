@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/llm-d-inference-scheduler">
+      <commit sha="2b0d4673041770dd214d0e36ec13b7475110901e"/>
+    </repository>
+    <component>llm-d-inference-scheduler</component>
+    <extracted>2026-12-20T04:22:12Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="client-go/applyconfiguration/utils.go" language="go">
+        <function name="NewTypeConverter" kind="function">
+          <source line="46"/>
+          <params>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func NewTypeConverter(scheme *runtime.Scheme) managedfields.TypeConverter {
+	return managedfields.NewSchemeTypeConverter(scheme, internal.Parser())
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requestcontrol/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" language="go">
+        <function name="testConvertXGBoostJSON" kind="function">
+          <source line="1359"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="tree" type="any"/>
+          </params>
+          <metrics complexity="8" lines="41"/>
+          <code><![CDATA[func testConvertXGBoostJSON(t *testing.T, tree any) {
+	featureMap := map[string]int{
+		"kv_cache_percentage":  0,
+		"input_token_length":   1,
+		"num_request_waiting":  2,
+		"num_request_running":  3,
+		"num_tokens_generated": 4,
+		"prefix_cache_score":   5, // Added prefix cache score mapping
+	}
+
+	t.Log("Testing XGBoost JSON conversion...")
+
+	treeMap, ok := tree.(map[string]any)
+	if !ok {
+		t.Log("Tree is not a map[string]interface{}")
+		return
+	}
+
+	// Check if split field exists and what type it is
+	if split, exists := treeMap["split"]; exists {
+		t.Logf("Split field exists: %T = %v", split, split)
+
+		switch splitVal := split.(type) {
+		case string:
+			t.Logf("Split is string: '%s'", splitVal)
+			if featureIdx, found := featureMap[splitVal]; found {
+				t.Logf("Found feature index for '%s': %d", splitVal, featureIdx)
+			} else {
+				t.Logf("Feature '%s' not found in feature map", splitVal)
+			}
+		case float64:
+			t.Logf("Split is float64: %v (already numeric, no conversion needed)", splitVal)
+		case int:
+			t.Logf("Split is int: %v (already numeric, no conversion needed)", splitVal)
+		default:
+			t.Logf("Split is unexpected type: %T = %v", splitVal, splitVal)
+		}
+	} else {
+		t.Log("Split field does not exist")
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" language="go">
+        <function name="convertMMFeaturesToUpstream" kind="function">
+          <source line="307"/>
+          <params>
+            <param name="src" type="*tokenization.MultiModalFeatures"/>
+          </params>
+          <metrics complexity="7" lines="30"/>
+          <code><![CDATA[func convertMMFeaturesToUpstream(src *tokenization.MultiModalFeatures) []fwkrh.MultiModalFeature {
+	if src == nil || len(src.MMHashes) == 0 {
+		return nil
+	}
+
+	var items []fwkrh.MultiModalFeature
+	for modality, hashes := range src.MMHashes {
+		ranges, ok := src.MMPlaceholders[modality]
+		if !ok {
+			continue
+		}
+		n := len(hashes)
+		if len(ranges) < n {
+			n = len(ranges)
+		}
+		for i := 0; i < n; i++ {
+			items = append(items, fwkrh.MultiModalFeature{
+				Modality: fwkrh.Modality(modality),
+				Hash:     hashes[i],
+				Offset:   ranges[i].Offset,
+				Length:   ranges[i].Length,
+			})
+		}
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].Offset < items[j].Offset })
+	return items
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertMMFeaturesFromUpstream" kind="function">
+          <source line="340"/>
+          <params>
+            <param name="features" type="[]fwkrh.MultiModalFeature"/>
+          </params>
+          <metrics complexity="3" lines="16"/>
+          <code><![CDATA[func ConvertMMFeaturesFromUpstream(features []fwkrh.MultiModalFeature) (map[string][]string, map[string][]kvblock.PlaceholderRange) {
+	if len(features) == 0 {
+		return nil, nil
+	}
+	hashes := make(map[string][]string)
+	ranges := make(map[string][]kvblock.PlaceholderRange)
+	for _, f := range features {
+		k := string(f.Modality)
+		hashes[k] = append(hashes[k], f.Hash)
+		ranges[k] = append(ranges[k], kvblock.PlaceholderRange{
+			Offset: f.Offset,
+			Length: f.Length,
+		})
+	}
+	return hashes, ranges
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" language="go">
+        <function name="TestConvertMMFeaturesRoundTrip" kind="function">
+          <source line="378"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="17"/>
+          <code><![CDATA[func TestConvertMMFeaturesRoundTrip(t *testing.T) {
+	src := &tokenization.MultiModalFeatures{
+		MMHashes: map[string][]string{"image": {"h1", "h2"}},
+		MMPlaceholders: map[string][]kvblock.PlaceholderRange{
+			"image": {{Offset: 1, Length: 2}, {Offset: 10, Length: 3}},
+		},
+	}
+	upstream := convertMMFeaturesToUpstream(src)
+	require.Len(t, upstream, 2)
+
+	hashes, ranges := ConvertMMFeaturesFromUpstream(upstream)
+	assert.Equal(t, []string{"h1", "h2"}, hashes["image"])
+	assert.Equal(t,
+		[]kvblock.PlaceholderRange{{Offset: 1, Length: 2}, {Offset: 10, Length: 3}},
+		ranges["image"],
+	)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertMMFeaturesNil" kind="function">
+          <source line="396"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func TestConvertMMFeaturesNil(t *testing.T) {
+	assert.Nil(t, convertMMFeaturesToUpstream(nil))
+	assert.Nil(t, convertMMFeaturesToUpstream(&tokenization.MultiModalFeatures{}))
+	h, r := ConvertMMFeaturesFromUpstream(nil)
+	assert.Nil(t, h)
+	assert.Nil(t, r)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" language="go">
+        <function name="convertToInferenceRequestBody" kind="function">
+          <source line="203"/>
+          <params>
+            <param name="pbReq" type="*pb.GenerateRequest"/>
+          </params>
+          <metrics complexity="5" lines="34"/>
+          <code><![CDATA[func convertToInferenceRequestBody(pbReq *pb.GenerateRequest) (*fwkrh.InferenceRequestBody, error) {
+	var body *fwkrh.InferenceRequestBody
+	switch pbReq.Input.(type) {
+	case *pb.GenerateRequest_Text:
+		body = &fwkrh.InferenceRequestBody{
+			Completions: &fwkrh.CompletionsRequest{
+				Prompt: fwkrh.Prompt{Raw: pbReq.GetText()},
+			},
+			Payload: fwkrh.PayloadProto{Message: pbReq},
+		}
+	case *pb.GenerateRequest_Tokenized:
+		tokenized := pbReq.GetTokenized()
+		if tokenized == nil {
+			return nil, errors.New("missing tokenized input")
+		}
+		inputIDs := tokenized.GetInputIds()
+		copiedTokenIDsInt := make([]uint32, len(inputIDs))
+		copy(copiedTokenIDsInt, inputIDs)
+		body = &fwkrh.InferenceRequestBody{
+			Completions: &fwkrh.CompletionsRequest{
+				Prompt: fwkrh.Prompt{TokenIDs: copiedTokenIDsInt},
+			},
+			Payload: fwkrh.PayloadProto{Message: pbReq},
+			TokenizedPrompt: &fwkrh.TokenizedPrompt{
+				PerPromptTokens:    [][]uint32{copiedTokenIDsInt},
+				MultiModalFeatures: convertMultiModalFeatures(pbReq.GetMmInputs()),
+			},
+		}
+	default:
+		return nil, errors.New("not supported request inputType")
+	}
+	body.Stream = pbReq.GetStream()
+	return body, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertMultiModalFeatures" kind="function">
+          <source line="238"/>
+          <params>
+            <param name="mmInputs" type="*pb.MultimodalInputs"/>
+          </params>
+          <metrics complexity="6" lines="32"/>
+          <code><![CDATA[func convertMultiModalFeatures(mmInputs *pb.MultimodalInputs) []fwkrh.MultiModalFeature {
+	if mmInputs == nil {
+		return nil
+	}
+
+	placeholders := mmInputs.GetMmPlaceholders()
+	if len(placeholders) == 0 {
+		return nil
+	}
+
+	hashes := mmInputs.GetMmHashes()
+	features := make([]fwkrh.MultiModalFeature, 0, len(placeholders))
+	for i, placeholder := range placeholders {
+		hash := ""
+		if i < len(hashes) {
+			hash = hashes[i]
+		}
+
+		feature := fwkrh.MultiModalFeature{
+			Modality: fwkrh.ModalityImage,
+			Hash:     hash,
+		}
+		if placeholder != nil {
+			feature.Offset = int(placeholder.GetOffset())
+			feature.Length = int(placeholder.GetLength())
+		}
+
+		features = append(features, feature)
+	}
+
+	return features
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertEmbedToInferenceRequestBody" kind="function">
+          <source line="271"/>
+          <params>
+            <param name="pbReq" type="*pb.EmbedRequest"/>
+          </params>
+          <metrics complexity="2" lines="19"/>
+          <code><![CDATA[func convertEmbedToInferenceRequestBody(pbReq *pb.EmbedRequest) (*fwkrh.InferenceRequestBody, error) {
+	var body *fwkrh.InferenceRequestBody
+	if pbReq.Tokenized != nil {
+		inputIDs := pbReq.GetTokenized().InputIds
+		tokenIDs := make([]uint32, len(inputIDs))
+		copy(tokenIDs, inputIDs)
+		body = &fwkrh.InferenceRequestBody{
+			Embeddings: &fwkrh.EmbeddingsRequest{
+				Input: fwkrh.EmbeddingsInput{
+					TokenIDs: tokenIDs,
+				},
+			},
+			Payload: fwkrh.PayloadProto{Message: pbReq},
+		}
+	} else {
+		return nil, errors.New("missing tokenized input in EmbedRequest")
+	}
+	return body, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convertEmbedToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="103" resolved="false"/>
+        <to function="convertEmbedToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="271"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMultiModalFeatures" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="228" resolved="false"/>
+        <to function="convertMultiModalFeatures" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="238"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tokenizer.ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/preciseprefixcache/blockkeys.go" line="81" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="340"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/backend.go" line="123" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" line="398" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/backend.go" line="119" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" line="397" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/estimate.go" line="54" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" line="385" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="307"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testConvertXGBoostJSON" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" line="1352" resolved="false"/>
+        <to function="testConvertXGBoostJSON" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" line="1359"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" line="388" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="340"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer_test.go" line="399" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requestcontrol/dataproducer/tokenizer/tokenizer.go" line="340"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="applyconfiguration.NewTypeConverter" file="client-go/clientset/versioned/fake/clientset_generated.go" line="90" resolved="false"/>
+        <to function="NewTypeConverter" file="client-go/applyconfiguration/utils.go" line="46"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="115" resolved="false"/>
+        <to function="convertToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="203"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/monitoring_network_policy_odh.go" language="go">
+        <function name="reconcileNetworkPolicies" kind="function">
+          <source line="192"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileNetworkPolicies(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	// Baseline policies are independent of Prometheus resource reconciliation,
+	// so LLMISVC_MONITORING_DISABLED only removes monitoring peers; it must not
+	// disable workload policy coverage.
+	return reconcileLLMISVCNetworkPolicies(ctx, r, llmSvc, config)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

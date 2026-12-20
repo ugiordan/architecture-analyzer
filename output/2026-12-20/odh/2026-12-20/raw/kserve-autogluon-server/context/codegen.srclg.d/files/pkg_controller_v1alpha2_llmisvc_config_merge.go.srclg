@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve-autogluon-server</component>
+    <layer name="codegen"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="codegen">
+      <file path="pkg/controller/v1alpha2/llmisvc/config_merge.go" language="go">
+        <function name="combineBaseRefsConfig" kind="function">
+          <source line="169"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="reconcilerConfig" type="*Config"/>
+          </params>
+          <metrics complexity="78" lines="247"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) combineBaseRefsConfig(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, reconcilerConfig *Config, opts ...CombineOption) (*CombinedConfig, error) {
+	options := &combineOptions{}
+	for _, opt := range opts {
+		opt(options)
+	}
+	logger := log.FromContext(ctx).WithName("combineBaseRefsConfig")
+
+	wr := &WellKnownConfigResolver{}
+	wr.Attach(llmSvc)
+
+	// Creates the initial spec with the merged BaseRefs, so that we know what's "Enabled".
+	resolvedSpec := *llmSvc.Spec.DeepCopy()
+	for _, ref := range llmSvc.Spec.BaseRefs {
+		cfg, err := r.getConfig(ctx, llmSvc, ref.Name)
+		if err != nil {
+			return nil, err
+		}
+		if cfg != nil {
+			var resolvedErr error
+			resolvedSpec, resolvedErr = mergeSpecs(ctx, resolvedSpec, cfg.Spec)
+			if resolvedErr != nil {
+				return nil, fmt.Errorf("failed to merge specs: %w", resolvedErr)
+			}
+		}
+	}
+
+	if resolvedSpec.Model.Name != nil {
+		// If original model name was defaulted check if it was not substituted by baseRef
+		llmSvc.Spec.Model.Name = resolvedSpec.Model.Name
+	}
+
+	logger.V(2).Info("Resolved spec", "spec", resolvedSpec)
+
+	refs := make([]corev1.LocalObjectReference, 0, len(llmSvc.Spec.BaseRefs))
+	if resolvedSpec.Router != nil && resolvedSpec.Router.Scheduler != nil && !resolvedSpec.Router.Scheduler.Pool.HasRef() {
+		refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configRouterSchedulerName)})
+	}
+	if resolvedSpec.Router != nil && resolvedSpec.Router.Route != nil && !resolvedSpec.Router.Route.HTTP.HasRefs() {
+		// For the HTTP route configuration we don't use versioned defaults since this configuration depends on the
+		// GW API provider version.
+		refs = append(refs, corev1.LocalObjectReference{Name: configRouterRouteName})
+	}
+
+	if resolvedSpec.Prefill != nil { // P/D
+		// Prefill
+		switch {
+		case resolvedSpec.Prefill.Worker == nil:
+			// single-node prefill
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configPrefillTemplateName)})
+		case resolvedSpec.Prefill.Worker != nil && resolvedSpec.Prefill.Parallelism.IsDataParallel():
+			// multi-node Data Parallel prefill
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configPrefillWorkerDataParallelName)})
+		case resolvedSpec.Prefill.Worker != nil && resolvedSpec.Prefill.Parallelism.IsPipelineParallel():
+			// multi-node Pipeline Parallel prefill
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configPrefillWorkerPipelineParallelName)})
+		}
+		// Decode
+		switch {
+		case resolvedSpec.Worker == nil:
+			// single-node decode
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configDecodeTemplateName)})
+		case resolvedSpec.Worker != nil && resolvedSpec.Parallelism.IsDataParallel():
+			// multi-node Data Parallel decode
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configDecodeWorkerDataParallelName)})
+		case resolvedSpec.Worker != nil && resolvedSpec.Parallelism.IsPipelineParallel():
+			// multi-node Pipeline Parallel decode
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configDecodeWorkerPipelineParallelName)})
+		}
+	} else { // Non P/D
+		switch {
+		case resolvedSpec.Worker == nil:
+			// single-node
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configTemplateName)})
+		case resolvedSpec.Worker != nil && resolvedSpec.Parallelism.IsDataParallel():
+			// multi-node Data Parallel
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configWorkerDataParallelName)})
+		case resolvedSpec.Worker != nil && resolvedSpec.Parallelism.IsPipelineParallel():
+			// multi-node Pipeline Parallel
+			refs = append(refs, corev1.LocalObjectReference{Name: wr.Resolve(llmSvc, configWorkerPipelineParallelName)})
+		}
+	}
+
+	// Append explicit base refs to override well know configs.
+	wellKnownCount := len(refs)
+	refs = append(refs, llmSvc.Spec.BaseRefs...)
+
+	specs := make([]v1alpha2.LLMInferenceServiceSpec, 0, len(refs))
+	appliedRefs := make([]v1alpha2.AppliedConfigRef, 0, len(refs))
+	for i, ref := range refs {
+		cfg, err := r.getConfig(ctx, llmSvc, ref.Name)
+		if err != nil {
+			return nil, err
+		}
+		if cfg != nil {
+			specs = append(specs, cfg.Spec)
+			source := v1alpha2.AppliedConfigSourcePreset
+			if i >= wellKnownCount {
+				source = v1alpha2.AppliedConfigSourceUserRef
+			}
+			appliedRefs = append(appliedRefs, v1alpha2.AppliedConfigRef{
+				Name:      gwapiv1.ObjectName(ref.Name),
+				Namespace: gwapiv1.Namespace(cfg.Namespace),
+				Source:    source,
+			})
+		}
+	}
+	spec, err := MergeSpecs(ctx, append(specs, llmSvc.Spec)...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to merge specs: %w", err)
+	}
+
+	llmSvcCfg := &v1alpha2.LLMInferenceServiceConfig{
+		ObjectMeta: *llmSvc.ObjectMeta.DeepCopy(),
+		Spec:       spec,
+	}
+
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Scheduler != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Pool != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Pool.Spec != nil &&
+		len(llmSvcCfg.Spec.Router.Scheduler.Pool.Spec.Selector.MatchLabels) == 0 {
+		selector := GetWorkloadLabelSelector(llmSvc.ObjectMeta, &llmSvcCfg.Spec)
+
+		gieSelector := make(map[igwapi.LabelKey]igwapi.LabelValue, len(selector))
+		for k, v := range selector {
+			gieSelector[igwapi.LabelKey(k)] = igwapi.LabelValue(v)
+		}
+		llmSvcCfg.Spec.Router.Scheduler.Pool.Spec.Selector.MatchLabels = gieSelector
+	}
+
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Scheduler != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Template != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Template.ServiceAccountName == "" {
+		llmSvcCfg.Spec.Router.Scheduler.Template.ServiceAccountName = kmeta.ChildName(llmSvc.GetName(), "-epp-sa")
+	}
+
+	llmSvcCfg, err = ReplaceVariables(llmSvc, llmSvcCfg, reconcilerConfig)
+	if err != nil {
+		return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, err
+	}
+
+	// Update HTTPRoute parentRefs to point to the custom gateway if Gateway.Refs is specified.
+	// This ensures the managed HTTPRoute references the correct gateway instead of the default one from presets.
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Route != nil &&
+		llmSvcCfg.Spec.Router.Route.HTTP.HasSpec() &&
+		llmSvcCfg.Spec.Router.Gateway.HasRefs() {
+		llmSvcCfg.Spec.Router.Route.HTTP.Spec.ParentRefs = ToParentRefs(llmSvcCfg.Spec.Router.Gateway.Refs)
+	}
+
+	// Point HTTPRoute to a Service if there is no Scheduler or InferencePool, and the HTTPRoute uses the default
+	// InferencePool (to handle cases where the HTTPRoute Spec uses a custom BackendRef).
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Route != nil &&
+		llmSvcCfg.Spec.Router.Route.HTTP.HasSpec() &&
+		llmSvcCfg.Spec.Router.Scheduler == nil {
+		for i := range llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules {
+			for j := range llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs {
+				if isDefaultBackendRef(llmSvc, llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].BackendRef) {
+					llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].Group = ptr.To[gwapiv1.Group]("")
+					llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].Kind = ptr.To[gwapiv1.Kind]("Service")
+					llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].Name = gwapiv1.ObjectName(workloadServiceName(llmSvc))
+				}
+			}
+		}
+	}
+
+	// Point HTTPRoute to InferencePool reference if specified.
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Route != nil &&
+		llmSvcCfg.Spec.Router.Route.HTTP.HasSpec() &&
+		llmSvcCfg.Spec.Router.Scheduler != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Pool.HasRef() {
+		for i := range llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules {
+			for j := range llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs {
+				if isDefaultBackendRef(llmSvc, llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].BackendRef) {
+					llmSvcCfg.Spec.Router.Route.HTTP.Spec.Rules[i].BackendRefs[j].Name = gwapiv1.ObjectName(llmSvcCfg.Spec.Router.Scheduler.Pool.Ref.Name)
+				}
+			}
+		}
+	}
+
+	// Resolve the external Scheduler configuration.
+	if llmSvcCfg.Spec.Router != nil &&
+		llmSvcCfg.Spec.Router.Scheduler != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Config != nil &&
+		llmSvcCfg.Spec.Router.Scheduler.Config.Ref != nil {
+		cmName := llmSvcCfg.Spec.Router.Scheduler.Config.Ref.Name
+		cm, err := Get(ctx, r.Client, client.ObjectKey{Namespace: llmSvc.GetNamespace(), Name: cmName}, &corev1.ConfigMap{}, WithGetFallbackAPIServerConfigMap(r.Clientset))
+		if err != nil {
+			if !apierrors.IsNotFound(err) {
+				return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, fmt.Errorf("failed to get ConfigMap %s/%s: %w", llmSvc.GetNamespace(), cmName, err)
+			}
+
+			if strings.HasPrefix(cmName, "config-scheduler-") {
+				cm, err = Get(ctx, r.Client, client.ObjectKey{Namespace: constants.KServeNamespace, Name: cmName}, &corev1.ConfigMap{}, WithGetFallbackAPIServerConfigMap(r.Clientset))
+				if err != nil {
+					return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, fmt.Errorf("failed to get scheduler config %q from namespaces [%q, %q]: %w", cmName, llmSvc.Namespace, constants.KServeNamespace, err)
+				}
+			}
+		}
+		if llmSvcCfg.Spec.Router.Scheduler.Config.Ref.Key == "" {
+			llmSvcCfg.Spec.Router.Scheduler.Config.Ref.Key = "epp"
+		}
+		cfg, ok := cm.Data[llmSvcCfg.Spec.Router.Scheduler.Config.Ref.Key]
+		if !ok {
+			return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, fmt.Errorf("ConfigMap %s/%s doesn't have key %q in data",
+				cm.GetNamespace(),
+				cm.GetName(),
+				llmSvcCfg.Spec.Router.Scheduler.Config.Ref.Key,
+			)
+		}
+		llmSvcCfg.Spec.Router.Scheduler.Config.Inline = &runtime.RawExtension{Raw: []byte(cfg)}
+		// Clear the Ref since we've resolved it to Inline - the validator rejects having both set.
+		// Skip clearing if the caller needs to check which ConfigMap was referenced.
+		if !options.skipClearSchedulerConfigRef {
+			llmSvcCfg.Spec.Router.Scheduler.Config.Ref = nil
+		}
+	}
+
+	// Skip validation when we're only using the result for matching (not for reconciliation).
+	// When skipClearSchedulerConfigRef is true, both Inline and Ref may be set, which would fail validation.
+	if !options.skipClearSchedulerConfigRef {
+		err = r.Validator(ctx, &v1alpha2.LLMInferenceService{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      llmSvc.Name,
+				Namespace: llmSvc.GetNamespace(),
+			},
+			Spec: llmSvcCfg.Spec,
+		})
+		if err != nil {
+			return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, err
+		}
+	}
+
+	// Resolve LoRA adapters from the final merged spec and embed the result in reconcilerConfig.
+	// Doing this here ties resolution to the config-merge step so all downstream workload
+	// functions share a single, consistent resolution rather than each re-parsing the spec.
+	loraAdapters, err := enumerateLoRAAdapters(llmSvcCfg.Spec)
+	if err != nil {
+		return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, fmt.Errorf("failed to enumerate LoRA adapters: %w", err)
+	}
+	reconcilerConfig.ResolvedLoRAAdapters = loraAdapters
+
+	return &CombinedConfig{Config: llmSvcCfg, AppliedConfigRefs: appliedRefs}, nil
+}]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,485 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/kube-auth-proxy">
+      <commit sha="10771bc566401b9caf3e42dcb2862f87fbc22192"/>
+    </repository>
+    <component>kube-auth-proxy</component>
+    <extracted>2026-12-20T04:19:46Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="main.go" language="go">
+        <function name="printConvertedConfig" kind="function">
+          <source line="163"/>
+          <params>
+            <param name="opts" type="*options.Options"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func printConvertedConfig(opts *options.Options) error {
+	alphaConfig := &options.AlphaOptions{}
+	alphaConfig.ExtractFrom(opts)
+
+	data, err := yaml.Marshal(alphaConfig)
+	if err != nil {
+		return fmt.Errorf("unable to marshal config: %v", err)
+	}
+
+	if _, err := os.Stdout.Write(data); err != nil {
+		return fmt.Errorf("unable to write output: %v", err)
+	}
+
+	return nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/apis/options/legacy_options.go" language="go">
+        <function name="convert" kind="function">
+          <source line="135"/>
+          <metrics complexity="9" lines="65"/>
+          <code><![CDATA[func (l *LegacyUpstreams) convert() (UpstreamConfig, error) {
+	upstreams := UpstreamConfig{}
+
+	for _, upstreamString := range l.Upstreams {
+		u, err := url.Parse(upstreamString)
+		if err != nil {
+			return UpstreamConfig{}, fmt.Errorf("could not parse upstream %q: %v", upstreamString, err)
+		}
+
+		if u.Path == "" {
+			u.Path = "/"
+		}
+
+		flushInterval := Duration(l.FlushInterval)
+		timeout := Duration(l.Timeout)
+		upstream := Upstream{
+			ID:                    u.Path,
+			Path:                  u.Path,
+			URI:                   upstreamString,
+			InsecureSkipTLSVerify: l.SSLUpstreamInsecureSkipVerify,
+			PassHostHeader:        &l.PassHostHeader,
+			ProxyWebSockets:       &l.ProxyWebSockets,
+			FlushInterval:         &flushInterval,
+			Timeout:               &timeout,
+		}
+
+		switch u.Scheme {
+		case "file":
+			if u.Fragment != "" {
+				upstream.ID = u.Fragment
+				upstream.Path = u.Fragment
+				// Trim the fragment from the end of the URI
+				upstream.URI = strings.SplitN(upstreamString, "#", 2)[0]
+			}
+		case "static":
+			responseCode, err := strconv.Atoi(u.Host)
+			if err != nil {
+				logger.Errorf("unable to convert %q to int, use default \"200\"", u.Host)
+				responseCode = 200
+			}
+			upstream.Static = true
+			upstream.StaticCode = &responseCode
+
+			// This is not allowed to be empty and must be unique
+			upstream.ID = upstreamString
+
+			// We only support the root path in the legacy config
+			upstream.Path = "/"
+
+			// Force defaults compatible with static responses
+			upstream.URI = ""
+			upstream.InsecureSkipTLSVerify = false
+			upstream.PassHostHeader = nil
+			upstream.ProxyWebSockets = nil
+			upstream.FlushInterval = nil
+			upstream.Timeout = nil
+		case "unix":
+			upstream.Path = "/"
+		}
+
+		upstreams.Upstreams = append(upstreams.Upstreams, upstream)
+	}
+
+	return upstreams, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert" kind="function">
+          <source line="237"/>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (l *LegacyHeaders) convert() ([]Header, []Header) {
+	return l.getRequestHeaders(), l.getResponseHeaders()
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert" kind="function">
+          <source line="606"/>
+          <metrics complexity="4" lines="47"/>
+          <code><![CDATA[func (l LegacyServer) convert() (Server, Server) {
+	appServer := Server{
+		BindAddress:       l.HTTPAddress,
+		SecureBindAddress: l.HTTPSAddress,
+	}
+	if l.TLSKeyFile != "" || l.TLSCertFile != "" {
+		appServer.TLS = &TLS{
+			Key: &SecretSource{
+				FromFile: l.TLSKeyFile,
+			},
+			Cert: &SecretSource{
+				FromFile: l.TLSCertFile,
+			},
+			MinVersion: l.TLSMinVersion,
+		}
+		if len(l.TLSCipherSuites) != 0 {
+			appServer.TLS.CipherSuites = l.TLSCipherSuites
+		}
+		appServer.TLS.CurvePreferences = l.TLSCurvePreferences
+		// Preserve backwards compatibility, only run one server
+		appServer.BindAddress = ""
+	} else {
+		// Disable the HTTPS server if there's no certificates.
+		// This preserves backwards compatibility.
+		appServer.SecureBindAddress = ""
+	}
+
+	metricsServer := Server{
+		BindAddress:       l.MetricsAddress,
+		SecureBindAddress: l.MetricsSecureAddress,
+	}
+	if l.MetricsTLSKeyFile != "" || l.MetricsTLSCertFile != "" {
+		metricsServer.TLS = &TLS{
+			Key: &SecretSource{
+				FromFile: l.MetricsTLSKeyFile,
+			},
+			Cert: &SecretSource{
+				FromFile: l.MetricsTLSCertFile,
+			},
+			MinVersion: l.MetricsTLSMinVersion,
+		}
+		metricsServer.TLS.CipherSuites = l.MetricsTLSCipherSuites
+		metricsServer.TLS.CurvePreferences = l.MetricsTLSCurvePreferences
+	}
+
+	return appServer, metricsServer
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert" kind="function">
+          <source line="686"/>
+          <metrics complexity="8" lines="77"/>
+          <code><![CDATA[func (l *LegacyProvider) convert() (Providers, error) {
+	providers := make(Providers, 0, 1)
+
+	// Merge ProviderCAFiles and OpenShiftCA for compatibility
+	allCAFiles := mergeUniqueStrings(l.ProviderCAFiles, l.OpenShiftCA)
+
+	provider := Provider{
+		ClientID:                 l.ClientID,
+		ClientSecret:             l.ClientSecret,
+		ClientSecretFile:         l.ClientSecretFile,
+		Type:                     ProviderType(l.ProviderType),
+		CAFiles:                  allCAFiles,
+		UseSystemTrustStore:      l.UseSystemTrustStore,
+		LoginURL:                 l.LoginURL,
+		RedeemURL:                l.RedeemURL,
+		ProfileURL:               l.ProfileURL,
+		SkipClaimsFromProfileURL: l.SkipClaimsFromProfileURL,
+		ProtectedResource:        l.ProtectedResource,
+		ValidateURL:              l.ValidateURL,
+		Scope:                    l.Scope,
+		AllowedGroups:            l.AllowedGroups,
+		CodeChallengeMethod:      l.CodeChallengeMethod,
+		BackendLogoutURL:         l.BackendLogoutURL,
+		AuthRequestResponseMode:  l.AuthRequestResponseMode,
+		ServiceAccount:           l.OpenShiftServiceAccount,
+	}
+
+	// This part is out of the switch section for all providers that support OIDC
+	provider.OIDCConfig = OIDCOptions{
+		IssuerURL:                      l.OIDCIssuerURL,
+		InsecureAllowUnverifiedEmail:   l.InsecureOIDCAllowUnverifiedEmail,
+		InsecureSkipIssuerVerification: l.InsecureOIDCSkipIssuerVerification,
+		InsecureSkipNonce:              l.InsecureOIDCSkipNonce,
+		SkipDiscovery:                  l.SkipOIDCDiscovery,
+		JwksURL:                        l.OIDCJwksURL,
+		UserIDClaim:                    l.UserIDClaim,
+		EmailClaim:                     l.OIDCEmailClaim,
+		GroupsClaim:                    l.OIDCGroupsClaim,
+		AudienceClaims:                 l.OIDCAudienceClaims,
+		ExtraAudiences:                 l.OIDCExtraAudiences,
+		PublicKeyFiles:                 l.OIDCPublicKeyFiles,
+	}
+
+	// Support for legacy configuration option
+	if l.ForceCodeChallengeMethod != "" && l.CodeChallengeMethod == "" {
+		provider.CodeChallengeMethod = l.ForceCodeChallengeMethod
+	}
+
+	if l.ProviderName != "" {
+		provider.ID = l.ProviderName
+		provider.Name = l.ProviderName
+	} else {
+		provider.ID = l.ProviderType + "=" + l.ClientID
+	}
+
+	// handle AcrValues, Prompt and ApprovalPrompt
+	var urlParams []LoginURLParameter
+	if l.AcrValues != "" {
+		urlParams = append(urlParams, LoginURLParameter{Name: "acr_values", Default: []string{l.AcrValues}})
+	}
+	switch {
+	case l.Prompt != "":
+		urlParams = append(urlParams, LoginURLParameter{Name: "prompt", Default: []string{l.Prompt}})
+	case l.ApprovalPrompt != "":
+		urlParams = append(urlParams, LoginURLParameter{Name: paramApprovalPrompt, Default: []string{l.ApprovalPrompt}})
+	default:
+		// match legacy behaviour by default - if neither prompt nor approval_prompt
+		// specified, use approval_prompt=force
+		urlParams = append(urlParams, LoginURLParameter{Name: paramApprovalPrompt, Default: []string{defaultApprovalPrompt}})
+	}
+
+	provider.LoginURLParameters = urlParams
+
+	providers = append(providers, provider)
+
+	return providers, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="providers/provider_data.go" language="go">
+        <function name="convertAllowRules" kind="function">
+          <source line="140"/>
+          <params>
+            <param name="errs" type="[]error"/>
+            <param name="param" type="options.LoginURLParameter"/>
+          </params>
+          <metrics complexity="4" lines="16"/>
+          <code><![CDATA[func (p *ProviderData) convertAllowRules(errs []error, param options.LoginURLParameter) []error {
+	var allowREs []string
+	for idx, rule := range param.Allow {
+		if (rule.Value == nil) == (rule.Pattern == nil) {
+			errs = append(errs, fmt.Errorf("rule %d in LoginURLParameter %s must have exactly one of value or pattern", idx, param.Name))
+		} else {
+			allowREs = append(allowREs, regexpForRule(rule))
+		}
+	}
+	if re, err := regexp.Compile(strings.Join(allowREs, "|")); err != nil {
+		errs = append(errs, err)
+	} else {
+		p.loginURLParameterOverrides[param.Name] = re
+	}
+	return errs
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="l.LegacyProvider.convert" file="pkg/apis/options/legacy_options.go" line="104" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyProvider.convert" file="pkg/apis/options/legacy_options.go" line="104" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyProvider.convert" file="pkg/apis/options/legacy_options.go" line="104" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyProvider.convert" file="pkg/apis/options/legacy_options.go" line="104" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyUpstreams.convert" file="pkg/apis/options/legacy_options_test.go" line="231" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyUpstreams.convert" file="pkg/apis/options/legacy_options_test.go" line="231" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyUpstreams.convert" file="pkg/apis/options/legacy_options_test.go" line="231" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyUpstreams.convert" file="pkg/apis/options/legacy_options_test.go" line="231" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyHeaders.convert" file="pkg/apis/options/legacy_options_test.go" line="483" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyHeaders.convert" file="pkg/apis/options/legacy_options_test.go" line="483" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyHeaders.convert" file="pkg/apis/options/legacy_options_test.go" line="483" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyHeaders.convert" file="pkg/apis/options/legacy_options_test.go" line="483" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1070" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1070" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1070" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1070" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1092" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1092" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1092" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1092" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="printConvertedConfig" file="main.go" line="47" resolved="false"/>
+        <to function="printConvertedConfig" file="main.go" line="163"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyHeaders.convert" file="pkg/apis/options/legacy_options.go" line="98" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyHeaders.convert" file="pkg/apis/options/legacy_options.go" line="98" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyHeaders.convert" file="pkg/apis/options/legacy_options.go" line="98" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyHeaders.convert" file="pkg/apis/options/legacy_options.go" line="98" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1043" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1043" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1043" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1043" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="997" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="997" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="997" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="997" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="p.convertAllowRules" file="providers/provider_data.go" line="131" resolved="false"/>
+        <to function="convertAllowRules" file="providers/provider_data.go" line="140"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1057" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1057" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1057" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="legacyOpts.LegacyProvider.convert" file="pkg/apis/options/legacy_options_test.go" line="1057" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyUpstreams.convert" file="pkg/apis/options/legacy_options.go" line="92" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyUpstreams.convert" file="pkg/apis/options/legacy_options.go" line="92" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyUpstreams.convert" file="pkg/apis/options/legacy_options.go" line="92" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyUpstreams.convert" file="pkg/apis/options/legacy_options.go" line="92" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyServer.convert" file="pkg/apis/options/legacy_options.go" line="100" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyServer.convert" file="pkg/apis/options/legacy_options.go" line="100" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyServer.convert" file="pkg/apis/options/legacy_options.go" line="100" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="l.LegacyServer.convert" file="pkg/apis/options/legacy_options.go" line="100" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyServer.convert" file="pkg/apis/options/legacy_options_test.go" line="834" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="135"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyServer.convert" file="pkg/apis/options/legacy_options_test.go" line="834" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="237"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyServer.convert" file="pkg/apis/options/legacy_options_test.go" line="834" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="606"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="in.legacyServer.convert" file="pkg/apis/options/legacy_options_test.go" line="834" resolved="false"/>
+        <to function="convert" file="pkg/apis/options/legacy_options.go" line="686"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="19" lines="107"/>
+          <code><![CDATA[func (c *LocalModelNamespaceCacheReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	c.Log.Info("Reconciling namespace-scoped localmodel", "name", req.Name, "namespace", req.Namespace)
+	configNamespace := inferenceServiceConfigNamespace()
+	isvcConfigMap, err := getInferenceServiceConfigMap(ctx, c.Clientset)
+	if err != nil {
+		c.Log.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", configNamespace)
+		return reconcile.Result{}, err
+	}
+	localModelConfig, err := v1beta1.NewLocalModelConfig(isvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get local model config")
+		return reconcile.Result{}, err
+	}
+
+	localModel := &v1alpha1.LocalModelNamespaceCache{}
+	if err := c.Get(ctx, req.NamespacedName, localModel); err != nil {
+		// Ignore not-found errors, we can get them on deleted requests.
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	// Shared-PVC mode takes a dedicated branch before any node-group resolution or per-node
+	// PV/PVC/LocalModelNode fan-out.
+	if localModel.Spec.SharedPVCMode() {
+		var consumers cacheConsumers
+		if localModel.DeletionTimestamp.IsZero() {
+			consumers, err = collectCacheConsumers(ctx, c.Client, c.Log, nil, localModel, c.llmInferenceServiceCRDUp)
+			if err != nil {
+				return reconcile.Result{}, err
+			}
+		}
+		return c.reconcileSharedPVC(ctx, localModel, isvcConfigMap, localModelConfig, consumers)
+	}
+
+	defaultNodeGroup := &v1alpha1.LocalModelNodeGroup{}
+	nodeGroups := map[string]*v1alpha1.LocalModelNodeGroup{}
+	for idx, nodeGroupName := range localModel.Spec.NodeGroups {
+		nodeGroup := &v1alpha1.LocalModelNodeGroup{}
+		nodeGroupNamespacedName := types.NamespacedName{Name: nodeGroupName}
+		if err := c.Get(ctx, nodeGroupNamespacedName, nodeGroup); err != nil {
+			return reconcile.Result{}, err
+		}
+		nodeGroups[nodeGroupName] = nodeGroup
+		if idx == 0 {
+			defaultNodeGroup = nodeGroup
+		}
+	}
+
+	// Step 1 - Checks if the CR is in the deletion process
+	if localModel.DeletionTimestamp.IsZero() {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer and update the object.
+		if !utils.Includes(localModel.Finalizers, NamespaceCacheFinalizerName) {
+			patch := client.MergeFrom(localModel.DeepCopy())
+			localModel.Finalizers = append(localModel.Finalizers, NamespaceCacheFinalizerName)
+			if err := c.Patch(ctx, localModel, patch); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	} else {
+		return DeleteModelFromNodes(ctx, c.Client, c.Clientset, c.Log, nil, localModel, nodeGroups)
+	}
+
+	consumers, err := collectCacheConsumers(ctx, c.Client, c.Log, nil, localModel, c.llmInferenceServiceCRDUp)
+	if err != nil {
+		return reconcile.Result{}, err
+	}
+	previousNamespaces := consumerNamespaces(localModel.Status)
+
+	// Step 2 - Adds this model to LocalModelNode resources in the node group
+	// Kept from failing the whole reconcile, but returned at the end so a failed cleanup of a
+	// deleted node's LocalModelNodes is retried instead of waiting for the next event.
+	localModelNodeErr := ReconcileLocalModelNode(ctx, c.Client, c.Log, nil, localModel, nodeGroups, consumers)
+	if localModelNodeErr != nil {
+		c.Log.Error(localModelNodeErr, "failed to reconcile LocalModelNode for namespace cache")
+	}
+
+	// Step 3 - Creates PV & PVC for model download (in jobNamespace, same as cluster-scoped)
+	for _, nodeGroup := range nodeGroups {
+		pvSpec := nodeGroup.Spec.PersistentVolumeSpec
+		pv := corev1.PersistentVolume{Spec: pvSpec, ObjectMeta: metav1.ObjectMeta{
+			Name: localModel.Name + "-" + nodeGroup.Name + "-" + localModel.Namespace + "-download",
+		}}
+		if err := CreatePV(ctx, c.Clientset, c.Scheme, c.Log, pv, nil, localModel); err != nil {
+			c.Log.Error(err, "Create PV err", "name", pv.Name)
+		}
+
+		pvc := corev1.PersistentVolumeClaim{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: localModel.Name + "-" + nodeGroup.Name + "-" + localModel.Namespace + "-download",
+			},
+			Spec: nodeGroup.Spec.PersistentVolumeClaimSpec,
+		}
+		pvc.Spec.VolumeName = pv.Name
+
+		if err := CreatePVC(ctx, c.Clientset, c.Scheme, c.Log, pvc, localModelConfig.JobNamespace, nil, localModel); err != nil {
+			c.Log.Error(err, "Create PVC err", "name", pvc.Name)
+		}
+	}
+
+	if localModelConfig.DisableVolumeManagement {
+		return ctrl.Result{}, localModelNodeErr
+	}
+
+	// Step 4 - Creates PV & PVCs for ISVCs in the same namespace using this model
+	err = ReconcileForIsvcs(ctx, c.Client, c.Clientset, c.Scheme, c.Log, nil, localModel, nodeGroups, defaultNodeGroup, consumers, previousNamespaces)
+	return ctrl.Result{}, errors.Join(err, localModelNodeErr)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,747 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/rhds-llama-stack-distribution">
+      <commit sha="53fb2c2f9dbd960835ae7583bd4ab48694ac19b9"/>
+    </repository>
+    <component>rhds-llama-stack-distribution</component>
+    <extracted>2026-12-20T04:22:38Z</extracted>
+    <layer name="codegen"/>
+  </head>
+  <body>
+    <layer name="codegen">
+      <finding id="SEC-EVAL-001-001" domain="security" severity="high" rule="SEC-EVAL-001">
+        <source file=".github/workflows/pre-commit.yml"/>
+        <title>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="ext-GHA_MISSING_PERMISSIONS-001" domain="extraction" severity="high" rule="GHA_MISSING_PERMISSIONS">
+        <source file=".github/workflows/pre-commit.yml"/>
+        <title>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Pre-commit" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="CGA-010-001" domain="security" severity="medium" rule="CGA-010">
+        <source file="distribution/build.py" line="168"/>
+        <title>Security-sensitive function get_dependencies has high cyclomatic complexity (17), increasing review difficulty</title>
+        <description>Security-sensitive function get_dependencies has high cyclomatic complexity (17), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="distribution/build.py" line="287"/>
+        <title>Factory function generate_containerfile dispatches to: Path,Path</title>
+        <description>Factory function generate_containerfile dispatches to: Path,Path</description>
+      </finding>
+      <file path="distribution/build.py" language="python">
+        <function name="get_llama_stack_install" kind="function">
+          <source line="46"/>
+          <params>
+            <param name="llama_stack_version"/>
+          </params>
+          <metrics complexity="4" lines="25"/>
+          <code><![CDATA[def get_llama_stack_install(llama_stack_version):
+    # Use explicit client version if set, otherwise derive from llama_stack_version by removing +rhai suffix
+    llama_stack_client_version = (
+        LLAMA_STACK_CLIENT_VERSION
+        if LLAMA_STACK_CLIENT_VERSION
+        else llama_stack_version.split("+")[0]
+    )
+    # If the version is a commit SHA or a short commit SHA, we need to install from source
+    if is_install_from_source(llama_stack_version):
+        print(f"Installing llama-stack from source: {llama_stack_version}")
+
+        # Determine if client should come from PyPI or git
+        # Version tags (v0.5.0+rhai0) use PyPI for client (stable release)
+        # Branch names (main, release-0.5.x) use git for client (matching branch)
+        if is_version_tag(llama_stack_version):
+            # Version tag - use PyPI for client (stable release)
+            template = source_install_command_pypi_client
+        else:
+            # Branch name - use git for client (matching branch)
+            template = source_install_command_git_client
+
+        return template.format(
+            llama_stack_version=llama_stack_version,
+            llama_stack_client_version=llama_stack_client_version,
+        ).rstrip()]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="is_version_tag" kind="function">
+          <source line="73"/>
+          <params>
+            <param name="version_str"/>
+          </params>
+          <metrics complexity="5" lines="13"/>
+          <code><![CDATA[def is_version_tag(version_str):
+    """Check if this looks like a version tag (e.g., v0.5.0, 0.5.0, v0.5.0+rhai0) vs a branch name (e.g., main, release-0.5.x)."""
+    # Strip +rhai suffix if present
+    base = version_str.split("+")[0]
+
+    # Version tags typically start with 'v' followed by a digit, or just start with a digit
+    # Examples: v0.5.0, v1.2.3, 0.5.0
+    # Branch names: main, develop, release-0.5.x, feature/foo
+    if base.startswith("v") and len(base) > 1 and base[1].isdigit():
+        return True
+    if base[0].isdigit():
+        return True
+    return False]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="is_install_from_source" kind="function">
+          <source line="88"/>
+          <params>
+            <param name="llama_stack_version"/>
+          </params>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[def is_install_from_source(llama_stack_version):
+    """Check if version string requires git install (branch/commit) vs PyPI (version tag)."""
+    # Custom versions with +rhai suffix always install from source
+    if "+rhai" in llama_stack_version:
+        return True
+    # Version tags (v0.5.0, 0.5.0) use PyPI
+    if is_version_tag(llama_stack_version):
+        return False
+    # Everything else (branch names, commit SHAs) install from source
+    return True]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="check_command_installed" kind="function">
+          <source line="100"/>
+          <params>
+            <param name="command"/>
+            <param name="package_name"/>
+          </params>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[def check_command_installed(command, package_name=None):
+    """Check if a command is installed and accessible."""
+    if not shutil.which(command):
+        if package_name:
+            print(
+                f"Error: {command} not found. Please run uv pip install {package_name}"
+            )
+        else:
+            print(f"Error: {command} not found. Please install it.")
+        sys.exit(1)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="check_llama_stack_version" kind="function">
+          <source line="112"/>
+          <metrics complexity="6" lines="31"/>
+          <code><![CDATA[def check_llama_stack_version():
+    """Check if the llama-stack version in BASE_REQUIREMENTS matches the installed version."""
+    try:
+        result = subprocess.run(
+            ["llama stack --version"],
+            shell=True,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        installed_version = result.stdout.strip()
+
+        # Extract version from BASE_REQUIREMENTS
+        expected_version = None
+        for req in BASE_REQUIREMENTS:
+            if req.startswith("llama-stack=="):
+                expected_version = req.split("==")[1]
+                break
+
+        if expected_version and installed_version != expected_version:
+            print("Error: llama-stack version mismatch!")
+            print(f"  Expected: {expected_version}")
+            print(f"  Installed: {installed_version}")
+            print(
+                "  If you just bumped the llama-stack version in BASE_REQUIREMENTS, you must update the version from .pre-commit-config.yaml"
+            )
+            sys.exit(1)
+
+    except subprocess.CalledProcessError as e:
+        print(f"Warning: Could not check llama-stack version: {e}")
+        print("Continuing without version validation...")]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="medium"/>
+        </function>
+        <function name="install_llama_stack_from_source" kind="function">
+          <source line="145"/>
+          <params>
+            <param name="llama_stack_version"/>
+          </params>
+          <metrics complexity="5" lines="21"/>
+          <code><![CDATA[def install_llama_stack_from_source(llama_stack_version):
+    """Install llama-stack from source using git."""
+    print("installing llama-stack from source...")
+    try:
+        result = subprocess.run(
+            f"uv pip install git+https://github.com/opendatahub-io/llama-stack.git@{llama_stack_version}",
+            shell=True,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        # Print stdout if there's any output
+        if result.stdout:
+            print(result.stdout)
+    except subprocess.CalledProcessError as e:
+        print(f"Error installing llama-stack: {e}")
+        if e.stdout:
+            print(f"stdout: {e.stdout}")
+        if e.stderr:
+            print(f"stderr: {e.stderr}")
+        sys.exit(1)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="get_dependencies" kind="function">
+          <source line="168"/>
+          <metrics complexity="17" lines="117"/>
+          <code><![CDATA[def get_dependencies():
+    """Execute the llama stack build command and capture dependencies."""
+    cmd = "llama stack list-deps distribution/config.yaml"
+    try:
+        result = subprocess.run(
+            cmd, shell=True, capture_output=True, text=True, check=True
+        )
+        # Categorize and sort different types of pip install commands
+        standard_deps = []
+        torch_deps = []
+        no_deps = []
+        no_cache = []
+
+        for line in result.stdout.splitlines():
+            line = line.strip()
+            if not line:  # Skip empty lines
+                continue
+
+            # New format: just packages, possibly with flags
+            cmd_parts = ["RUN", "uv", "pip", "install"]
+            packages_str = line
+
+            # Parse packages and flags from the line
+            # Use shlex.split to properly handle quoted package names
+            parts_list = shlex.split(packages_str)
+            packages = []
+            flags = []
+            extra_index_url = None
+
+            i = 0
+            while i < len(parts_list):
+                if parts_list[i] == "--extra-index-url" and i + 1 < len(parts_list):
+                    extra_index_url = parts_list[i + 1]
+                    flags.extend([parts_list[i], parts_list[i + 1]])
+                    i += 2
+                elif parts_list[i] == "--index-url" and i + 1 < len(parts_list):
+                    flags.extend([parts_list[i], parts_list[i + 1]])
+                    i += 2
+                elif parts_list[i] in ["--no-deps", "--no-cache"]:
+                    flags.append(parts_list[i])
+                    i += 1
+                else:
+                    packages.append(parts_list[i])
+                    i += 1
+
+            # Sort and deduplicate packages
+            packages = sorted(set(packages))
+
+            # Add quotes to packages with > or < to prevent bash redirection
+            packages = [
+                f"'{package}'" if (">" in package or "<" in package) else package
+                for package in packages
+            ]
+
+            # Modify pymilvus package to include milvus-lite extra
+            packages = [
+                package.replace("pymilvus", "pymilvus[milvus-lite]")
+                if "pymilvus" in package and "[milvus-lite]" not in package
+                else package
+                for package in packages
+            ]
+
+            # Convert namespace packages like llama_stack_provider_ragas.extra==0.5.1
+            # to extras syntax llama_stack_provider_ragas[extra]==0.5.1
+            # Only match .extra immediately before a version specifier (not in version numbers)
+            #
+            # We are not sending a patch to llama-stack upstream because not everyone python
+            # sub-module is a package, we just handle this here instead for our own packages.
+            # Even though pip will just show a warning if the extra does not exist
+            packages = [
+                re.sub(
+                    r"\.([a-zA-Z_][a-zA-Z0-9_]*)(==|>=|<=|>|<|~=|!=)",
+                    r"[\1]\2",
+                    package,
+                )
+                for package in packages
+            ]
+            packages = sorted(set(packages))
+
+            # Build the command based on flags
+            if extra_index_url or "--index-url" in flags:
+                # Torch dependencies with extra index URL
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                torch_deps.append(full_cmd)
+            elif "--no-deps" in flags:
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                no_deps.append(full_cmd)
+            elif "--no-cache" in flags:
+                full_cmd = " ".join(cmd_parts + flags + packages)
+                no_cache.append(full_cmd)
+            else:
+                # Standard dependencies with multi-line formatting
+                formatted_packages = " \\\n    ".join(packages)
+                full_cmd = f"{' '.join(cmd_parts)} \\\n    {formatted_packages}"
+                standard_deps.append(full_cmd)
+
+        # Combine all dependencies in specific order
+        all_deps = []
+
+        # Add pinned dependencies FIRST to ensure version compatibility
+        if PINNED_DEPENDENCIES:
+            pinned_packages = " \\\n    ".join(PINNED_DEPENDENCIES)
+            pinned_cmd = f"RUN uv pip install --upgrade \\\n    {pinned_packages}"
+            all_deps.append(pinned_cmd)
+
+        all_deps.extend(sorted(standard_deps))  # Regular pip installs
+        all_deps.extend(sorted(torch_deps))  # PyTorch specific installs
+        all_deps.extend(sorted(no_deps))  # No-deps installs
+        all_deps.extend(sorted(no_cache))  # No-cache installs
+
+        result = "\n".join(all_deps)
+        return result
+    except subprocess.CalledProcessError as e:
+        print(f"Error executing command: {e}")
+        print(f"Command output: {e.output}")
+        print(f"Command stderr: {e.stderr}")
+        sys.exit(1)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="generate_containerfile" kind="function">
+          <source line="287"/>
+          <params>
+            <param name="dependencies"/>
+            <param name="llama_stack_install"/>
+          </params>
+          <metrics complexity="4" lines="33"/>
+          <code><![CDATA[def generate_containerfile(dependencies, llama_stack_install):
+    """Generate Containerfile from template with dependencies."""
+    template_path = Path("distribution/Containerfile.in")
+    output_path = Path("distribution/Containerfile")
+
+    if not template_path.exists():
+        print(f"Error: Template file {template_path} not found")
+        sys.exit(1)
+
+    # Read template
+    with open(template_path) as f:
+        template_content = f.read()
+
+    # Add warning message at the top
+    warning = "# WARNING: This file is auto-generated. Do not modify it manually.\n# Generated by: distribution/build.py\n\n"
+
+    # Process template using string formatting
+    containerfile_content = warning + template_content.format(
+        dependencies=dependencies.rstrip(),
+        llama_stack_install_source=llama_stack_install if llama_stack_install else "",
+    )
+
+    # Remove any blank lines that result from empty substitutions
+    containerfile_content = (
+        "\n".join(line for line in containerfile_content.splitlines() if line.strip())
+        + "\n"
+    )
+
+    # Write output
+    with open(output_path, "w") as f:
+        f.write(containerfile_content)
+
+    print(f"Successfully generated {output_path}")]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="main" kind="function">
+          <source line="322"/>
+          <metrics complexity="2" lines="21"/>
+          <code><![CDATA[def main():
+    check_command_installed("uv")
+    install_llama_stack_from_source(LLAMA_STACK_VERSION)
+
+    check_command_installed("llama", "llama-stack-client")
+
+    # Do not perform version check if installing from source
+    if not is_install_from_source(LLAMA_STACK_VERSION):
+        print("Checking llama-stack version...")
+        check_llama_stack_version()
+
+    print("Getting dependencies...")
+    dependencies = get_dependencies()
+
+    print("Getting llama-stack install...")
+    llama_stack_install = get_llama_stack_install(LLAMA_STACK_VERSION)
+
+    print("Generating Containerfile...")
+    generate_containerfile(dependencies, llama_stack_install)
+
+    print("Done!")]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+      </file>
+      <file path="scripts/gen_distro_docs.py" language="python">
+        <function name="resolve_main_commit_hash" kind="function">
+          <source line="12"/>
+          <params>
+            <param name="repo_url"/>
+          </params>
+          <metrics complexity="4" lines="22"/>
+          <code><![CDATA[def resolve_main_commit_hash(repo_url):
+    """Resolve the commit hash from the main branch of a git repository."""
+    try:
+        # Use git ls-remote to get the commit hash of the main branch
+        result = subprocess.run(
+            ["git", "ls-remote", repo_url, "main"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        # Output format: <commit_hash>\trefs/heads/main
+        lines = result.stdout.strip().split("\n")
+        if lines and lines[0]:
+            commit_hash = lines[0].split()[0]
+            # Return full commit hash
+            return commit_hash
+        return None
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception) as e:
+        # If we can't resolve, return None to fall back to "main"
+        print(f"Warning: Could not resolve commit hash from main: {e}")
+        return None]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+        </function>
+        <function name="extract_llama_stack_version" kind="function">
+          <source line="36"/>
+          <metrics complexity="7" lines="51"/>
+          <code><![CDATA[def extract_llama_stack_version():
+    """Extract Llama Stack version and repo owner from the Containerfile.
+
+    Returns:
+        tuple: (version, repo_owner) where repo_owner defaults to 'opendatahub-io'
+    """
+    containerfile_path = REPO_ROOT / "distribution" / "Containerfile"
+
+    if not containerfile_path.exists():
+        print(f"Error: {containerfile_path} not found")
+        exit(1)
+
+    try:
+        with open(containerfile_path, "r") as file:
+            content = file.read()
+
+        # Check for "main" version in git URL format
+        main_pattern = r"git\+https://github\.com/([^/]+)/llama-stack\.git@main"
+        main_match = re.search(main_pattern, content)
+        if main_match:
+            # Extract the repository owner/org
+            repo_owner = main_match.group(1)
+            repo_url = f"https://github.com/{repo_owner}/llama-stack.git"
+            # Try to resolve the commit hash from main
+            commit_hash = resolve_main_commit_hash(repo_url)
+            if commit_hash:
+                return (commit_hash, repo_owner)
+            # Fall back to "main" if we can't resolve the commit hash
+            return ("main", repo_owner)
+
+        # Look for llama-stack version in pip install commands
+        # Pattern matches: llama-stack==X.Y.Z or llama-stack==X.Y.ZrcN+rhaiM
+        pattern = r"llama-stack==([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:rc[0-9]+)?(?:\+rhai[0-9]+)?)"
+        match = re.search(pattern, content)
+
+        if match:
+            return (match.group(1), "opendatahub-io")
+
+        # Look for git URL format: git+https://github.com/*/llama-stack.git@vVERSION or @VERSION
+        git_pattern = r"git\+https://github\.com/([^/]+)/llama-stack\.git@v?([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:rc[0-9]+)?(?:\+rhai[0-9]+)?)"
+        git_match = re.search(git_pattern, content)
+
+        if git_match:
+            return (git_match.group(2), git_match.group(1))
+
+        print("Error: Could not find llama-stack version in Containerfile")
+        exit(1)
+
+    except Exception as e:
+        print(f"Error reading Containerfile: {e}")
+        exit(1)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="medium"/>
+        </function>
+        <function name="load_external_providers_info" kind="function">
+          <source line="89"/>
+          <metrics complexity="10" lines="41"/>
+          <code><![CDATA[def load_external_providers_info():
+    """Load config.yaml and extract external provider information."""
+    config_path = REPO_ROOT / "distribution" / "config.yaml"
+
+    if not config_path.exists():
+        print(f"Error: {config_path} not found")
+        exit(1)
+
+    try:
+        with open(config_path, "r") as file:
+            config_data = yaml.safe_load(file)
+
+        # Extract providers section directly from config.yaml
+        providers = config_data.get("providers", {})
+
+        # Create a mapping of provider_type to external info
+        external_info = {}
+
+        for _, provider_list in providers.items():
+            if isinstance(provider_list, list):
+                for provider in provider_list:
+                    if isinstance(provider, dict) and "provider_type" in provider:
+                        provider_type = provider["provider_type"]
+                        module_field = provider.get("module", "")
+
+                        if module_field:
+                            # Extract version from module field (format: package_name==version)
+                            if "==" in module_field:
+                                # Handle cases like package[extra]==version
+                                version_part = module_field.split("==")[-1]
+                                external_info[provider_type] = (
+                                    f"Yes (version {version_part})"
+                                )
+                            else:
+                                external_info[provider_type] = "Yes"
+
+        return external_info
+
+    except Exception as e:
+        print(f"Error: Error reading config.yaml: {e}")
+        exit(1)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="medium"/>
+        </function>
+        <function name="gen_distro_table" kind="function">
+          <source line="132"/>
+          <params>
+            <param name="providers_data"/>
+          </params>
+          <metrics complexity="9" lines="68"/>
+          <code><![CDATA[def gen_distro_table(providers_data):
+    # Start with table header
+    table_lines = [
+        "| API | Provider | External? | Enabled by default? | How to enable |",
+        "|-----|----------|-----------|---------------------|---------------|",
+    ]
+
+    # Load external provider information from config.yaml
+    external_providers = load_external_providers_info()
+
+    # Create a list to collect all API-Provider pairs for sorting
+    api_provider_pairs = []
+
+    # Iterate through each API type and its providers
+    for api_name, provider_list in providers_data.items():
+        if isinstance(provider_list, list):
+            for provider in provider_list:
+                if isinstance(provider, dict) and "provider_type" in provider:
+                    provider_type = provider["provider_type"]
+                    provider_id = provider.get("provider_id", "")
+
+                    # Check if provider_id contains the conditional syntax ${<something>:+<something>}
+                    # This regex matches the pattern ${...} containing :+
+                    conditional_match = re.search(
+                        r"\$\{([^}]*:\+[^}]*)\}", str(provider_id)
+                    )
+
+                    if conditional_match:
+                        enabled_by_default = "❌"
+                        # Extract the environment variable name (part before :+)
+                        env_var = conditional_match.group(1).split(":+")[0]
+                        # Remove "env." prefix if present
+                        if env_var.startswith("env."):
+                            env_var = env_var[4:]
+                        how_to_enable = f"Set the `{env_var}` environment variable"
+                    else:
+                        enabled_by_default = "✅"
+                        how_to_enable = "N/A"
+
+                    # Determine external status using config.yaml data
+                    external_status = external_providers.get(provider_type, "No")
+
+                    api_provider_pairs.append(
+                        (
+                            api_name,
+                            provider_type,
+                            external_status,
+                            enabled_by_default,
+                            how_to_enable,
+                        )
+                    )
+
+    # Sort first by API name, then by provider type
+    api_provider_pairs.sort(key=lambda x: (x[0], x[1]))
+
+    # Add sorted pairs to table
+    for (
+        api_name,
+        provider_type,
+        external_status,
+        enabled_by_default,
+        how_to_enable,
+    ) in api_provider_pairs:
+        table_lines.append(
+            f"| {api_name} | {provider_type} | {external_status} | {enabled_by_default} | {how_to_enable} |"
+        )
+
+    return "\n".join(table_lines)]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="medium"/>
+        </function>
+        <function name="gen_distro_docs" kind="function">
+          <source line="202"/>
+          <metrics complexity="8" lines="74"/>
+          <code><![CDATA[def gen_distro_docs():
+    # define distro config.yaml and README.md paths
+    config_path = REPO_ROOT / "distribution" / "config.yaml"
+    readme_path = REPO_ROOT / "distribution" / "README.md"
+
+    # check if config.yaml exists
+    if not config_path.exists():
+        print(f"Error: {config_path} not found")
+        return 1
+
+    # extract Llama Stack version and repo owner from Containerfile
+    version, repo_owner = extract_llama_stack_version()
+
+    # Determine the link based on whether version is a commit hash or a version tag
+    # Commit hashes are 7-40 hex characters, version tags contain dots or other chars
+    is_commit_hash = (
+        len(version) >= 7
+        and len(version) <= 40
+        and all(c in "0123456789abcdef" for c in version.lower())
+    )
+    if is_commit_hash:
+        version_link = f"https://github.com/{repo_owner}/llama-stack/commit/{version}"
+        # Display short hash for readability
+        version_display = version[:7]
+    elif version == "main":
+        version_link = f"https://github.com/{repo_owner}/llama-stack/tree/main"
+        version_display = version
+    else:
+        version_link = (
+            f"https://github.com/{repo_owner}/llama-stack/releases/tag/v{version}"
+        )
+        version_display = version
+
+    # header section
+    header = f"""<!-- This file is automatically generated by scripts/gen_distro_doc.py - do not update manually -->
+
+# Open Data Hub Llama Stack Distribution Image
+
+This image contains the official Open Data Hub Llama Stack distribution, with all the packages and configuration needed to run a Llama Stack server in a containerized environment.
+
+The image is currently shipping with the Open Data Hub version of Llama Stack version [{version_display}]({version_link})
+
+You can see an overview of the APIs and Providers the image ships with in the table below.
+
+"""
+
+    try:
+        # Load the config.yaml data
+        with open(config_path, "r") as file:
+            config_data = yaml.safe_load(file)
+
+        # Extract providers section
+        providers = config_data.get("providers", {})
+
+        if not providers:
+            print("Error: No providers found in config.yaml")
+            return 1
+
+        # Generate the Markdown table
+        table_content = gen_distro_table(providers)
+
+        # Write to README.md
+        with open(readme_path, "w") as readme_file:
+            readme_file.write(header + table_content + "\n")
+
+        print(f"Successfully generated {readme_path}")
+        print(
+            "Ensure you have checked-in any changes to the README to git, or the pre-commit check using this script will fail"
+        )
+        return 0
+
+    except Exception as e:
+        print(f"Error: {e}")
+        return 1]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="medium"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="is_install_from_source" file="distribution/build.py" line="329" resolved="false"/>
+        <to function="is_install_from_source" file="distribution/build.py" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="extract_llama_stack_version" file="scripts/gen_distro_docs.py" line="213" resolved="false"/>
+        <to function="extract_llama_stack_version" file="scripts/gen_distro_docs.py" line="36"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="distribution/build.py" line="346" resolved="false"/>
+        <to function="main" file="distribution/build.py" line="322"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="load_external_providers_info" file="scripts/gen_distro_docs.py" line="140" resolved="false"/>
+        <to function="load_external_providers_info" file="scripts/gen_distro_docs.py" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="is_version_tag" file="distribution/build.py" line="94" resolved="false"/>
+        <to function="is_version_tag" file="distribution/build.py" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resolve_main_commit_hash" file="scripts/gen_distro_docs.py" line="60" resolved="false"/>
+        <to function="resolve_main_commit_hash" file="scripts/gen_distro_docs.py" line="12"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="check_llama_stack_version" file="distribution/build.py" line="331" resolved="false"/>
+        <to function="check_llama_stack_version" file="distribution/build.py" line="112"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="generate_containerfile" file="distribution/build.py" line="340" resolved="false"/>
+        <to function="generate_containerfile" file="distribution/build.py" line="287"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="gen_distro_docs" file="scripts/gen_distro_docs.py" line="279" resolved="false"/>
+        <to function="gen_distro_docs" file="scripts/gen_distro_docs.py" line="202"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="get_llama_stack_install" file="distribution/build.py" line="337" resolved="false"/>
+        <to function="get_llama_stack_install" file="distribution/build.py" line="46"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="gen_distro_table" file="scripts/gen_distro_docs.py" line="261" resolved="false"/>
+        <to function="gen_distro_table" file="scripts/gen_distro_docs.py" line="132"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="get_dependencies" file="distribution/build.py" line="334" resolved="false"/>
+        <to function="get_dependencies" file="distribution/build.py" line="168"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="is_install_from_source" file="distribution/build.py" line="54" resolved="false"/>
+        <to function="is_install_from_source" file="distribution/build.py" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="check_command_installed" file="distribution/build.py" line="323" resolved="false"/>
+        <to function="check_command_installed" file="distribution/build.py" line="100"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="is_version_tag" file="distribution/build.py" line="60" resolved="false"/>
+        <to function="is_version_tag" file="distribution/build.py" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="install_llama_stack_from_source" file="distribution/build.py" line="324" resolved="false"/>
+        <to function="install_llama_stack_from_source" file="distribution/build.py" line="145"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="check_command_installed" file="distribution/build.py" line="326" resolved="false"/>
+        <to function="check_command_installed" file="distribution/build.py" line="100"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

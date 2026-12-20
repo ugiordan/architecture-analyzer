@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/data-science-pipelines-operator">
+      <commit sha="b707ddf74dcaeedda4a3a50aa578c861fdedece3"/>
+    </repository>
+    <component>data-science-pipelines-operator</component>
+    <extracted>2026-12-20T04:18:04Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="controllers/aipipelines_controller.go" line="171"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource(source.Kind[client.Object](
+			prometheusRuleCRDCache,
+			customResourceDefinition(),
+			enqueueModule,
+		)).
+		Watches(
+			&amp;appsv1.Deployment{},
+			handler.EnqueueRequestsFromMapFunc(func(_ context.Context, object client.Object) []reconcile.Request {
+				if object.GetNamespace() != r.Namespace || object.GetName() != dspoDeploymentName {
+					return nil
+				}
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{
+					Name: aipipelinesv1alpha1.AIPipelinesInstanceName,
+				}}}
+			}),
+		).
+		Watches at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource(source.Kind[client.Object](
+			prometheusRuleCRDCache,
+			customResourceDefinition(),
+			enqueueModule,
+		)).
+		Watches(
+			&amp;appsv1.Deployment{},
+			handler.EnqueueRequestsFromMapFunc(func(_ context.Context, object client.Object) []reconcile.Request {
+				if object.GetNamespace() != r.Namespace || object.GetName() != dspoDeploymentName {
+					return nil
+				}
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{
+					Name: aipipelinesv1alpha1.AIPipelinesInstanceName,
+				}}}
+			}),
+		).
+		Watches at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-002" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="controllers/aipipelines_controller.go" line="171"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource(source.Kind[client.Object](
+			prometheusRuleCRDCache,
+			customResourceDefinition(),
+			enqueueModule,
+		)).
+		Watches at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource(source.Kind[client.Object](
+			prometheusRuleCRDCache,
+			customResourceDefinition(),
+			enqueueModule,
+		)).
+		Watches at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-003" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="controllers/aipipelines_controller.go" line="171"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource at controllers/aipipelines_controller.go:171 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-004" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="main.go" line="118"/>
+        <title>Pre-release API usage: aipipelinesv1alpha1.AddToScheme at main.go:118 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: aipipelinesv1alpha1.AddToScheme at main.go:118 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="controllers/aipipelines_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="160"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="5" lines="45"/>
+          <code><![CDATA[func (r *AIPipelinesReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	enqueueModule := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, _ client.Object) []reconcile.Request {
+		return []reconcile.Request{{NamespacedName: types.NamespacedName{
+			Name: aipipelinesv1alpha1.AIPipelinesInstanceName,
+		}}}
+	})
+	prometheusRuleCRDCache, ok := r.CRDWatchCaches[prometheusRuleCRDName]
+	if !ok {
+		return fmt.Errorf("CRD watch cache for %s is not configured", prometheusRuleCRDName)
+	}
+
+	b := ctrl.NewControllerManagedBy(mgr).
+		For(&aipipelinesv1alpha1.AIPipelines{}).
+		WatchesRawSource(source.Kind[client.Object](
+			prometheusRuleCRDCache,
+			customResourceDefinition(),
+			enqueueModule,
+		)).
+		Watches(
+			&appsv1.Deployment{},
+			handler.EnqueueRequestsFromMapFunc(func(_ context.Context, object client.Object) []reconcile.Request {
+				if object.GetNamespace() != r.Namespace || object.GetName() != dspoDeploymentName {
+					return nil
+				}
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{
+					Name: aipipelinesv1alpha1.AIPipelinesInstanceName,
+				}}}
+			}),
+		).
+		Watches(
+			&corev1.ConfigMap{},
+			handler.EnqueueRequestsFromMapFunc(func(_ context.Context, object client.Object) []reconcile.Request {
+				if !isPlatformConfigMap(object) {
+					return nil
+				}
+				return []reconcile.Request{{NamespacedName: types.NamespacedName{
+					Name: aipipelinesv1alpha1.AIPipelinesInstanceName,
+				}}}
+			}),
+		)
+	if err := watchArgoAssets(b, r.Namespace, r.CRDWatchCaches); err != nil {
+		return err
+	}
+	return b.Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="controllers/tls_resolve_test.go" language="go">
+        <function name="TestOperandTemplates_StrictCustom_OpenSSLCiphersConverted" kind="function">
+          <source line="934"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="19"/>
+          <code><![CDATA[func TestOperandTemplates_StrictCustom_OpenSSLCiphersConverted(t *testing.T) {
+	ctx, params, reconciler := CreateNewTestObjects()
+	dspa := dspaWithRoute()
+	dspa.Name = "testdspa"
+	dspa.Namespace = "testnamespace"
+
+	params.TLSProfileSpec = configv1.TLSProfileSpec{
+		MinTLSVersion: configv1.VersionTLS12,
+		Ciphers:       []string{"ECDHE-RSA-AES128-GCM-SHA256"},
+	}
+	params.TLSAdherence = configv1.TLSAdherencePolicyStrictAllComponents
+
+	require.NoError(t, params.ExtractParams(ctx, dspa, reconciler.Client, reconciler.Log))
+	require.NotNil(t, params.APIServerTLS)
+	assert.Equal(t, "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", params.APIServerTLS.CipherSuites)
+
+	apiDep := renderTemplate(t, reconciler, params, "apiserver/default/deployment.yaml.tmpl")
+	assertOperandTLSArgs(t, apiDep, "ds-pipeline-api-server", "VersionTLS12", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="main.go" language="go">
+        <function name="init" kind="function">
+          <source line="110"/>
+          <metrics complexity="1" lines="14"/>
+          <code><![CDATA[func init() {
+	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
+	utilruntime.Must(buildv1.AddToScheme(scheme))
+	utilruntime.Must(imagev1.AddToScheme(scheme))
+	utilruntime.Must(routev1.AddToScheme(scheme))
+	utilruntime.Must(configv1.Install(scheme))
+
+	utilruntime.Must(dspav1.AddToScheme(scheme))
+	utilruntime.Must(aipipelinesv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(mlflowv1.AddToScheme(scheme))
+	//+kubebuilder:scaffold:scheme
+
+	controllers.InitMetrics()
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;controllers.AIPipelinesArgoReconciler{&#10;&#9;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:      mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:            ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelinesArgo&quot;),&#10;&#9;&#9;&#9;Namespace:      dspoNamespace,&#10;&#9;&#9;&#9;CRDWatchCaches: crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="400" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controllers.DSPAReconciler{&#10;&#9;&#9;Client:                  mgr.GetClient(),&#10;&#9;&#9;APIReader:               mgr.GetAPIReader(),&#10;&#9;&#9;MLflowEndpointCacheTTL:  controllers.DefaultMLflowEndpointCacheTTL,&#10;&#9;&#9;Scheme:                  mgr.GetScheme(),&#10;&#9;&#9;Log:                     ctrl.Log,&#10;&#9;&#9;TemplatesPath:           &quot;config/internal/&quot;,&#10;&#9;&#9;MaxConcurrentReconciles: maxConcurrentReconciles,&#10;&#9;&#9;WebhookAnnotations:      webhookAnnotations,&#10;&#9;&#9;AllowedRegistries:       allowedRegistries,&#10;&#9;&#9;HasOpenShiftConfigAPI:   hasOpenShiftConfigAPI,&#10;&#9;}).SetupWithManager" file="main.go" line="363" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="main.go" line="445" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;DSPAReconciler{&#10;&#9;&#9;Client:        k8sClient,&#10;&#9;&#9;Log:           ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;ds-pipelines-controller&quot;),&#10;&#9;&#9;Scheme:        scheme.Scheme,&#10;&#9;&#9;TemplatesPath: &quot;../config/internal/&quot;,&#10;&#9;}).SetupWithManager" file="controllers/suite_test.go" line="144" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;controllers.AIPipelinesReconciler{&#10;&#9;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;&#9;APIReader:             mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;controllers&quot;).WithName(&quot;AIPipelines&quot;),&#10;&#9;&#9;&#9;Namespace:             dspoNamespace,&#10;&#9;&#9;&#9;ApplicationsNamespace: strings.TrimSpace(os.Getenv(&quot;APPLICATIONS_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;MonitoringNamespace:   strings.TrimSpace(os.Getenv(&quot;MONITORING_NAMESPACE&quot;)),&#10;&#9;&#9;&#9;CRDWatchCaches:        crdWatchCaches,&#10;&#9;&#9;}).SetupWithManager" file="main.go" line="387" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/aipipelines_controller.go" line="160"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/caikit-nlp">
+      <commit sha="0d714d3a0577adbc9777dc9371f73125179250a3"/>
+    </repository>
+    <component>caikit-nlp</component>
+    <extracted>2026-12-20T04:22:19Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="caikit_nlp/toolkit/task_specific_utils.py" language="python">
+        <function name="convert_to_generation_record" kind="function">
+          <source line="27"/>
+          <params>
+            <param name="train_record"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[def convert_to_generation_record(train_record):
+    if isinstance(train_record, GenerationTrainRecord):
+        return train_record
+    if isinstance(train_record, ClassificationTrainRecord):
+        text = train_record.text
+        labels = labels = ",".join(str(label) for label in train_record.labels)
+        return GenerationTrainRecord(input=text, output=labels)
+    error(
+        "<NLP12517812E>",
+        TypeError(
+            "Unsupported instance type. \
+            Only instances of datamodels ClassificationTrainRecord \
+            and GenerationTrainRecord are supported"
+        ),
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
