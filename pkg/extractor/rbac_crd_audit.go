@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -383,7 +384,13 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 				continue
 			}
 			relativeResource = filepath.ToSlash(relativeResource)
-			constant := embeddedResourceConstant(contents[reference.Source], relativeResource)
+			constant := ""
+			for _, pkgFile := range filesByPackage[packageDir] {
+				if c := embeddedResourceConstant(contents[pkgFile], relativeResource); c != "" {
+					constant = c
+					break
+				}
+			}
 			directiveIsString := isEmbedStringVariableSource(contents[reference.Source], reference.Variable)
 			for _, source := range filesByPackage[packageDir] {
 				file, err := parser.ParseFile(token.NewFileSet(), source, contents[source], 0)
@@ -670,10 +677,17 @@ func goCompositeHasEmbeddedFSPath(literal *ast.CompositeLit, embedVariable, reso
 }
 
 func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string) bool {
-	if !goNodeReferencesEmbeddedPath(call, resourceConstant, resourcePath) {
+	name := goCallName(call)
+	usesGlob := name == "ParseFS" || name == "ParseGlob"
+	var hasPath bool
+	if usesGlob {
+		hasPath = goNodeReferencesEmbeddedPathGlob(call, resourceConstant, resourcePath)
+	} else {
+		hasPath = goNodeReferencesEmbeddedPath(call, resourceConstant, resourcePath)
+	}
+	if !hasPath {
 		return false
 	}
-	name := goCallName(call)
 	switch function := call.Fun.(type) {
 	case *ast.SelectorExpr:
 		if receiver, ok := function.X.(*ast.Ident); ok &&
@@ -766,6 +780,33 @@ func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath 
 				unquoted, err := strconv.Unquote(value.Value)
 				if err == nil && unquoted == resourcePath {
 					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+func goNodeReferencesEmbeddedPathGlob(node ast.Node, resourceConstant, resourcePath string) bool {
+	found := false
+	ast.Inspect(node, func(child ast.Node) bool {
+		switch value := child.(type) {
+		case *ast.Ident:
+			if resourceConstant != "" && value.Name == resourceConstant {
+				found = true
+			}
+		case *ast.BasicLit:
+			if value.Kind == token.STRING {
+				unquoted, err := strconv.Unquote(value.Value)
+				if err == nil {
+					if unquoted == resourcePath {
+						found = true
+					} else if matched, err := filepath.Match(unquoted, resourcePath); err == nil && matched {
+						found = true
+					} else if matched, err := path.Match(unquoted, resourcePath); err == nil && matched {
+						found = true
+					}
 				}
 			}
 		}
@@ -1399,6 +1440,10 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 			if key.Value == "" {
 				continue
 			}
+			// Exclude null subresource values (e.g., status: null disables endpoint in apiextensions v0.32.2).
+			if value.Tag == "!!null" || (value.Kind == yaml.ScalarNode && strings.EqualFold(value.Value, "null")) {
+				continue
+			}
 			if _, exists := seenKeys[key.Value]; !exists {
 				seenKeys[key.Value] = struct{}{}
 				keys = append(keys, key.Value)
@@ -1431,7 +1476,8 @@ func pluralizeKind(kind string) string {
 		return lower
 	}
 	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
-	// Keep in sync with controller-gen v0.17.3 expectations.
+	// Keep in sync with controller-gen v0.17.3 expectations. Must run before lowercasing
+	// specific checks to respect explicit resource:path overrides handled by caller.
 	if irregular, ok := map[string]string{
 		"person": "people",
 		"man":    "men",
@@ -1442,6 +1488,9 @@ func pluralizeKind(kind string) string {
 		"mouse":  "mice",
 		"goose":  "geese",
 		"ox":     "oxen",
+		"index":  "indices",
+		"matrix": "matrices",
+		"vertex": "vertices",
 	}[lower]; ok {
 		return irregular
 	}
