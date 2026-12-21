@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"bytes"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"unicode"
 
+	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
 )
 
@@ -24,6 +26,7 @@ const (
 	securityAnnotationRBACCRDAuditIncomplete = "RBAC_CRD_AUDIT_INCOMPLETE"
 	maxRBACAuditYAMLNodes                    = 100000
 	maxRBACAuditYAMLMergeNodes               = 10000
+	maxRBACAuditYAMLMergeDepth               = 32
 )
 
 var (
@@ -206,7 +209,7 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 	}
 	for group := range inventory.ownedGroups {
 		if !isPlatformAPIGroup(group) {
-			inventory.ownDomains[apiGroupDomainSuffix(group)] = struct{}{}
+			inventory.ownDomains[apiGroupRegistrableDomain(group)] = struct{}{}
 		}
 	}
 	sort.Slice(artifacts, func(i, j int) bool {
@@ -535,10 +538,14 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 		ast.Inspect(declaration, func(node ast.Node) bool {
 			switch expression := node.(type) {
 			case *ast.CallExpr:
-				found = goCallReadsEmbeddedFS(expression, embedVariable, resourceConstant, resourcePath) ||
-					(resourceConstant == "" && goCallConsumesEmbeddedValue(expression, embedVariable))
+				if goCallReadsEmbeddedFS(expression, embedVariable, resourceConstant, resourcePath) ||
+					(resourceConstant == "" && goCallConsumesEmbeddedValue(expression, embedVariable)) {
+					found = true
+				}
 			case *ast.CompositeLit:
-				found = goCompositeRegistersEmbeddedTemplate(expression, embedVariable, resourceConstant, resourcePath)
+				if goCompositeRegistersEmbeddedTemplate(expression, embedVariable, resourceConstant, resourcePath) {
+					found = true
+				}
 			}
 			return !found
 		})
@@ -687,11 +694,15 @@ func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath 
 	ast.Inspect(node, func(child ast.Node) bool {
 		switch value := child.(type) {
 		case *ast.Ident:
-			found = resourceConstant != "" && value.Name == resourceConstant
+			if resourceConstant != "" && value.Name == resourceConstant {
+				found = true
+			}
 		case *ast.BasicLit:
 			if value.Kind == token.STRING {
 				unquoted, err := strconv.Unquote(value.Value)
-				found = err == nil && unquoted == resourcePath
+				if err == nil && unquoted == resourcePath {
+					found = true
+				}
 			}
 		}
 		return !found
@@ -975,10 +986,40 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 }
 
 func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
+	collectGoAPIsForRBACAuditWith(repoPath, inventory, filepath.WalkDir, os.ReadFile)
+}
+
+func collectGoAPIsForRBACAuditWith(
+	repoPath string,
+	inventory *rbacCRDInventory,
+	walkDir func(string, fs.WalkDirFunc) error,
+	readFile func(string) ([]byte, error),
+) {
 	apiRoot := filepath.Join(repoPath, "api")
+	rootInfo, err := os.Stat(apiRoot)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory could not be inspected: "+err.Error())
+		}
+		return
+	}
+	if !rootInfo.IsDir() {
+		markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API path is not a directory")
+		return
+	}
 	var files []string
-	_ = filepath.WalkDir(apiRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+	walkFailed := false
+	walkErr := walkDir(apiRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
+			walkFailed = true
+			markGoAPICoverageIncomplete(
+				inventory, repoPath, path, "Go API directory walk failed: "+walkErr.Error(),
+			)
+			return nil
+		}
+		if entry == nil {
+			walkFailed = true
+			markGoAPICoverageIncomplete(inventory, repoPath, path, "Go API directory walk returned no entry")
 			return nil
 		}
 		if entry.IsDir() {
@@ -993,13 +1034,17 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 		files = append(files, path)
 		return nil
 	})
+	if walkErr != nil && !walkFailed {
+		markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory walk failed: "+walkErr.Error())
+	}
 	sort.Strings(files)
 
 	groupByDir := make(map[string]string)
 	sourceByPath := make(map[string][]byte, len(files))
 	for _, path := range files {
-		content, err := os.ReadFile(path)
+		content, err := readFile(path)
 		if err != nil {
+			markGoAPICoverageIncomplete(inventory, repoPath, path, "Go API source could not be read: "+err.Error())
 			continue
 		}
 		sourceByPath[path] = content
@@ -1025,13 +1070,14 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 	}
 
 	for _, path := range files {
-		content := sourceByPath[path]
-		if len(content) == 0 {
+		content, exists := sourceByPath[path]
+		if !exists {
 			continue
 		}
 		fileSet := token.NewFileSet()
 		file, err := parser.ParseFile(fileSet, path, content, parser.ParseComments)
 		if err != nil {
+			markGoAPICoverageIncomplete(inventory, repoPath, path, "Go API source could not be parsed: "+err.Error())
 			continue
 		}
 		group := apiGroupForDirectory(filepath.Dir(path), apiRoot, groupByDir)
@@ -1062,6 +1108,9 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 					continue
 				}
 				if group == "" {
+					markGoAPICoverageIncomplete(
+						inventory, repoPath, path, "Go API resource group could not be resolved",
+					)
 					continue
 				}
 				plural, scope := parseGoResourceMarker(markerText)
@@ -1087,6 +1136,20 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 			}
 		}
 	}
+}
+
+func markGoAPICoverageIncomplete(inventory *rbacCRDInventory, repoPath, path, reason string) {
+	source, err := filepath.Rel(repoPath, path)
+	if err != nil || source == "." {
+		source = "api"
+	}
+	inventory.crdCoverageIncomplete = true
+	inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
+		Source:                filepath.ToSlash(source),
+		CRDDefinitions:        true,
+		Reason:                reason,
+		SuppressAbsenceChecks: true,
+	})
 }
 
 func rawCommentsBeforeType(file *ast.File, declaration *ast.GenDecl, typeSpec *ast.TypeSpec) string {
@@ -1190,17 +1253,106 @@ func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []st
 		if !strings.EqualFold(yamlNodeString(yamlNodeValue(version, "served", traversal...)), "true") {
 			continue
 		}
-		definitions := resolveYAMLNode(yamlNodeValue(version, "subresources", traversal...))
+		definitions, complete := resolveYAMLNodeForAudit(yamlNodeValue(version, "subresources", traversal...))
+		if !complete {
+			markYAMLTraversalIncomplete(traversal)
+			continue
+		}
 		if definitions == nil || definitions.Kind != yaml.MappingNode {
 			continue
 		}
-		for i := 0; i+1 < len(definitions.Content); i += 2 {
-			if name := definitions.Content[i].Value; name != "" {
-				subresources = append(subresources, name)
-			}
-		}
+		subresources = append(subresources, yamlNodeMappingKeysWithMerges(definitions, traversal...)...)
 	}
 	return subresources
+}
+
+func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTraversal) []string {
+	var keys []string
+	seenKeys := make(map[string]struct{})
+	active := make(map[*yaml.Node]bool)
+	visited := make(map[*yaml.Node]bool)
+	visits := 0
+	var visit func(*yaml.Node, int) bool
+	visit = func(node *yaml.Node, depth int) bool {
+		if depth > maxRBACAuditYAMLMergeDepth {
+			return false
+		}
+		resolved, complete := resolveYAMLNodeForAudit(node)
+		if !complete {
+			return false
+		}
+		if resolved == nil {
+			return true
+		}
+		if resolved.Kind == yaml.DocumentNode {
+			if len(resolved.Content) == 0 {
+				return true
+			}
+			return visit(resolved.Content[0], depth)
+		}
+		if resolved.Kind != yaml.MappingNode {
+			return false
+		}
+		if active[resolved] {
+			return false
+		}
+		if visited[resolved] {
+			return true
+		}
+		if visits >= maxRBACAuditYAMLMergeNodes {
+			return false
+		}
+		visits++
+		active[resolved] = true
+		defer delete(active, resolved)
+		for i := 0; i+1 < len(resolved.Content); i += 2 {
+			key := resolved.Content[i]
+			value := resolved.Content[i+1]
+			if key.Kind != yaml.ScalarNode {
+				return false
+			}
+			if key.Value == "<<" {
+				merged, complete := resolveYAMLNodeForAudit(value)
+				if !complete || merged == nil {
+					return false
+				}
+				switch merged.Kind {
+				case yaml.MappingNode:
+					if !visit(merged, depth+1) {
+						return false
+					}
+				case yaml.SequenceNode:
+					for _, source := range merged.Content {
+						if !visit(source, depth+1) {
+							return false
+						}
+					}
+				default:
+					return false
+				}
+				continue
+			}
+			if key.Value == "" {
+				continue
+			}
+			if _, exists := seenKeys[key.Value]; !exists {
+				seenKeys[key.Value] = struct{}{}
+				keys = append(keys, key.Value)
+			}
+		}
+		visited[resolved] = true
+		return true
+	}
+	if !visit(node, 0) {
+		markYAMLTraversalIncomplete(traversal)
+	}
+	return keys
+}
+
+func markYAMLTraversalIncomplete(traversal []*yamlAuditTraversal) {
+	if len(traversal) > 0 && traversal[0] != nil {
+		traversal[0].incomplete = true
+	}
 }
 
 func pluralizeKind(kind string) string {
@@ -1473,13 +1625,14 @@ func (inventory *rbacCRDInventory) isOwnDomainGroup(group string) bool {
 	if inventory.hasGroup(group) {
 		return true
 	}
-	_, ok := inventory.ownDomains[apiGroupDomainSuffix(group)]
+	_, ok := inventory.ownDomains[apiGroupRegistrableDomain(group)]
 	return ok
 }
 
 func isPlatformAPIGroup(group string) bool {
 	if group == "" || group == "*" || group == "apps" || group == "batch" || group == "core" ||
-		group == "monitoring.coreos.com" {
+		group == "monitoring.coreos.com" || group == "opendatahub.io" ||
+		group == "dashboard.opendatahub.io" || group == "nim.opendatahub.io" {
 		return true
 	}
 	for _, suffix := range []string{".k8s.io", ".x-k8s.io", ".openshift.io", ".kubeflow.org", ".kserve.io"} {
@@ -1490,12 +1643,12 @@ func isPlatformAPIGroup(group string) bool {
 	return group == "k8s.io" || group == "openshift.io" || group == "kubeflow.org" || group == "kserve.io"
 }
 
-func apiGroupDomainSuffix(group string) string {
-	parts := strings.Split(group, ".")
-	if len(parts) < 2 {
+func apiGroupRegistrableDomain(group string) string {
+	domain, err := publicsuffix.EffectiveTLDPlusOne(group)
+	if err != nil {
 		return group
 	}
-	return strings.Join(parts[len(parts)-2:], ".")
+	return domain
 }
 
 func evalDeadRBACAPIGroups(repoPath string, inventory *rbacCRDInventory, artifacts []auditedRBACArtifact) []SecurityAnnotation {
@@ -1825,7 +1978,7 @@ func (inventory *rbacCRDInventory) closestGroup(group string, resources []string
 			distance:   editDistance(group, definedGroup),
 			prefix:     commonGroupLabels(group, definedGroup, true),
 			suffix:     commonGroupLabels(group, definedGroup, false),
-			sameDomain: apiGroupDomainSuffix(group) == apiGroupDomainSuffix(definedGroup),
+			sameDomain: apiGroupRegistrableDomain(group) == apiGroupRegistrableDomain(definedGroup),
 		})
 	}
 	if len(candidates) == 0 {
@@ -1913,8 +2066,8 @@ func yamlNodePathForAudit(node *yaml.Node, traversal *yamlAuditTraversal, path .
 
 func yamlNodeValue(node *yaml.Node, key string, traversal ...*yamlAuditTraversal) *yaml.Node {
 	value, complete := yamlNodeValueWithMerges(node, key, maxRBACAuditYAMLMergeNodes)
-	if !complete && len(traversal) > 0 && traversal[0] != nil {
-		traversal[0].incomplete = true
+	if !complete {
+		markYAMLTraversalIncomplete(traversal)
 	}
 	return value
 }
@@ -1932,18 +2085,22 @@ func yamlNodeValueWithMergeLookup(node *yaml.Node, key string, lookup *yamlMerge
 	if node == nil {
 		return nil, true
 	}
-	if depth > 32 {
-		return nil, true
+	if depth > maxRBACAuditYAMLMergeDepth {
+		return nil, false
 	}
 	if node.Kind == yaml.DocumentNode && len(node.Content) > 0 {
 		node = node.Content[0]
 	}
-	node = resolveYAMLNode(node)
+	var complete bool
+	node, complete = resolveYAMLNodeForAudit(node)
+	if !complete {
+		return nil, false
+	}
 	if node == nil || node.Kind != yaml.MappingNode {
 		return nil, true
 	}
 	if lookup.active[node] {
-		return nil, true
+		return nil, false
 	}
 	lookupKey := yamlMergeLookupKey{node: node, key: key}
 	if result, ok := lookup.memo[lookupKey]; ok {
@@ -2050,6 +2207,21 @@ func resolveYAMLNode(node *yaml.Node) *yaml.Node {
 		node = node.Alias
 	}
 	return node
+}
+
+func resolveYAMLNodeForAudit(node *yaml.Node) (*yaml.Node, bool) {
+	seen := make(map[*yaml.Node]struct{})
+	for node != nil && node.Kind == yaml.AliasNode {
+		if _, exists := seen[node]; exists {
+			return nil, false
+		}
+		seen[node] = struct{}{}
+		if node.Alias == nil {
+			return nil, false
+		}
+		node = node.Alias
+	}
+	return node, true
 }
 
 func yamlNodeLine(node *yaml.Node, fallback ...int) int {

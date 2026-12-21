@@ -2,6 +2,8 @@ package extractor
 
 import (
 	"fmt"
+	"go/parser"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -652,6 +654,42 @@ func TestYAMLMergeLookupMemoizesRepeatedReferences(t *testing.T) {
 	}
 }
 
+func TestYAMLMergeLookupDepthAndCycleMarkAuditCoverageIncomplete(t *testing.T) {
+	depthNode := &yaml.Node{Kind: yaml.MappingNode}
+	for i := 0; i <= maxRBACAuditYAMLMergeDepth; i++ {
+		depthNode = &yaml.Node{
+			Kind: yaml.MappingNode,
+			Content: []*yaml.Node{
+				{Kind: yaml.ScalarNode, Value: "<<"},
+				{Kind: yaml.AliasNode, Alias: depthNode},
+			},
+		}
+	}
+	cycleNode := &yaml.Node{Kind: yaml.MappingNode}
+	cycleNode.Content = []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "<<"},
+		{Kind: yaml.AliasNode, Alias: cycleNode},
+	}
+
+	for _, test := range []struct {
+		name string
+		node *yaml.Node
+	}{
+		{name: "depth limit", node: depthNode},
+		{name: "cycle", node: cycleNode},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			traversal := &yamlAuditTraversal{}
+			if value := yamlNodeValue(test.node, "missing", traversal); value != nil {
+				t.Errorf("lookup value = %#v, want nil", value)
+			}
+			if !traversal.incomplete {
+				t.Error("bounded merge lookup should mark audit traversal incomplete")
+			}
+		})
+	}
+}
+
 func TestKubebuilderMarkerSemicolonValues(t *testing.T) {
 	values := parseKubebuilderMarker(`groups=apps;services.opendatahub.io,resources=deployments;auths,verbs=get`)
 	if got := normalizeMarkerValues(values["groups"]); len(got) != 2 || got[1] != "services.opendatahub.io" {
@@ -681,6 +719,46 @@ func TestOwnDomainGroupHonorsExplicitRepositoryOwnership(t *testing.T) {
 	}
 	if inventory.isOwnDomainGroup("route.openshift.io") {
 		t.Error("unowned platform group should remain excluded")
+	}
+}
+
+func TestOwnDomainGroupUsesRegistrableDomain(t *testing.T) {
+	inventory := &rbacCRDInventory{
+		groups:       make(map[string]struct{}),
+		resources:    make(map[string]map[string]struct{}),
+		subresources: make(map[string]map[string]map[string]struct{}),
+		crds:         make(map[string]auditedCRD),
+		ownDomains:   make(map[string]struct{}),
+		ownedGroups:  make(map[string]struct{}),
+	}
+	ownedGroup := "widgets.example.co.uk"
+	inventory.ownedGroups[ownedGroup] = struct{}{}
+	inventory.ownDomains[apiGroupRegistrableDomain(ownedGroup)] = struct{}{}
+
+	if !inventory.isOwnDomainGroup("other.example.co.uk") {
+		t.Error("API group under the repository's registrable domain should be audited")
+	}
+	if inventory.isOwnDomainGroup("other.co.uk") {
+		t.Error("an unrelated domain sharing only the public suffix must not be audited")
+	}
+}
+
+func TestOwnDomainGroupExcludesKnownOpenDataHubOperandGroups(t *testing.T) {
+	inventory := &rbacCRDInventory{
+		groups:       make(map[string]struct{}),
+		resources:    make(map[string]map[string]struct{}),
+		subresources: make(map[string]map[string]map[string]struct{}),
+		crds:         make(map[string]auditedCRD),
+		ownDomains:   map[string]struct{}{"opendatahub.io": {}},
+		ownedGroups:  make(map[string]struct{}),
+	}
+	for _, group := range []string{"opendatahub.io", "dashboard.opendatahub.io", "nim.opendatahub.io"} {
+		if inventory.isOwnDomainGroup(group) {
+			t.Errorf("external operand API group %q should not inherit repository ownership", group)
+		}
+	}
+	if !inventory.isOwnDomainGroup("services.opendatahub.io") {
+		t.Error("service API group under the repository domain should remain audited")
 	}
 }
 
@@ -731,6 +809,85 @@ func TestYAMLCRDSubresourcesResolveAliasesForServedVersions(t *testing.T) {
 	subresources := yamlCRDSubresources(yamlNodeValue(document.Content[0], "spec"))
 	if strings.Join(subresources, ",") != "status" {
 		t.Errorf("CRD subresources = %v, want [status]", subresources)
+	}
+}
+
+func TestYAMLCRDSubresourcesResolveMergedKeysForServedVersions(t *testing.T) {
+	var document yaml.Node
+	source := `spec:
+  baseSubresources: &base
+    status: {}
+  versions:
+  - name: v1
+    served: true
+    subresources:
+      <<: *base
+      scale: {}
+`
+	if err := yaml.Unmarshal([]byte(source), &document); err != nil {
+		t.Fatal(err)
+	}
+	traversal := &yamlAuditTraversal{}
+	subresources := yamlCRDSubresources(yamlNodeValue(document.Content[0], "spec", traversal), traversal)
+	got := make(map[string]bool, len(subresources))
+	for _, subresource := range subresources {
+		got[subresource] = true
+	}
+	if len(got) != 2 || !got["status"] || !got["scale"] || got["<<"] {
+		t.Errorf("CRD subresources = %v, want inherited status and scale keys", subresources)
+	}
+	if traversal.incomplete {
+		t.Error("valid merged subresource mapping should have complete coverage")
+	}
+}
+
+func TestYAMLCRDSubresourceMergeBoundsMarkCoverageIncomplete(t *testing.T) {
+	depthNode := &yaml.Node{Kind: yaml.MappingNode}
+	for i := 0; i <= maxRBACAuditYAMLMergeDepth; i++ {
+		depthNode = &yaml.Node{
+			Kind: yaml.MappingNode,
+			Content: []*yaml.Node{
+				{Kind: yaml.ScalarNode, Value: "<<", Tag: "!!merge"},
+				{Kind: yaml.AliasNode, Alias: depthNode},
+			},
+		}
+	}
+	cycleNode := &yaml.Node{Kind: yaml.MappingNode}
+	cycleNode.Content = []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "<<", Tag: "!!merge"},
+		{Kind: yaml.AliasNode, Alias: cycleNode},
+	}
+
+	for _, test := range []struct {
+		name string
+		node *yaml.Node
+	}{
+		{name: "depth limit", node: depthNode},
+		{name: "cycle", node: cycleNode},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			version := &yaml.Node{
+				Kind: yaml.MappingNode,
+				Content: []*yaml.Node{
+					{Kind: yaml.ScalarNode, Value: "served"},
+					{Kind: yaml.ScalarNode, Value: "true"},
+					{Kind: yaml.ScalarNode, Value: "subresources"},
+					test.node,
+				},
+			}
+			spec := &yaml.Node{
+				Kind: yaml.MappingNode,
+				Content: []*yaml.Node{
+					{Kind: yaml.ScalarNode, Value: "versions"},
+					{Kind: yaml.SequenceNode, Content: []*yaml.Node{version}},
+				},
+			}
+			traversal := &yamlAuditTraversal{}
+			yamlCRDSubresources(spec, traversal)
+			if !traversal.incomplete {
+				t.Error("bounded subresource merge should mark audit traversal incomplete")
+			}
+		})
 	}
 }
 
@@ -982,6 +1139,93 @@ type WidgetSpec struct{}
 	}
 }
 
+func TestGoAPIAuditErrorsMarkCoverageIncomplete(t *testing.T) {
+	for _, mode := range []string{"walk", "read", "parse"} {
+		t.Run(mode, func(t *testing.T) {
+			root := t.TempDir()
+			typePath := filepath.Join(root, "api", "v1", "widget_types.go")
+			writeAuditFile(t, root, "api/v1/groupversion_info.go", `// +groupName=widgets.example.com
+package v1
+`)
+			typeSource := `package v1
+
+// +kubebuilder:object:root=true
+type Widget struct{}
+`
+			if mode == "parse" {
+				typeSource += "type Broken struct {\n"
+			}
+			writeAuditFile(t, root, "api/v1/widget_types.go", typeSource)
+
+			walkDir := filepath.WalkDir
+			readFile := os.ReadFile
+			switch mode {
+			case "walk":
+				walkDir = func(root string, walkFn fs.WalkDirFunc) error {
+					return filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+						if path == typePath && walkErr == nil {
+							return walkFn(path, nil, fs.ErrPermission)
+						}
+						return walkFn(path, entry, walkErr)
+					})
+				}
+			case "read":
+				readFile = func(path string) ([]byte, error) {
+					if path == typePath {
+						return nil, fs.ErrPermission
+					}
+					return os.ReadFile(path)
+				}
+			}
+
+			inventory := &rbacCRDInventory{
+				groups:       make(map[string]struct{}),
+				resources:    make(map[string]map[string]struct{}),
+				subresources: make(map[string]map[string]map[string]struct{}),
+				crds:         make(map[string]auditedCRD),
+				ownDomains:   make(map[string]struct{}),
+				ownedGroups:  make(map[string]struct{}),
+			}
+			collectGoAPIsForRBACAuditWith(root, inventory, walkDir, readFile)
+			if !inventory.crdCoverageIncomplete {
+				t.Fatal("Go API source failure did not mark CRD coverage incomplete")
+			}
+			if len(inventory.incompleteFiles) != 1 {
+				t.Fatalf("incomplete files = %#v, want one source", inventory.incompleteFiles)
+			}
+			incomplete := inventory.incompleteFiles[0]
+			if incomplete.Source != "api/v1/widget_types.go" ||
+				!incomplete.CRDDefinitions || !incomplete.SuppressAbsenceChecks {
+				t.Errorf("incomplete source = %#v", incomplete)
+			}
+			findings := evalDeadRBACAPIGroups(root, inventory, []auditedRBACArtifact{{
+				Rules: []auditedRBACRule{{
+					APIGroups: []string{"widgets.example.com"},
+					Resources: []string{"widgets"},
+				}},
+			}})
+			if len(findings) != 0 {
+				t.Errorf("absence findings = %#v, want none while Go API coverage is incomplete", findings)
+			}
+		})
+	}
+}
+
+func TestGoAPIAuditWithoutAPIRootIsComplete(t *testing.T) {
+	inventory := &rbacCRDInventory{
+		groups:       make(map[string]struct{}),
+		resources:    make(map[string]map[string]struct{}),
+		subresources: make(map[string]map[string]map[string]struct{}),
+		crds:         make(map[string]auditedCRD),
+		ownDomains:   make(map[string]struct{}),
+		ownedGroups:  make(map[string]struct{}),
+	}
+	collectGoAPIsForRBACAudit(t.TempDir(), inventory)
+	if inventory.crdCoverageIncomplete || len(inventory.incompleteFiles) != 0 {
+		t.Errorf("missing optional api directory marked incomplete: %#v", inventory.incompleteFiles)
+	}
+}
+
 func TestRuntimeTemplateSeverityRequiresGoEmbedUse(t *testing.T) {
 	root := t.TempDir()
 	writeAuditFile(t, root, "api/v1/groupversion_info.go", `// +groupName=widgets.example.com
@@ -1097,6 +1341,42 @@ func readRole() {
 `
 	if !goFileUsesEmbeddedResource(path, read, "resourcesFS", "widgetRolePath", pathConstant) {
 		t.Error("a ReadFile call on the embedded filesystem should count as runtime use")
+	}
+
+	pathExpression, err := parser.ParseExpr(`[]string{widgetRolePath, "unrelated.yaml"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !goNodeReferencesEmbeddedPath(pathExpression, "widgetRolePath", pathConstant) {
+		t.Error("a later unrelated string must not clear an earlier embedded-path match")
+	}
+
+	readThenCall := `package auth
+import "embed"
+//go:embed all:resources
+var resourcesFS embed.FS
+const widgetRolePath = "resources/_internal/widget-role.tmpl.yaml"
+func readRole() {
+	_, _ = resourcesFS.ReadFile(widgetRolePath)
+	log.Printf("finished")
+}
+`
+	if !goFileUsesEmbeddedResource(path, readThenCall, "resourcesFS", "widgetRolePath", pathConstant) {
+		t.Error("a later unrelated call must not clear an earlier embedded-resource read")
+	}
+
+	readThenComposite := `package auth
+import "embed"
+//go:embed all:resources
+var resourcesFS embed.FS
+const widgetRolePath = "resources/_internal/widget-role.tmpl.yaml"
+func readRole() {
+	_, _ = resourcesFS.ReadFile(widgetRolePath)
+	_ = struct{}{}
+}
+`
+	if !goFileUsesEmbeddedResource(path, readThenComposite, "resourcesFS", "widgetRolePath", pathConstant) {
+		t.Error("a later unrelated composite literal must not clear an earlier embedded-resource read")
 	}
 
 	templateRegistration := `package auth
