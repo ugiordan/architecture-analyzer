@@ -225,6 +225,9 @@ if [ -n "${VERSION_LABEL}" ]; then
 fi
 ANALYSIS_TIMEOUT="${ANALYSIS_TIMEOUT:-2400}"
 FULL_ARGS=(-output-dir "${OUTDIR}" -org "${ORG}")
+if [ -n "${AGENT_CONTEXT_PROFILE:-}" ]; then
+    FULL_ARGS+=(-agent-context-profile "${AGENT_CONTEXT_PROFILE}")
+fi
 if [ -n "${VERSION_ARGS}" ]; then
     read -r -a _version_args <<< "${VERSION_ARGS}"
     FULL_ARGS+=("${_version_args[@]}")

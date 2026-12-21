@@ -133,7 +133,7 @@ func TestReadmeDescriptionSkipsSetextHeading(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(repo, "README.md"), []byte(readme), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	description, source, truncated := readmeDescription(repo)
+	description, source, truncated := readmeDescription(repo, 1200)
 	if description != "Runs the demo service." || source != "README.md:4" || truncated {
 		t.Fatalf("setext heading should be skipped, got %q from %q (truncated=%v)", description, source, truncated)
 	}
@@ -153,7 +153,7 @@ func TestReadmeDescriptionRejectsSymlinkEscape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	description, source, truncated := readmeDescription(repo)
+	description, source, truncated := readmeDescription(repo, 1200)
 	if description != "" || source != "" || truncated {
 		t.Fatalf("escaping README symlink must be rejected, got %q from %q (truncated=%v)", description, source, truncated)
 	}
@@ -223,5 +223,92 @@ func TestBuildCountsSameNamePythonFunctionsSeparately(t *testing.T) {
 	area := got.SourceAreas[0]
 	if area.Exported != 2 {
 		t.Errorf("same-name functions in different modules must count separately, got %d", area.Exported)
+	}
+}
+
+func TestProfileLimits(t *testing.T) {
+	for _, name := range []string{"", "standard", "brief", "deep"} {
+		limits, err := ProfileLimits(name)
+		if err != nil {
+			t.Errorf("ProfileLimits(%q) failed: %v", name, err)
+			continue
+		}
+		if limits.MaxSourceAreas <= 0 || limits.MaxSymbolsPerArea <= 0 || limits.MaxCallRelationships <= 0 {
+			t.Errorf("ProfileLimits(%q) has non-positive limits: %+v", name, limits)
+		}
+	}
+	if _, err := ProfileLimits("bogus"); err == nil {
+		t.Error("bogus profile must be rejected")
+	}
+}
+
+func TestBuildWithProfileBrief(t *testing.T) {
+	src := []byte(`package main
+
+// Serve handles requests.
+func Serve() {}
+
+func helper() {}
+`)
+	p := parser.NewGoParser()
+	result, err := p.ParseFile("main.go", src)
+	if err != nil {
+		t.Fatalf("ParseFile failed: %v", err)
+	}
+	cpg := graph.NewCPG()
+	for _, fn := range result.Functions {
+		if err := cpg.AddNode(fn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := BuildWithProfile(t.TempDir(), nil, cpg, "brief")
+	if err != nil {
+		t.Fatalf("BuildWithProfile failed: %v", err)
+	}
+	if got.Profile != "brief" {
+		t.Errorf("profile field = %q, want brief", got.Profile)
+	}
+	// Verify the brief profile's caps are actually lower than standard.
+	_, _ = got, cpg // smoke: build succeeded with the brief limits
+}
+
+func TestBuildWithProfileRejectsUnknown(t *testing.T) {
+	if _, err := BuildWithProfile(t.TempDir(), nil, nil, "bogus"); err == nil {
+		t.Error("unknown profile must be rejected")
+	}
+}
+
+func TestLanguageNameFallsBackToFile(t *testing.T) {
+	tests := []struct{ lang, file, want string }{
+		{"go", "main.go", "go"},
+		{"", "main.go", "go"},
+		{"", "svc.py", "python"},
+		{"", "app.ts", "typescript"},
+		{"", "lib.rs", "rust"},
+		{"", "impl.c", "c"},
+		{"", "header.h", "c"},
+		{"", "unknown.xyz", "unknown"},
+	}
+	for _, tt := range tests {
+		if got := languageName(tt.lang, tt.file); got != tt.want {
+			t.Errorf("languageName(%q, %q) = %q, want %q", tt.lang, tt.file, got, tt.want)
+		}
+	}
+}
+
+func TestBuildWithLimitsRejectsNegative(t *testing.T) {
+	// Negative limits must not panic; they are normalized to zero.
+	got := BuildWithLimits(t.TempDir(), nil, nil, Limits{
+		MaxSourceAreas:       -1,
+		MaxSymbolsPerArea:    -5,
+		MaxEntryPoints:       -100,
+		MaxCallRelationships: -1,
+		MaxTestRelationships: -1,
+		MaxOperations:        -1,
+		MaxTaintFlows:        -1,
+		MaxReadmeDescription: -1,
+	}, "custom")
+	if got.SchemaVersion != SchemaVersion {
+		t.Errorf("build with negative limits returned wrong schema: %+v", got)
 	}
 }

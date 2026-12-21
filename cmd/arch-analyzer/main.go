@@ -912,6 +912,7 @@ func cmdFullAnalysis(args []string) error {
 	importSARIF := fs.String("import-sarif", "", "Comma-separated SARIF files to ingest after building graph")
 	aliases := fs.String("aliases", "", "Comma-separated component aliases (e.g. rhods-operator,RHODS)")
 	extractorsList := fs.String("extractors", "", "Comma-separated extractor groups to run (default: all). Available: "+strings.Join(extractor.ExtractorGroupNames(), ", "))
+	agentContextProfile := fs.String("agent-context-profile", "standard", "Agent-context sidecar size profile (brief, standard, deep)")
 	fs.Parse(reorderArgs(fs, args))
 
 	if fs.NArg() < 1 {
@@ -1078,12 +1079,15 @@ func cmdFullAnalysis(args []string) error {
 		}
 	}
 
-	agentContext := agentcontext.Build(repoPath, archResult, cpg)
+	agentContext, agentCtxErr := agentcontext.BuildWithProfile(repoPath, archResult, cpg, *agentContextProfile)
+	if agentCtxErr != nil {
+		return fmt.Errorf("agent context: %w", agentCtxErr)
+	}
 	agentContextPath := filepath.Join(outDir, "agent-context.json")
 	if err := writeJSON(agentContextPath, agentContext); err != nil {
 		return fmt.Errorf("writing agent context: %w", err)
 	}
-	fmt.Printf("Agent context written to: %s\n", agentContextPath)
+	fmt.Printf("Agent context written to: %s (profile: %s)\n", agentContextPath, agentContext.Profile)
 
 	// Schema extraction
 	fmt.Println("\n=== CRD Schema Extraction ===")

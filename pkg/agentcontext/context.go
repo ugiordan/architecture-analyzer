@@ -1,6 +1,7 @@
 package agentcontext
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,16 +16,61 @@ import (
 
 const SchemaVersion = 1
 
-const (
-	maxSourceAreas       = 200
-	maxSymbolsPerArea    = 12
-	maxEntryPoints       = 500
-	maxCallRelationships = 500
-	maxTestRelationships = 500
-	maxOperations        = 250
-	maxTaintFlows        = 250
-	maxReadmeDescription = 1200
-)
+// Limits bounds each section of the sidecar so its size is predictable
+// for consumers. Named profiles provide standard presets.
+type Limits struct {
+	MaxSourceAreas       int
+	MaxSymbolsPerArea    int
+	MaxEntryPoints       int
+	MaxCallRelationships int
+	MaxTestRelationships int
+	MaxOperations        int
+	MaxTaintFlows        int
+	MaxReadmeDescription int
+}
+
+// ProfileLimits returns the named profile's limits. "brief" targets
+// roughly 4K tokens for the whole sidecar, "standard" is the default
+// balanced profile, and "deep" maximizes coverage at the cost of size.
+func ProfileLimits(profile string) (Limits, error) {
+	switch strings.ToLower(profile) {
+	case "", "standard":
+		return Limits{
+			MaxSourceAreas:       200,
+			MaxSymbolsPerArea:    12,
+			MaxEntryPoints:       500,
+			MaxCallRelationships: 500,
+			MaxTestRelationships: 500,
+			MaxOperations:        250,
+			MaxTaintFlows:        250,
+			MaxReadmeDescription: 1200,
+		}, nil
+	case "brief":
+		return Limits{
+			MaxSourceAreas:       50,
+			MaxSymbolsPerArea:    6,
+			MaxEntryPoints:       50,
+			MaxCallRelationships: 50,
+			MaxTestRelationships: 50,
+			MaxOperations:        50,
+			MaxTaintFlows:        50,
+			MaxReadmeDescription: 600,
+		}, nil
+	case "deep":
+		return Limits{
+			MaxSourceAreas:       500,
+			MaxSymbolsPerArea:    25,
+			MaxEntryPoints:       1000,
+			MaxCallRelationships: 2000,
+			MaxTestRelationships: 2000,
+			MaxOperations:        500,
+			MaxTaintFlows:        500,
+			MaxReadmeDescription: 2000,
+		}, nil
+	default:
+		return Limits{}, fmt.Errorf("unknown agent-context profile %q (supports: brief, standard, deep)", profile)
+	}
+}
 
 var (
 	readmeImageRE = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
@@ -35,6 +81,7 @@ var (
 
 type Context struct {
 	SchemaVersion              int                `json:"schema_version"`
+	Profile                    string             `json:"profile,omitempty"`
 	Component                  string             `json:"component,omitempty"`
 	Repo                       string             `json:"repo,omitempty"`
 	CommitSHA                  string             `json:"commit_sha,omitempty"`
@@ -196,9 +243,30 @@ type rankedCall struct {
 	callers  int
 }
 
+// Build produces the agent-context sidecar with the "standard" profile.
 func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CPG) Context {
+	limits, _ := ProfileLimits("standard")
+	return BuildWithLimits(repoPath, arch, cpg, limits, "standard")
+}
+
+// BuildWithProfile produces the agent-context sidecar with the named
+// profile's limits.
+func BuildWithProfile(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CPG, profile string) (Context, error) {
+	limits, err := ProfileLimits(profile)
+	if err != nil {
+		return Context{}, err
+	}
+	return BuildWithLimits(repoPath, arch, cpg, limits, profile), nil
+}
+
+// BuildWithLimits produces the agent-context sidecar bounded by the
+// given limits. Negative limits are normalized to zero so no slice
+// bound can panic.
+func BuildWithLimits(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CPG, limits Limits, profile string) Context {
+	limits = normalizeLimits(limits)
 	ctx := Context{
 		SchemaVersion: SchemaVersion,
+		Profile:       profile,
 		GraphStatus:   "unavailable",
 		Coverage:      map[string]string{},
 	}
@@ -212,7 +280,7 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 			ctx.Coverage[key] = value
 		}
 	}
-	ctx.RepositoryDescription, ctx.DescriptionSource, ctx.DescriptionTruncated = readmeDescription(repoPath)
+	ctx.RepositoryDescription, ctx.DescriptionSource, ctx.DescriptionTruncated = readmeDescription(repoPath, limits.MaxReadmeDescription)
 	ctx.Controllers = collectControllers(arch)
 	if cpg == nil {
 		return ctx
@@ -251,7 +319,7 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 		nodeByID[node.ID] = node
 		if node.File != "" {
 			sourceFiles[node.File] = true
-			language := languageName(node.Language)
+			language := languageName(node.Language, node.File)
 			if languageFiles[language] == nil {
 				languageFiles[language] = make(map[string]bool)
 			}
@@ -272,7 +340,7 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 	}
 
 	for _, node := range functionNodes {
-		language := languageName(node.Language)
+		language := languageName(node.Language, node.File)
 		languageFunctions[language]++
 		isTest := isTestFunction(node)
 		if isTest {
@@ -341,9 +409,9 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 		}
 		return areaPaths[i] < areaPaths[j]
 	})
-	if len(areaPaths) > maxSourceAreas {
-		ctx.SourceAreasTruncated = len(areaPaths) - maxSourceAreas
-		areaPaths = areaPaths[:maxSourceAreas]
+	if len(areaPaths) > limits.MaxSourceAreas {
+		ctx.SourceAreasTruncated = len(areaPaths) - limits.MaxSourceAreas
+		areaPaths = areaPaths[:limits.MaxSourceAreas]
 	}
 	for _, path := range areaPaths {
 		area := areas[path]
@@ -368,8 +436,8 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 			return area.symbols[i].symbol.Source < area.symbols[j].symbol.Source
 		})
 		symbolCount := len(area.symbols)
-		if symbolCount > maxSymbolsPerArea {
-			symbolCount = maxSymbolsPerArea
+		if symbolCount > limits.MaxSymbolsPerArea {
+			symbolCount = limits.MaxSymbolsPerArea
 		}
 		symbols := make([]Symbol, 0, symbolCount)
 		for _, item := range area.symbols[:symbolCount] {
@@ -388,40 +456,40 @@ func Build(repoPath string, arch *extractor.ComponentArchitecture, cpg *graph.CP
 	}
 
 	ctx.EntryPoints = collectEntryPoints(cpg)
-	if len(ctx.EntryPoints) > maxEntryPoints {
-		ctx.EntryPointsTruncated = len(ctx.EntryPoints) - maxEntryPoints
-		ctx.EntryPoints = ctx.EntryPoints[:maxEntryPoints]
+	if len(ctx.EntryPoints) > limits.MaxEntryPoints {
+		ctx.EntryPointsTruncated = len(ctx.EntryPoints) - limits.MaxEntryPoints
+		ctx.EntryPoints = ctx.EntryPoints[:limits.MaxEntryPoints]
 	}
 
 	callRows, testRows := collectCalls(cpg, nodeByID, controllerNames)
-	if len(callRows) > maxCallRelationships {
-		ctx.CallRelationshipsTruncated = len(callRows) - maxCallRelationships
-		callRows = callRows[:maxCallRelationships]
+	if len(callRows) > limits.MaxCallRelationships {
+		ctx.CallRelationshipsTruncated = len(callRows) - limits.MaxCallRelationships
+		callRows = callRows[:limits.MaxCallRelationships]
 	}
 	ctx.CallRelationships = make([]CallRelationship, 0, len(callRows))
 	for _, item := range callRows {
 		ctx.CallRelationships = append(ctx.CallRelationships, item.relation)
 	}
-	if len(testRows) > maxTestRelationships {
-		ctx.TestRelationshipsTruncated = len(testRows) - maxTestRelationships
-		testRows = testRows[:maxTestRelationships]
+	if len(testRows) > limits.MaxTestRelationships {
+		ctx.TestRelationshipsTruncated = len(testRows) - limits.MaxTestRelationships
+		testRows = testRows[:limits.MaxTestRelationships]
 	}
 	ctx.TestRelationships = testRows
 
 	ctx.Operations = collectOperations(cpg)
-	if len(ctx.Operations) > maxOperations {
-		ctx.OperationsTruncated = len(ctx.Operations) - maxOperations
-		ctx.Operations = ctx.Operations[:maxOperations]
+	if len(ctx.Operations) > limits.MaxOperations {
+		ctx.OperationsTruncated = len(ctx.Operations) - limits.MaxOperations
+		ctx.Operations = ctx.Operations[:limits.MaxOperations]
 	}
 	ctx.TaintFlows = collectTaintFlows(cpg, nodeByID)
-	if len(ctx.TaintFlows) > maxTaintFlows {
-		ctx.TaintFlowsTruncated = len(ctx.TaintFlows) - maxTaintFlows
-		ctx.TaintFlows = ctx.TaintFlows[:maxTaintFlows]
+	if len(ctx.TaintFlows) > limits.MaxTaintFlows {
+		ctx.TaintFlowsTruncated = len(ctx.TaintFlows) - limits.MaxTaintFlows
+		ctx.TaintFlows = ctx.TaintFlows[:limits.MaxTaintFlows]
 	}
 	return ctx
 }
 
-func readmeDescription(repoPath string) (string, string, bool) {
+func readmeDescription(repoPath string, maxLen int) (string, string, bool) {
 	root, rootErr := os.OpenRoot(repoPath)
 	if rootErr != nil {
 		return "", "", false
@@ -479,9 +547,9 @@ func readmeDescription(repoPath string) (string, string, bool) {
 			continue
 		}
 		runes := []rune(text)
-		truncated := len(runes) > maxReadmeDescription
+		truncated := len(runes) > maxLen
 		if truncated {
-			text = string(runes[:maxReadmeDescription])
+			text = string(runes[:maxLen])
 		}
 		return text, sourceLocation(name, startLine), truncated
 	}
@@ -801,11 +869,57 @@ func isTestFunction(node *graph.Node) bool {
 	return node.IsTest || node.Annotations[testingdomain.AnnotIsTestFunc]
 }
 
-func languageName(language string) string {
-	if language == "" {
+// languageName resolves a node's language, falling back to its file
+// extension when the parser left the Language field unset. Call sites,
+// variables, and other non-function nodes sometimes lack the tag.
+// normalizeLimits clamps negative limit fields to zero so no slice
+// bound can panic.
+func normalizeLimits(l Limits) Limits {
+	if l.MaxSourceAreas < 0 {
+		l.MaxSourceAreas = 0
+	}
+	if l.MaxSymbolsPerArea < 0 {
+		l.MaxSymbolsPerArea = 0
+	}
+	if l.MaxEntryPoints < 0 {
+		l.MaxEntryPoints = 0
+	}
+	if l.MaxCallRelationships < 0 {
+		l.MaxCallRelationships = 0
+	}
+	if l.MaxTestRelationships < 0 {
+		l.MaxTestRelationships = 0
+	}
+	if l.MaxOperations < 0 {
+		l.MaxOperations = 0
+	}
+	if l.MaxTaintFlows < 0 {
+		l.MaxTaintFlows = 0
+	}
+	if l.MaxReadmeDescription < 0 {
+		l.MaxReadmeDescription = 0
+	}
+	return l
+}
+
+func languageName(language, file string) string {
+	if language != "" {
+		return language
+	}
+	switch {
+	case strings.HasSuffix(file, ".go"):
+		return "go"
+	case strings.HasSuffix(file, ".py"):
+		return "python"
+	case strings.HasSuffix(file, ".ts"), strings.HasSuffix(file, ".tsx"):
+		return "typescript"
+	case strings.HasSuffix(file, ".rs"):
+		return "rust"
+	case strings.HasSuffix(file, ".c"), strings.HasSuffix(file, ".h"):
+		return "c"
+	default:
 		return "unknown"
 	}
-	return language
 }
 
 func sourceLocation(file string, line int) string {
