@@ -333,7 +333,15 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 	filesByPackage := make(map[string][]string)
 	embedFiles := make(map[string][]goEmbedReference)
 	for _, path := range goFiles {
-		data, err := os.ReadFile(path)
+		readPath := path
+		if !filepath.IsAbs(readPath) {
+			var ok bool
+			readPath, ok = safeRepoJoin(root, readPath)
+			if !ok {
+				continue
+			}
+		}
+		data, err := os.ReadFile(readPath)
 		if err != nil {
 			continue
 		}
@@ -397,7 +405,7 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 				if err != nil {
 					continue
 				}
-				fallbackAllowed := constant == "" && directiveIsString
+				fallbackAllowed := directiveIsString
 				if goFileUsesEmbeddedResourceWithDirectiveType(file, reference.Variable, constant, relativeResource, fallbackAllowed) {
 					used[resourcePath] = true
 					break
@@ -527,6 +535,37 @@ func goEmbedFiles(path string, includeHidden bool) []string {
 }
 
 func embeddedResourceConstant(source, resourcePath string) string {
+	// Prefer AST for typed constants like `const rolePath string = "resources/role.yaml"`.
+	if file, err := parser.ParseFile(token.NewFileSet(), "", source, 0); err == nil {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || (gen.Tok != token.CONST && gen.Tok != token.VAR) {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				vs, ok := spec.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+				// Check if any value contains the resource path literal.
+				contains := false
+				for _, val := range vs.Values {
+					if lit, ok := val.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if unquoted, err := strconv.Unquote(lit.Value); err == nil && unquoted == resourcePath {
+							contains = true
+							break
+						}
+					}
+				}
+				if !contains {
+					continue
+				}
+				if len(vs.Names) > 0 {
+					return vs.Names[0].Name
+				}
+			}
+		}
+	}
 	for _, line := range strings.Split(source, "\n") {
 		if strings.Contains(strings.TrimSpace(line), "//go:embed ") {
 			continue
@@ -553,8 +592,8 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 	if err != nil {
 		return false
 	}
-	// Fallback only for string/[]byte embeds where directive is in same file; cross-file uses explicit type.
-	fallbackAllowed := resourceConstant == "" && isEmbedStringVariable(file, embedVariable)
+	// Direct-value detection enabled when directive is string/[]byte, even if path constant exists.
+	fallbackAllowed := isEmbedStringVariable(file, embedVariable)
 	return goFileUsesEmbeddedResourceWithDirectiveType(file, embedVariable, resourceConstant, resourcePath, fallbackAllowed)
 }
 
@@ -563,26 +602,248 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 		return false
 	}
 	found := false
-	for _, declaration := range file.Decls {
-		ast.Inspect(declaration, func(node ast.Node) bool {
-			switch expression := node.(type) {
-			case *ast.CallExpr:
-				if goCallReadsEmbeddedFS(expression, embedVariable, resourceConstant, resourcePath) ||
-					(fallbackAllowed && goCallConsumesEmbeddedValue(expression, embedVariable)) {
+	var walk func(ast.Node, bool) bool
+	walk = func(n ast.Node, inDiagnostic bool) bool {
+		if n == nil || found {
+			return false
+		}
+		if call, ok := n.(*ast.CallExpr); ok {
+			if isRBACTemplateDiagnosticCall(goCallName(call)) {
+				inDiagnostic = true
+			}
+			if goCallReadsEmbeddedFS(call, embedVariable, resourceConstant, resourcePath) {
+				found = true
+				return false
+			}
+			if fallbackAllowed && !inDiagnostic {
+				if goCallConsumesEmbeddedValue(call, embedVariable) {
 					found = true
+					return false
 				}
-			case *ast.CompositeLit:
-				if goCompositeRegistersEmbeddedTemplate(expression, embedVariable, resourceConstant, resourcePath) {
+			} else if fallbackAllowed && inDiagnostic {
+				// Inside diagnostic, string(roleYAML) conversion does not count.
+				if goCallName(call) != "string" && goCallConsumesEmbeddedValue(call, embedVariable) {
 					found = true
+					return false
 				}
 			}
-			return !found
-		})
+			if found {
+				return false
+			}
+		}
+		if lit, ok := n.(*ast.CompositeLit); ok {
+			if goCompositeRegistersEmbeddedTemplate(lit, embedVariable, resourceConstant, resourcePath) {
+				found = true
+				return false
+			}
+		}
+		// Recurse with correct diagnostic context.
+		nextDiagnostic := inDiagnostic
+		if call, ok := n.(*ast.CallExpr); ok && isRBACTemplateDiagnosticCall(goCallName(call)) {
+			nextDiagnostic = true
+		}
+		children := collectChildNodes(n)
+		for _, child := range children {
+			if !walk(child, nextDiagnostic) && found {
+				return false
+			}
+		}
+		return !found
+	}
+	for _, decl := range file.Decls {
+		walk(decl, false)
 		if found {
 			return true
 		}
 	}
 	return found
+}
+
+func collectChildNodes(n ast.Node) []ast.Node {
+	var children []ast.Node
+	switch node := n.(type) {
+	case *ast.File:
+		for _, d := range node.Decls {
+			children = append(children, d)
+		}
+	case *ast.FuncDecl:
+		if node.Recv != nil {
+			children = append(children, node.Recv)
+		}
+		if node.Type != nil {
+			children = append(children, node.Type)
+		}
+		if node.Body != nil {
+			children = append(children, node.Body)
+		}
+	case *ast.FuncType:
+		if node.Params != nil {
+			children = append(children, node.Params)
+		}
+		if node.Results != nil {
+			children = append(children, node.Results)
+		}
+	case *ast.BlockStmt:
+		for _, s := range node.List {
+			children = append(children, s)
+		}
+	case *ast.ExprStmt:
+		children = append(children, node.X)
+	case *ast.AssignStmt:
+		for _, e := range node.Lhs {
+			children = append(children, e)
+		}
+		for _, e := range node.Rhs {
+			children = append(children, e)
+		}
+	case *ast.ReturnStmt:
+		for _, e := range node.Results {
+			children = append(children, e)
+		}
+	case *ast.IfStmt:
+		if node.Init != nil {
+			children = append(children, node.Init)
+		}
+		children = append(children, node.Cond)
+		children = append(children, node.Body)
+		if node.Else != nil {
+			children = append(children, node.Else)
+		}
+	case *ast.ForStmt:
+		if node.Init != nil {
+			children = append(children, node.Init)
+		}
+		if node.Cond != nil {
+			children = append(children, node.Cond)
+		}
+		if node.Post != nil {
+			children = append(children, node.Post)
+		}
+		children = append(children, node.Body)
+	case *ast.RangeStmt:
+		if node.Key != nil {
+			children = append(children, node.Key)
+		}
+		if node.Value != nil {
+			children = append(children, node.Value)
+		}
+		children = append(children, node.X)
+		children = append(children, node.Body)
+	case *ast.DeclStmt:
+		children = append(children, node.Decl)
+	case *ast.GenDecl:
+		for _, s := range node.Specs {
+			children = append(children, s)
+		}
+	case *ast.ValueSpec:
+		for _, v := range node.Values {
+			children = append(children, v)
+		}
+		if node.Type != nil {
+			children = append(children, node.Type)
+		}
+	case *ast.CallExpr:
+		children = append(children, node.Fun)
+		for _, a := range node.Args {
+			children = append(children, a)
+		}
+	case *ast.CompositeLit:
+		if node.Type != nil {
+			children = append(children, node.Type)
+		}
+		for _, e := range node.Elts {
+			children = append(children, e)
+		}
+	case *ast.KeyValueExpr:
+		children = append(children, node.Key)
+		children = append(children, node.Value)
+	case *ast.BinaryExpr:
+		children = append(children, node.X)
+		children = append(children, node.Y)
+	case *ast.UnaryExpr:
+		children = append(children, node.X)
+	case *ast.ParenExpr:
+		children = append(children, node.X)
+	case *ast.SelectorExpr:
+		children = append(children, node.X)
+		children = append(children, node.Sel)
+	case *ast.IndexExpr:
+		children = append(children, node.X)
+		children = append(children, node.Index)
+	case *ast.SliceExpr:
+		children = append(children, node.X)
+		if node.Low != nil {
+			children = append(children, node.Low)
+		}
+		if node.High != nil {
+			children = append(children, node.High)
+		}
+		if node.Max != nil {
+			children = append(children, node.Max)
+		}
+	case *ast.StarExpr:
+		children = append(children, node.X)
+	case *ast.ArrayType:
+		if node.Len != nil {
+			children = append(children, node.Len)
+		}
+		children = append(children, node.Elt)
+	case *ast.MapType:
+		children = append(children, node.Key)
+		children = append(children, node.Value)
+	case *ast.ChanType:
+		children = append(children, node.Value)
+	case *ast.StructType:
+		if node.Fields != nil {
+			children = append(children, node.Fields)
+		}
+	case *ast.FieldList:
+		for _, f := range node.List {
+			children = append(children, f)
+		}
+	case *ast.Field:
+		if node.Type != nil {
+			children = append(children, node.Type)
+		}
+		if node.Tag != nil {
+			children = append(children, node.Tag)
+		}
+	case *ast.CaseClause:
+		for _, e := range node.List {
+			children = append(children, e)
+		}
+		for _, s := range node.Body {
+			children = append(children, s)
+		}
+	case *ast.SwitchStmt:
+		if node.Init != nil {
+			children = append(children, node.Init)
+		}
+		if node.Tag != nil {
+			children = append(children, node.Tag)
+		}
+		children = append(children, node.Body)
+	case *ast.TypeSwitchStmt:
+		if node.Init != nil {
+			children = append(children, node.Init)
+		}
+		children = append(children, node.Assign)
+		children = append(children, node.Body)
+	case *ast.DeferStmt:
+		children = append(children, node.Call)
+	case *ast.GoStmt:
+		children = append(children, node.Call)
+	default:
+		// Fallback: use ast.Inspect to collect immediate children.
+		ast.Inspect(n, func(child ast.Node) bool {
+			if child == n {
+				return true
+			}
+			children = append(children, child)
+			return false
+		})
+	}
+	return children
 }
 
 func isEmbedStringVariable(file *ast.File, name string) bool {
@@ -1197,7 +1458,11 @@ func collectGoAPIsForRBACAuditWith(
 				if !ok || typeSpec.Name == nil || typeSpec.Type == nil {
 					continue
 				}
-				if _, ok := typeSpec.Type.(*ast.StructType); !ok || strings.HasSuffix(typeSpec.Name.Name, "List") {
+				if _, ok := typeSpec.Type.(*ast.StructType); !ok {
+					continue
+				}
+				// Do not identify list wrappers from name alone; AllowList with resource marker is a resource, not a list.
+				if strings.HasSuffix(typeSpec.Name.Name, "List") && isListWrapperType(typeSpec) {
 					continue
 				}
 				markerText := declarationComments
@@ -1440,8 +1705,22 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 			if key.Value == "" {
 				continue
 			}
-			// Exclude null subresource values (e.g., status: null disables endpoint in apiextensions v0.32.2).
-			if value.Tag == "!!null" || (value.Kind == yaml.ScalarNode && strings.EqualFold(value.Value, "null")) {
+			// Resolve alias before null check and determine effective value with merge precedence.
+			resolvedValue, complete := resolveYAMLNodeForAudit(value)
+			if !complete {
+				return false
+			}
+			if resolvedValue != nil && (resolvedValue.Tag == "!!null" || (resolvedValue.Kind == yaml.ScalarNode && strings.EqualFold(resolvedValue.Value, "null"))) {
+				// Explicit null overrides inherited mapping (yaml merge precedence).
+				if _, exists := seenKeys[key.Value]; exists {
+					delete(seenKeys, key.Value)
+					for idx, k := range keys {
+						if k == key.Value {
+							keys = append(keys[:idx], keys[idx+1:]...)
+							break
+						}
+					}
+				}
 				continue
 			}
 			if _, exists := seenKeys[key.Value]; !exists {
@@ -1494,6 +1773,9 @@ func pluralizeKind(kind string) string {
 	}[lower]; ok {
 		return irregular
 	}
+	if strings.HasSuffix(lower, "sis") {
+		return lower[:len(lower)-2] + "es"
+	}
 	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
 		beforeY := lower[len(lower)-2]
 		if !strings.ContainsRune("aeiou", rune(beforeY)) {
@@ -1506,6 +1788,23 @@ func pluralizeKind(kind string) string {
 		}
 	}
 	return lower + "s"
+}
+
+func isListWrapperType(typeSpec *ast.TypeSpec) bool {
+	st, ok := typeSpec.Type.(*ast.StructType)
+	if !ok || st.Fields == nil {
+		return false
+	}
+	for _, field := range st.Fields.List {
+		for _, name := range field.Names {
+			if name.Name == "Items" {
+				if _, ok := field.Type.(*ast.ArrayType); ok {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func (inventory *rbacCRDInventory) addGroup(group string) {
@@ -1918,7 +2217,7 @@ func hasRBACResource(inventory *rbacCRDInventory, group, resource string) bool {
 func rbacResourceMatchesKnownResource(inventory *rbacCRDInventory, group, resource, knownResource string) bool {
 	parts := strings.SplitN(resource, "/", 2)
 	if parts[0] == "*" {
-		return len(parts) == 1 || (len(parts) == 2 && inventory.hasSubresource(group, knownResource, parts[1]))
+		return len(parts) == 1 || (len(parts) == 2 && (parts[1] == "finalizers" || inventory.hasSubresource(group, knownResource, parts[1])))
 	}
 	if parts[0] != knownResource {
 		return false
