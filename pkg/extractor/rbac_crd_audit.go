@@ -423,7 +423,7 @@ func goEmbedVariableName(lines []string, directiveLine int) string {
 		if line == "" || strings.HasPrefix(line, "//") {
 			continue
 		}
-		if !inGroup && strings.HasPrefix(line, "var (") {
+		if !inGroup && (line == "var (" || strings.HasPrefix(line, "var (") || line == "var(" || strings.HasPrefix(line, "var(")) {
 			inGroup = true
 			continue
 		}
@@ -970,7 +970,8 @@ func goCallConsumesEmbeddedValue(call *ast.CallExpr, embedVariable string) bool 
 func isRBACTemplateDiagnosticCall(name string) bool {
 	switch name {
 	case "Print", "Printf", "Println", "Debug", "Debugf", "Info", "Infof",
-		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf":
+		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf",
+		"Sprint", "Sprintf", "Sprintln":
 		return true
 	default:
 		return false
@@ -1711,7 +1712,7 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 				return false
 			}
 			if resolvedValue != nil && (resolvedValue.Tag == "!!null" || (resolvedValue.Kind == yaml.ScalarNode && strings.EqualFold(resolvedValue.Value, "null"))) {
-				// Explicit null overrides inherited mapping (yaml merge precedence).
+				// Explicit null overrides inherited mapping (yaml merge precedence). Record as seen to block later merges.
 				if _, exists := seenKeys[key.Value]; exists {
 					delete(seenKeys, key.Value)
 					for idx, k := range keys {
@@ -1721,6 +1722,7 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 						}
 					}
 				}
+				seenKeys[key.Value] = struct{}{}
 				continue
 			}
 			if _, exists := seenKeys[key.Value]; !exists {
@@ -1750,7 +1752,7 @@ func pluralizeKind(kind string) string {
 	}
 	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
-		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {},
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
 	}[lower]; ok {
 		return lower
 	}
