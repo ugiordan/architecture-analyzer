@@ -1,6 +1,9 @@
 package extractor
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"testing"
 )
 
@@ -50,6 +53,50 @@ func TestExtractCRDsFromGo_SkipsList(t *testing.T) {
 		if crd.Kind == "WidgetList" {
 			t.Error("should not extract List types as CRDs")
 		}
+	}
+}
+
+func TestExtractCRDsFromGo_IncludesExplicitListNamedResource(t *testing.T) {
+	pkgs := sharedFixturePackages()
+	if pkgs == nil {
+		t.Fatal("failed to load fixture packages")
+	}
+	for _, crd := range extractCRDsFromGo(pkgs) {
+		if crd.Kind == "AllowList" {
+			if crd.Group != "apps.example.com" {
+				t.Errorf("AllowList group = %q, want apps.example.com", crd.Group)
+			}
+			return
+		}
+	}
+	t.Fatal("expected explicitly marked AllowList resource")
+}
+
+func TestGoTypeListWrapperTreatsImportedItemsAsUnresolved(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), "widget_list.go", `package v1
+
+import shared "example.com/shared"
+
+type WidgetList struct {
+	Items shared.WidgetItems
+}
+`, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declaration, ok := file.Decls[1].(*ast.GenDecl)
+	if !ok {
+		t.Fatalf("declaration = %T, want *ast.GenDecl", file.Decls[1])
+	}
+	typeSpec, ok := declaration.Specs[0].(*ast.TypeSpec)
+	if !ok {
+		t.Fatalf("type specification = %T, want *ast.TypeSpec", declaration.Specs[0])
+	}
+	isListWrapper, complete := goTypeIsListWrapper(
+		typeSpec.Name.Name, typeSpec.Type, false, []*ast.File{file},
+	)
+	if !isListWrapper || complete {
+		t.Errorf("list wrapper classification = (%t, %t), want (true, false)", isListWrapper, complete)
 	}
 }
 
