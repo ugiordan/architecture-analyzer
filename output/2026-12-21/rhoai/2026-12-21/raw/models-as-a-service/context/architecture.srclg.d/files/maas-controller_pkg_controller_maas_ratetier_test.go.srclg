@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/ratetier_test.go" language="go">
+        <function name="TestMaaSSubscriptionReconciler_GroupByIdenticalRate" kind="function">
+          <source line="100"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="13" lines="82"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_GroupByIdenticalRate(t *testing.T) {
+	const (
+		modelName     = "llm"
+		namespace     = "default"
+		httpRouteName = "maas-" + modelName
+		trlpName      = "maas-trlp-" + modelName
+	)
+
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newHTTPRoute(httpRouteName, namespace)
+	// Three subscriptions at the identical rate, one at a different rate.
+	subA := newMaaSSubscription("sub-a", namespace, "team-a", modelName, 500)
+	subB := newMaaSSubscription("sub-b", namespace, "team-b", modelName, 500)
+	subC := newMaaSSubscription("sub-c", namespace, "team-c", modelName, 500)
+	subD := newMaaSSubscription("sub-d", namespace, "team-d", modelName, 900)
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(model, route, subA, subB, subC, subD).
+		WithStatusSubresource(&maasv1alpha1.MaaSSubscription{}).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, "spec.modelRef", subscriptionModelRefIndexer).
+		Build()
+
+	r := &MaaSSubscriptionReconciler{Client: c, APIReader: c, Scheme: scheme}
+	for _, name := range []string{"sub-a", "sub-b", "sub-c", "sub-d"} {
+		req := ctrl.Request{NamespacedName: types.NamespacedName{Name: name, Namespace: namespace}}
+		if _, err := r.Reconcile(t.Context(), req); err != nil {
+			t.Fatalf("Reconcile %s: %v", name, err)
+		}
+	}
+
+	trlp := &unstructured.Unstructured{}
+	trlp.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1alpha1", Kind: "TokenRateLimitPolicy"})
+	if err := c.Get(t.Context(), types.NamespacedName{Name: trlpName, Namespace: namespace}, trlp); err != nil {
+		t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+	}
+	limitsMap, found, err := unstructured.NestedMap(trlp.Object, "spec", "limits")
+	if err != nil || !found {
+		t.Fatalf("spec.limits not found: found=%v err=%v", found, err)
+	}
+
+	// Two distinct rates -> two limits, not four.
+	if len(limitsMap) != 2 {
+		t.Fatalf("expected 2 limits (grouped by rate), got %d: %v", len(limitsMap), getKeys(limitsMap))
+	}
+
+	shared, ok := limitsMap["tokens-500-per-1m"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected grouped limit %q not found, got keys: %v", "tokens-500-per-1m", getKeys(limitsMap))
+	}
+	whenSlice, _, _ := unstructured.NestedSlice(shared, "when")
+	pred := predicateOf(t, whenSlice)
+
+	for _, sub := range []string{"sub-a", "sub-b", "sub-c"} {
+		id := SubscriptionRateLimitID(ModelScopedSubscriptionKey(namespace, sub, namespace, modelName))
+		clause := fmt.Sprintf(`auth.identity.selected_subscription_id == "%s"`, id)
+		if !containsString(pred, clause) {
+			t.Errorf("grouped predicate is missing %s's clause: %s", sub, pred)
+		}
+	}
+	subDID := SubscriptionRateLimitID(ModelScopedSubscriptionKey(namespace, "sub-d", namespace, modelName))
+	if containsString(pred, subDID) {
+		t.Errorf("grouped predicate must not reference sub-d (different rate): %s", pred)
+	}
+
+	counters, _, _ := unstructured.NestedSlice(shared, "counters")
+	if len(counters) != 2 {
+		t.Fatalf("expected 2 counters, got %d: %v", len(counters), counters)
+	}
+	c0, ok0 := counters[0].(map[string]any)
+	c1, ok1 := counters[1].(map[string]any)
+	if !ok0 || !ok1 || c0["expression"] != "auth.identity.selected_subscription_id" ||
+		c1["expression"] != "auth.identity.userid" {
+		t.Errorf("counters = %v, want [selected_subscription_id, userid]", counters)
+	}
+
+	// sub-d kept its own limit at its own rate.
+	if _, ok := limitsMap["tokens-900-per-1m"]; !ok {
+		t.Errorf("expected sub-d's own limit %q, got keys: %v", "tokens-900-per-1m", getKeys(limitsMap))
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_ExistingSubKeepsKeyIdentity" kind="function">
+          <source line="183"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="60"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_ExistingSubKeepsKeyIdentity(t *testing.T) {
+	const (
+		modelName     = "llm"
+		namespace     = "default"
+		httpRouteName = "maas-" + modelName
+		trlpName      = "maas-trlp-" + modelName
+	)
+
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newHTTPRoute(httpRouteName, namespace)
+	oldSub := newMaaSSubscription("old-sub", namespace, "team-a", modelName, 500)
+	oldSub.Status.Phase = maasv1alpha1.PhaseActive
+	newSub := newMaaSSubscription("new-sub", namespace, "team-b", modelName, 500)
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(model, route, oldSub, newSub).
+		WithStatusSubresource(&maasv1alpha1.MaaSSubscription{}).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, "spec.modelRef", subscriptionModelRefIndexer).
+		Build()
+
+	r := &MaaSSubscriptionReconciler{Client: c, APIReader: c, Scheme: scheme}
+	for _, name := range []string{"old-sub", "new-sub"} {
+		req := ctrl.Request{NamespacedName: types.NamespacedName{Name: name, Namespace: namespace}}
+		if _, err := r.Reconcile(t.Context(), req); err != nil {
+			t.Fatalf("Reconcile %s: %v", name, err)
+		}
+	}
+
+	var gotOld, gotNew maasv1alpha1.MaaSSubscription
+	if err := c.Get(t.Context(), types.NamespacedName{Name: "old-sub", Namespace: namespace}, &gotOld); err != nil {
+		t.Fatalf("Get old-sub: %v", err)
+	}
+	if err := c.Get(t.Context(), types.NamespacedName{Name: "new-sub", Namespace: namespace}, &gotNew); err != nil {
+		t.Fatalf("Get new-sub: %v", err)
+	}
+	if gotOld.Status.RateLimitIdentity != RateLimitIdentityLegacy {
+		t.Errorf("old-sub status.rateLimitIdentity = %q, want %q", gotOld.Status.RateLimitIdentity, RateLimitIdentityLegacy)
+	}
+	if gotNew.Status.RateLimitIdentity != RateLimitIdentityShort {
+		t.Errorf("new-sub status.rateLimitIdentity = %q, want %q", gotNew.Status.RateLimitIdentity, RateLimitIdentityShort)
+	}
+
+	trlp := &unstructured.Unstructured{}
+	trlp.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1alpha1", Kind: "TokenRateLimitPolicy"})
+	if err := c.Get(t.Context(), types.NamespacedName{Name: trlpName, Namespace: namespace}, trlp); err != nil {
+		t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+	}
+	limitsMap, found, err := unstructured.NestedMap(trlp.Object, "spec", "limits")
+	if err != nil || !found {
+		t.Fatalf("spec.limits not found: found=%v err=%v", found, err)
+	}
+	if _, ok := limitsMap["tokens-500-per-1m"]; !ok {
+		t.Errorf("missing legacy limit tokens-500-per-1m, keys: %v", getKeys(limitsMap))
+	}
+	if _, ok := limitsMap["tokens-500-per-1m-id"]; !ok {
+		t.Errorf("missing short-ID limit tokens-500-per-1m-id, keys: %v", getKeys(limitsMap))
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_RateEditMovesGroup" kind="function">
+          <source line="248"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="17" lines="101"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_RateEditMovesGroup(t *testing.T) {
+	const (
+		modelName     = "llm"
+		namespace     = "default"
+		httpRouteName = "maas-" + modelName
+		trlpName      = "maas-trlp-" + modelName
+	)
+
+	model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+	route := newHTTPRoute(httpRouteName, namespace)
+	subA := newMaaSSubscription("sub-a", namespace, "team-a", modelName, 500)
+	subB := newMaaSSubscription("sub-b", namespace, "team-b", modelName, 500)
+
+	c := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithRESTMapper(testRESTMapper()).
+		WithObjects(model, route, subA, subB).
+		WithStatusSubresource(&maasv1alpha1.MaaSSubscription{}).
+		WithIndex(&maasv1alpha1.MaaSSubscription{}, "spec.modelRef", subscriptionModelRefIndexer).
+		Build()
+
+	r := &MaaSSubscriptionReconciler{Client: c, APIReader: c, Scheme: scheme}
+	reqA := ctrl.Request{NamespacedName: types.NamespacedName{Name: "sub-a", Namespace: namespace}}
+	reqB := ctrl.Request{NamespacedName: types.NamespacedName{Name: "sub-b", Namespace: namespace}}
+	for _, req := range []ctrl.Request{reqA, reqB} {
+		if _, err := r.Reconcile(t.Context(), req); err != nil {
+			t.Fatalf("Reconcile: %v", err)
+		}
+	}
+
+	get := func() *unstructured.Unstructured {
+		trlp := &unstructured.Unstructured{}
+		trlp.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1alpha1", Kind: "TokenRateLimitPolicy"})
+		if err := c.Get(t.Context(), types.NamespacedName{Name: trlpName, Namespace: namespace}, trlp); err != nil {
+			t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+		}
+		return trlp
+	}
+
+	before := get()
+	beforeLimits, _, _ := unstructured.NestedMap(before.Object, "spec", "limits")
+	if len(beforeLimits) != 1 {
+		t.Fatalf("expected 1 grouped limit before the edit, got %d: %v", len(beforeLimits), getKeys(beforeLimits))
+	}
+
+	// Reconciling sub-a again with no spec change must be a no-op.
+	if _, err := r.Reconcile(t.Context(), reqA); err != nil {
+		t.Fatalf("Reconcile (no-op): %v", err)
+	}
+	afterNoop := get()
+	if afterNoop.GetResourceVersion() != before.GetResourceVersion() {
+		t.Errorf("no-op reconcile changed resourceVersion: %s -> %s", before.GetResourceVersion(), afterNoop.GetResourceVersion())
+	}
+
+	// Edit sub-a's rate so it no longer matches sub-b's.
+	var sub maasv1alpha1.MaaSSubscription
+	if err := c.Get(t.Context(), types.NamespacedName{Name: "sub-a", Namespace: namespace}, &sub); err != nil {
+		t.Fatalf("Get sub-a: %v", err)
+	}
+	sub.Spec.ModelRefs[0].TokenRateLimits[0].Limit = 700
+	if err := c.Update(t.Context(), &sub); err != nil {
+		t.Fatalf("Update sub-a: %v", err)
+	}
+	if _, err := r.Reconcile(t.Context(), reqA); err != nil {
+		t.Fatalf("Reconcile after rate edit: %v", err)
+	}
+
+	after := get()
+	afterLimits, _, _ := unstructured.NestedMap(after.Object, "spec", "limits")
+	if len(afterLimits) != 2 {
+		t.Fatalf("expected 2 limits after the rate diverges, got %d: %v", len(afterLimits), getKeys(afterLimits))
+	}
+	movedLimit, ok := afterLimits["tokens-700-per-1m"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected sub-a's new limit %q, got keys: %v", "tokens-700-per-1m", getKeys(afterLimits))
+	}
+	idA := SubscriptionRateLimitID(ModelScopedSubscriptionKey(namespace, "sub-a", namespace, modelName))
+	idB := SubscriptionRateLimitID(ModelScopedSubscriptionKey(namespace, "sub-b", namespace, modelName))
+
+	movedWhen, _, _ := unstructured.NestedSlice(movedLimit, "when")
+	movedPred := predicateOf(t, movedWhen)
+	if containsString(movedPred, idB) {
+		t.Errorf("sub-a's new limit must not reference sub-b: %s", movedPred)
+	}
+	if !containsString(movedPred, idA) {
+		t.Errorf("sub-a's new limit must reference sub-a: %s", movedPred)
+	}
+
+	oldGroup, ok := afterLimits["tokens-500-per-1m"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected sub-b's limit %q to remain, got keys: %v", "tokens-500-per-1m", getKeys(afterLimits))
+	}
+	oldWhen, _, _ := unstructured.NestedSlice(oldGroup, "when")
+	oldPred := predicateOf(t, oldWhen)
+	if containsString(oldPred, idA) {
+		t.Errorf("sub-a's old clause must be gone from the 500/1m limit: %s", oldPred)
+	}
+	if !containsString(oldPred, idB) {
+		t.Errorf("sub-b's clause must remain in the 500/1m limit: %s", oldPred)
+	}
+}]]></code>
+        </function>
+        <function name="TestMaaSSubscriptionReconciler_GroupingGrowsWithDistinctRates" kind="function">
+          <source line="355"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="10" lines="84"/>
+          <code><![CDATA[func TestMaaSSubscriptionReconciler_GroupingGrowsWithDistinctRates(t *testing.T) {
+	const (
+		modelName     = "llm"
+		namespace     = "default"
+		httpRouteName = "maas-" + modelName
+		trlpName      = "maas-trlp-" + modelName
+	)
+	rates := []int64{500, 700, 900}
+
+	build := func(t *testing.T, subCount int) *unstructured.Unstructured {
+		t.Helper()
+		model := newMaaSModelRef(modelName, namespace, "ExternalModel", modelName)
+		route := newHTTPRoute(httpRouteName, namespace)
+		objs := []client.Object{model, route}
+		var names []string
+		for i := 0; i < subCount; i++ {
+			name := fmt.Sprintf("sub-%03d", i)
+			names = append(names, name)
+			objs = append(objs, newMaaSSubscription(name, namespace, fmt.Sprintf("team-%d", i), modelName, rates[i%len(rates)]))
+		}
+
+		c := fake.NewClientBuilder().
+			WithScheme(scheme).
+			WithRESTMapper(testRESTMapper()).
+			WithObjects(objs...).
+			WithStatusSubresource(&maasv1alpha1.MaaSSubscription{}).
+			WithIndex(&maasv1alpha1.MaaSSubscription{}, "spec.modelRef", subscriptionModelRefIndexer).
+			Build()
+		r := &MaaSSubscriptionReconciler{Client: c, APIReader: c, Scheme: scheme}
+		for _, name := range names {
+			req := ctrl.Request{NamespacedName: types.NamespacedName{Name: name, Namespace: namespace}}
+			if _, err := r.Reconcile(t.Context(), req); err != nil {
+				t.Fatalf("Reconcile %s: %v", name, err)
+			}
+		}
+
+		trlp := &unstructured.Unstructured{}
+		trlp.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1alpha1", Kind: "TokenRateLimitPolicy"})
+		if err := c.Get(t.Context(), types.NamespacedName{Name: trlpName, Namespace: namespace}, trlp); err != nil {
+			t.Fatalf("Get TokenRateLimitPolicy: %v", err)
+		}
+		return trlp
+	}
+
+	few := build(t, 3)
+	many := build(t, 60)
+
+	fewLimits, _, _ := unstructured.NestedMap(few.Object, "spec", "limits")
+	manyLimits, _, _ := unstructured.NestedMap(many.Object, "spec", "limits")
+	if len(fewLimits) != len(rates) || len(manyLimits) != len(rates) {
+		t.Fatalf("expected %d limits regardless of subscription count, got %d (3 subs) and %d (60 subs)",
+			len(rates), len(fewLimits), len(manyLimits))
+	}
+
+	fewSpec, _, _ := unstructured.NestedMap(few.Object, "spec")
+	manySpec, _, _ := unstructured.NestedMap(many.Object, "spec")
+	fewJSON, err := json.Marshal(fewSpec)
+	if err != nil {
+		t.Fatalf("marshal fewSpec: %v", err)
+	}
+	manyJSON, err := json.Marshal(manySpec)
+	if err != nil {
+		t.Fatalf("marshal manySpec: %v", err)
+	}
+
+	// Only the OR-clauses for the 57 extra subscriptions should account for the
+	// size difference. One clause is `auth.identity.selected_subscription_id ==
+	// "<16-hex>" || `, roughly 70-90 bytes; give generous headroom (200 B/clause)
+	// so this catches a regression back to one full limit per subscription
+	// (which costs several hundred bytes of fixed overhead per subscription on
+	// top of the clause) without being flaky.
+	grew := len(manyJSON) - len(fewJSON)
+	extraSubs := 60 - 3
+	maxExpected := extraSubs * 200
+	t.Logf("spec grew by %d bytes for %d extra subscriptions (%.1f B/sub)", grew, extraSubs, float64(grew)/float64(extraSubs))
+	if grew <= 0 {
+		t.Fatalf("60 subscriptions produced a spec no bigger than 3 (%d vs %d bytes) - grouping key must be wrong", len(manyJSON), len(fewJSON))
+	}
+	if grew > maxExpected {
+		t.Errorf("spec grew by %d bytes for %d extra subscriptions (%.0f B/sub), expected under %d B/sub - "+
+			"looks like a full limit is being paid per subscription again, not just a predicate clause",
+			grew, extraSubs, float64(grew)/float64(extraSubs), 200)
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

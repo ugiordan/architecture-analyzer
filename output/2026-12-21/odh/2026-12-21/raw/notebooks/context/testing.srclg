@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/notebooks">
+      <commit sha="c5c468c6309094a3476a12f2e8a3edaa3c842202"/>
+    </repository>
+    <component>notebooks</component>
+    <extracted>2026-12-21T04:55:49Z</extracted>
+    <layer name="testing"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="testing">
+      <finding id="CGA-T03-001" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="scripts/buildinputs/buildinputs_test.go" line="41"/>
+        <title>Test function TestParseAllDockerfiles has no error path assertions</title>
+        <description>Test function TestParseAllDockerfiles has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-002" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="scripts/buildinputs/buildinputs_test.go" line="86"/>
+        <title>Test function TestParseDockerfileWithBindMount has no error path assertions</title>
+        <description>Test function TestParseDockerfileWithBindMount has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-003" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="scripts/buildinputs/buildinputs_test.go" line="111"/>
+        <title>Test function TestParseFileWithStageCopy has no error path assertions</title>
+        <description>Test function TestParseFileWithStageCopy has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-004" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="scripts/buildinputs/buildinputs_test.go" line="125"/>
+        <title>Test function TestParseFileWithStageMount has no error path assertions</title>
+        <description>Test function TestParseFileWithStageMount has no error path assertions</description>
+      </finding>
+      <finding id="CGA-T03-005" domain="testing" severity="medium" rule="CGA-T03">
+        <source file="scripts/buildinputs/heredoc_test.go" line="9"/>
+        <title>Test function TestDoc has no error path assertions</title>
+        <description>Test function TestDoc has no error path assertions</description>
+      </finding>
+      <file path="scripts/buildinputs/buildinputs_test.go" language="go">
+        <function name="globDockerfiles" kind="function">
+          <source line="18"/>
+          <params>
+            <param name="dir" type="string"/>
+          </params>
+          <metrics complexity="6" lines="21"/>
+          <code><![CDATA[func globDockerfiles(dir string) ([]string, error) {
+	//nolint:gosec // G204: dir is the repo root derived from this test file's own location (runtime.Caller); command and flags are fixed
+	out, err := exec.Command("git", "-C", dir, "ls-files", "-z").Output()
+	if err != nil {
+		return nil, err
+	}
+	files := make([]string, 0)
+	for _, path := range strings.Split(string(out), "\x00") {
+		if path == "" {
+			continue
+		}
+		base := filepath.Base(path)
+		if base == "Dockerfile.json" {
+			continue
+		}
+		if base == "Dockerfile" || strings.HasPrefix(base, "Dockerfile.") {
+			files = append(files, filepath.Join(dir, path))
+		}
+	}
+	return files, nil
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="TestParseAllDockerfiles" kind="function">
+          <source line="41"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="9" lines="43"/>
+          <code><![CDATA[func TestParseAllDockerfiles(t *testing.T) {
+	_, currentFilePath, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("failed to get caller information")
+	}
+
+	projectRoot := filepath.Join(filepath.Dir(currentFilePath), "../../")
+	dockerfiles := noErr2(globDockerfiles(projectRoot))
+	t.Logf("found %d Dockerfiles in %s", len(dockerfiles), projectRoot)
+
+	if len(dockerfiles) < 6 {
+		t.Fatalf("not enough Dockerfiles found, got %+v", dockerfiles)
+	}
+
+	for _, dockerfile := range dockerfiles {
+		t.Run(dockerfile, func(t *testing.T) {
+			dockerfileDir := filepath.Dir(dockerfile)
+			buildArgs := loadBuildArgs(dockerfileDir)
+
+			result := getDockerfileDeps(dockerfile, "amd64", buildArgs)
+			if len(result) == 0 {
+				// no deps in the dockerfile
+				return
+			}
+			for _, path := range result {
+				stat, err := os.Stat(filepath.Join(projectRoot, path))
+				if err != nil {
+					if os.IsNotExist(err) {
+						// Some paths reference git submodule content or files that only
+						// exist in specific build contexts (e.g. helpers/, prefetch-input/).
+						t.Logf("path not found (may require submodule init or build context): %s", path)
+						continue
+					}
+					t.Fatalf("failed to stat %s: %v", path, err)
+				}
+				if stat.IsDir() {
+					// log this very interesting observation
+					t.Logf("dockerfile copies in a whole directory: %s", path)
+				}
+			}
+		})
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="subtests" value="true"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestParseDockerfileWithBindMount" kind="function">
+          <source line="86"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="24"/>
+          <code><![CDATA[func TestParseDockerfileWithBindMount(t *testing.T) {
+	dockerfile := filepath.Join(t.TempDir(), "Dockerfile")
+	// language=Dockerfile
+	noErr(os.WriteFile(dockerfile, []byte(Doc(`
+		FROM codeserver AS tests
+		ARG CODESERVER_SOURCE_CODE=codeserver/ubi9-python-3.12
+		COPY ${CODESERVER_SOURCE_CODE}/test /tmp/test
+		RUN --mount=type=tmpfs,target=/opt/app-root/src --mount=type=bind,src=foo,dst=bar <<'EOF'
+		set -Eeuxo pipefail
+		python3 /tmp/test/test_startup.py |& tee /tmp/test_log.txt
+		EOF
+	`)), 0644))
+
+	//dockerfile = "/Users/jdanek/IdeaProjects/notebooks/jupyter/rocm/pytorch/ubi9-python-3.12/Dockerfile.rocm"
+
+	result := getDockerfileDeps(dockerfile, "amd64", map[string]string{"BASE_IMAGE": "fake-image"})
+	expected := []string{"codeserver/ubi9-python-3.12/test", "foo"}
+	if !reflect.DeepEqual(
+		slices.Sorted(slices.Values(result)),
+		slices.Sorted(slices.Values(expected)),
+	) {
+		t.Errorf("expected %v but got %v", expected, result)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestParseFileWithStageCopy" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="13"/>
+          <code><![CDATA[func TestParseFileWithStageCopy(t *testing.T) {
+	dockerfile := filepath.Join(t.TempDir(), "Dockerfile")
+	// language=Dockerfile
+	noErr(os.WriteFile(dockerfile, []byte(Doc(`
+		FROM codeserver
+		COPY --from=registry.access.redhat.com/ubi9/ubi /etc/yum.repos.d/ubi.repo /etc/yum.repos.d/ubi.repo
+	`)), 0644))
+
+	result := getDockerfileDeps(dockerfile, "amd64", map[string]string{"BASE_IMAGE": "fake-image"})
+	if len(result) != 0 {
+		t.Fatalf("unexpected deps reported for the dockerfile: %s", result)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="TestParseFileWithStageMount" kind="function">
+          <source line="125"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="14"/>
+          <code><![CDATA[func TestParseFileWithStageMount(t *testing.T) {
+	dockerfile := filepath.Join(t.TempDir(), "Dockerfile")
+	// language=Dockerfile
+	noErr(os.WriteFile(dockerfile, []byte(Doc(`
+		FROM javabuilder
+		RUN --mount=type=bind,from=build,source=/.m2_repository,target=/.m2_repository \
+			mvn package
+	`)), 0644))
+
+	result := getDockerfileDeps(dockerfile, "amd64", map[string]string{"BASE_IMAGE": "fake-image"})
+	if len(result) != 0 {
+		t.Fatalf("unexpected deps reported for the dockerfile: %s", result)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="loadBuildArgs" kind="function">
+          <source line="144"/>
+          <params>
+            <param name="dockerfileDir" type="string"/>
+          </params>
+          <metrics complexity="10" lines="27"/>
+          <code><![CDATA[func loadBuildArgs(dockerfileDir string) map[string]string {
+	buildArgs := map[string]string{"BASE_IMAGE": "fake-image"}
+
+	if confFiles, err := filepath.Glob(filepath.Join(dockerfileDir, "build-args", "*.conf")); err == nil && len(confFiles) > 0 {
+		if data, err := os.ReadFile(confFiles[0]); err == nil {
+			for line := range strings.SplitSeq(string(data), "\n") {
+				line = strings.TrimSpace(line)
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				if k, v, ok := strings.Cut(line, "="); ok {
+					if _, exists := buildArgs[k]; !exists {
+						buildArgs[k] = v
+					}
+				}
+			}
+		}
+	}
+
+	if entries, err := filepath.Glob(filepath.Join(dockerfileDir, "uv.lock.d", "pylock.*.toml")); err == nil && len(entries) > 0 {
+		base := filepath.Base(entries[0])
+		flavor := strings.TrimPrefix(strings.TrimSuffix(base, ".toml"), "pylock.")
+		buildArgs["PYLOCK_FLAVOR"] = flavor
+	}
+
+	return buildArgs
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/buildinputs/dockerfile.go" language="go">
+        <function name="getDockerfileDeps" kind="function">
+          <source line="23"/>
+          <params>
+            <param name="dockerfile" type="string"/>
+            <param name="targetArch" type="string"/>
+            <param name="buildArgs" type="map[string]string"/>
+          </params>
+          <metrics complexity="1" lines="32"/>
+          <code><![CDATA[func getDockerfileDeps(dockerfile string, targetArch string, buildArgs map[string]string) []string {
+	ctx := context.Background()
+	data := noErr2(os.ReadFile(dockerfile))
+
+	result, err := dockerfile2llb.Dockerfile2LLB(ctx, data, dockerfile2llb.ConvertOpt{
+		// building an image requires fetching the metadata for its parent
+		// this fakes a parent so that this tool does not need to do network i/o
+		MetaResolver: &testResolver{
+			// random digest value
+			digest:   "sha256:a1c7d58d98df3f9a67eda799200655b923ebc7a41cad1d9bb52723ae1c81ad17",
+			dir:      "/",
+			platform: "linux/" + targetArch,
+		},
+		Config: dockerui.Config{
+			BuildArgs:      buildArgs,
+			BuildPlatforms: []ocispecs.Platform{{OS: "linux", Architecture: targetArch}},
+		},
+		Warn: func(rulename, description, url, fmtmsg string, location []parser.Range) {
+			slog.Warn("Dockerfile lint warning",
+				"rule", rulename,
+				"description", description,
+				"url", url,
+				"message", fmtmsg,
+				"location", location,
+			)
+		},
+	})
+	noErr(err)
+
+	definition := noErr2(result.State.Marshal(ctx))
+	return getOpSourceFollowPaths(definition)
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/buildinputs/heredoc.go" language="go">
+        <function name="Doc" kind="function">
+          <source line="10"/>
+          <params>
+            <param name="s" type="string"/>
+          </params>
+          <metrics complexity="13" lines="53"/>
+          <code><![CDATA[func Doc(s string) string {
+	lines := strings.Split(s, "\n")
+	minIndent := math.MaxInt32
+
+	// First, find the minimum indentation of non-empty lines.
+	for _, line := range lines {
+		if len(strings.TrimSpace(line)) == 0 {
+			continue // Skip empty or whitespace-only lines
+		}
+
+		indent := 0
+		for _, r := range line {
+			if r == ' ' || r == '\t' {
+				indent++
+			} else {
+				break
+			}
+		}
+
+		if indent < minIndent {
+			minIndent = indent
+		}
+	}
+
+	// If no common indentation is found, return the original string.
+	if minIndent == math.MaxInt32 {
+		return s
+	}
+
+	// Create a builder to efficiently construct the new string.
+	var builder strings.Builder
+	for i, line := range lines {
+		if i == 0 && line == "" {
+			continue // Skip the first line if it's empty.
+		}
+		if len(strings.TrimSpace(line)) == 0 {
+			if i != len(lines)-1 {
+				// Unless this is the last line, in which case we drop trailing whitespace.
+				builder.WriteString(line) // Keep empty lines as they are.
+			}
+		} else {
+			// Trim the minimum common indentation from the start of the line.
+			builder.WriteString(line[minIndent:])
+		}
+
+		// Add the newline back, except for the very last line.
+		if i < len(lines)-1 {
+			builder.WriteString("\n")
+		}
+	}
+
+	return builder.String()
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/buildinputs/heredoc_test.go" language="go">
+        <function name="TestDoc" kind="function">
+          <source line="9"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func TestDoc(t *testing.T) {
+	input := `
+		a
+		b
+	`
+	diff(t, "a\nb\n", Doc(input))
+}]]></code>
+          <meta domain="testing" key="test-kind" value="unit"/>
+          <meta domain="testing" key="has-target" value="true"/>
+        </function>
+        <function name="diff" kind="function">
+          <source line="18"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="expected" type="string"/>
+            <param name="actual" type="string"/>
+          </params>
+          <metrics complexity="2" lines="6"/>
+          <code><![CDATA[func diff(t *testing.T, expected, actual string) {
+	t.Helper()
+	if diff := cmp.Diff(expected, actual); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}]]></code>
+          <meta domain="testing" key="test-kind" value="helper"/>
+        </function>
+      </file>
+      <file path="scripts/buildinputs/utils.go" language="go">
+        <function name="noErr" kind="function">
+          <source line="5"/>
+          <params>
+            <param name="err" type="error"/>
+          </params>
+          <metrics complexity="2" lines="5"/>
+          <code><![CDATA[func noErr(err error) {
+	if err != nil {
+		panic(err)
+	}
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+        <function name="noErr2" kind="function">
+          <source line="13"/>
+          <params>
+            <param name="result" type="T"/>
+            <param name="err" type="error"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func noErr2[T any](result T, err error) T {
+	noErr(err)
+	return result
+}]]></code>
+          <meta domain="testing" key="tested" value="true"/>
+        </function>
+      </file>
+      <relationship kind="tests">
+        <from function="TestParseAllDockerfiles" file="scripts/buildinputs/buildinputs_test.go" line="41"/>
+        <to function="globDockerfiles" file="scripts/buildinputs/buildinputs_test.go" line="18"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseAllDockerfiles" file="scripts/buildinputs/buildinputs_test.go" line="41"/>
+        <to function="loadBuildArgs" file="scripts/buildinputs/buildinputs_test.go" line="144"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseAllDockerfiles" file="scripts/buildinputs/buildinputs_test.go" line="41"/>
+        <to function="getDockerfileDeps" file="scripts/buildinputs/dockerfile.go" line="23"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseDockerfileWithBindMount" file="scripts/buildinputs/buildinputs_test.go" line="86"/>
+        <to function="getDockerfileDeps" file="scripts/buildinputs/dockerfile.go" line="23"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageCopy" file="scripts/buildinputs/buildinputs_test.go" line="111"/>
+        <to function="getDockerfileDeps" file="scripts/buildinputs/dockerfile.go" line="23"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageMount" file="scripts/buildinputs/buildinputs_test.go" line="125"/>
+        <to function="getDockerfileDeps" file="scripts/buildinputs/dockerfile.go" line="23"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseDockerfileWithBindMount" file="scripts/buildinputs/buildinputs_test.go" line="86"/>
+        <to function="Doc" file="scripts/buildinputs/heredoc.go" line="10"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageCopy" file="scripts/buildinputs/buildinputs_test.go" line="111"/>
+        <to function="Doc" file="scripts/buildinputs/heredoc.go" line="10"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageMount" file="scripts/buildinputs/buildinputs_test.go" line="125"/>
+        <to function="Doc" file="scripts/buildinputs/heredoc.go" line="10"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestDoc" file="scripts/buildinputs/heredoc_test.go" line="9"/>
+        <to function="Doc" file="scripts/buildinputs/heredoc.go" line="10"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestDoc" file="scripts/buildinputs/heredoc_test.go" line="9"/>
+        <to function="diff" file="scripts/buildinputs/heredoc_test.go" line="18"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseDockerfileWithBindMount" file="scripts/buildinputs/buildinputs_test.go" line="86"/>
+        <to function="noErr" file="scripts/buildinputs/utils.go" line="5"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageCopy" file="scripts/buildinputs/buildinputs_test.go" line="111"/>
+        <to function="noErr" file="scripts/buildinputs/utils.go" line="5"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseFileWithStageMount" file="scripts/buildinputs/buildinputs_test.go" line="125"/>
+        <to function="noErr" file="scripts/buildinputs/utils.go" line="5"/>
+      </relationship>
+      <relationship kind="tests">
+        <from function="TestParseAllDockerfiles" file="scripts/buildinputs/buildinputs_test.go" line="41"/>
+        <to function="noErr2" file="scripts/buildinputs/utils.go" line="13"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

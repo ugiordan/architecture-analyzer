@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/trainer-operator">
+      <commit sha="4de61eec63c10b9144fb82e75fe8469eb039b73c"/>
+    </repository>
+    <component>trainer-operator</component>
+    <extracted>2026-12-21T04:58:02Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="ext-NETPOL_CROSS_NAMESPACE_INGRESS-001" domain="extraction" severity="medium" rule="NETPOL_CROSS_NAMESPACE_INGRESS">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml"/>
+        <title>NetworkPolicy "kubeflow-trainer-controller-manager" allows ingress from any namespace (empty namespaceSelector)</title>
+        <description>NetworkPolicy "kubeflow-trainer-controller-manager" allows ingress from any namespace (empty namespaceSelector)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml"/>
+        <title>NetworkPolicy "kubeflow-trainer-controller-manager" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "kubeflow-trainer-controller-manager" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 3 ingress, 0 egress, 2 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="9443/TCP"/>
+        <ingress-rule from="namespace:*;pod:*" ports="10443/TCP"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring" ports="8443/TCP"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="kubeflow-trainer-controller-manager-egress">
+        <source file="manifests/trainer/rhoai/networkpolicy-egress.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 1 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+    </layer>
+  </body>
+</srclang>

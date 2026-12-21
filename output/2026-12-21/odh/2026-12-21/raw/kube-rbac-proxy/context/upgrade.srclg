@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/kube-rbac-proxy">
+      <commit sha="e42734a4a0a5ca2bc09f1ff97f79ffec18af9867"/>
+    </repository>
+    <component>kube-rbac-proxy</component>
+    <extracted>2026-12-21T05:04:10Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="cmd/kube-rbac-proxy/app/transport_test.go" language="go">
+        <function name="TestUpstreamTimeoutPreservesProtocolUpgradeBody" kind="function">
+          <source line="179"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="21"/>
+          <code><![CDATA[func TestUpstreamTimeoutPreservesProtocolUpgradeBody(t *testing.T) {
+	next := &stubRoundTripper{roundTrip: func(*http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusSwitchingProtocols,
+			Body:       &readWriteBody{Reader: strings.NewReader("upgraded connection")},
+		}, nil
+	}}
+
+	req, err := http.NewRequest(http.MethodGet, "http://upstream.example", nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	resp, err := withUpstreamTimeout(next, time.Second).RoundTrip(req)
+	if err != nil {
+		t.Fatalf("round trip: %v", err)
+	}
+	defer resp.Body.Close()
+	if _, ok := resp.Body.(io.ReadWriteCloser); !ok {
+		t.Fatalf("101 response body type = %T, want io.ReadWriteCloser", resp.Body)
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/audit/audit_test.go" language="go">
+        <function name="TestCapturedUpgradeStatusIsUsedWhenResponseMetricsRemainSynthetic" kind="function">
+          <source line="672"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="8" lines="55"/>
+          <code><![CDATA[func TestCapturedUpgradeStatusIsUsedWhenResponseMetricsRemainSynthetic(t *testing.T) {
+	tests := []struct {
+		name           string
+		downstreamCode int
+		wantCode       int
+		wantStatus     string
+	}{
+		{
+			name:       "switching protocols replaces synthetic success",
+			wantCode:   http.StatusSwitchingProtocols,
+			wantStatus: "Success",
+		},
+		{
+			name:           "downstream proxy error remains authoritative",
+			downstreamCode: http.StatusBadGateway,
+			wantCode:       http.StatusBadGateway,
+			wantStatus:     "Failure",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var output bytes.Buffer
+			logger := NewLogger(&output, Options{ProductVersion: "test"})
+			handler := logger.WithAuditLog(func(w http.ResponseWriter, req *http.Request) {
+				if err := logger.CaptureUpstreamResponse(&http.Response{
+					StatusCode: http.StatusSwitchingProtocols,
+					Request:    req,
+				}); err != nil {
+					t.Fatalf("capture upstream response: %v", err)
+				}
+				if tt.downstreamCode != 0 {
+					w.WriteHeader(tt.downstreamCode)
+				}
+			})
+
+			handler(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "http://proxy/upgrade", nil))
+			closeLogger(t, logger)
+
+			var event Event
+			if err := json.NewDecoder(&output).Decode(&event); err != nil {
+				t.Fatalf("decode audit event: %v", err)
+			}
+			if event.HTTPResponse.Code != tt.wantCode || event.StatusCode != strconv.Itoa(tt.wantCode) {
+				t.Errorf("response status = %d/%q, want %d/%q", event.HTTPResponse.Code, event.StatusCode, tt.wantCode, strconv.Itoa(tt.wantCode))
+			}
+			if event.Status != tt.wantStatus {
+				t.Errorf("OCSF status = %q, want %q", event.Status, tt.wantStatus)
+			}
+			if event.HTTPResponse.BodyLength != 0 {
+				t.Errorf("upgrade body length = %d, want 0", event.HTTPResponse.BodyLength)
+			}
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

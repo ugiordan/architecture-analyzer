@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/self_deployment_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="171"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="17" lines="71"/>
+          <code><![CDATA[func (r *LifecycleReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ctx = oteljson.IntoContext(ctx)
+	log := oteljson.FromContext(ctx).WithName("self-deployment").WithValues("deployment", req.NamespacedName)
+
+	var dep appsv1.Deployment
+	if err := r.Get(ctx, req.NamespacedName, &dep); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	// Older versions left a finalizer on this controller's own Deployment. Remove it
+	// before any setup or teardown step can requeue or fail, so namespace deletion never
+	// waits for this controller to clean up its own workload.
+	if err := r.stripLegacyCleanupFinalizer(ctx, log, req.NamespacedName); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	if dep.DeletionTimestamp.IsZero() {
+		// Strip before any Config work below so that, if teardown is requested, Config
+		// deletion can never cascade-delete the Deployment via a stale ownerReference
+		// from a pre-self-teardown install.
+		if err := r.stripLegacyDeploymentConfigOwnerReference(ctx, log, req.NamespacedName); err != nil {
+			return ctrl.Result{}, err
+		}
+		teardownRequested := TeardownRequestedOnDeployment(&dep)
+		cfg, res, err := r.ensureSingletonConfig(ctx, &dep)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if res != nil {
+			return *res, nil
+		}
+		if teardownRequested {
+			if cfg == nil {
+				log.Info("teardown requested on maas-controller Deployment; running best-effort cleanup without Config/default")
+			}
+			return r.handleRequestedTeardown(ctx, &dep, cfg)
+		}
+		if res, err := r.ensureDefaultAITenantReferencesConfig(ctx); err != nil {
+			return ctrl.Result{}, err
+		} else if res != nil {
+			return *res, nil
+		}
+		if res, err := r.ensureTenantReferencesConfig(ctx); err != nil {
+			return ctrl.Result{}, err
+		} else if res != nil {
+			return *res, nil
+		}
+		// Upgrade cleanup is independent of observability and other module setup.
+		if err := r.cleanupStaleResources(ctx, log); err != nil {
+			return ctrl.Result{}, err
+		}
+		if err := r.ensureObservability(ctx, log); err != nil {
+			return ctrl.Result{}, err
+		}
+		if err := r.ensureDiscoveryService(ctx, log); err != nil {
+			return ctrl.Result{}, err
+		}
+		if cfg != nil {
+			if err := r.syncModuleStatus(ctx, cfg); err != nil {
+				return ctrl.Result{}, err
+			}
+			if err := r.syncTenantsHealth(ctx, cfg); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// Terminating: the legacy finalizer was already stripped above.
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileUsageLogsPortalCopy" kind="function">
+          <source line="777"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="cfg" type="maasv1alpha1.Config"/>
+            <param name="res" type="*unstructured.Unstructured"/>
+            <param name="portalDashboards" type="map[string]unstructured.Unstructured"/>
+            <param name="datasourceReady" type="bool"/>
+          </params>
+          <metrics complexity="13" lines="53"/>
+          <code><![CDATA[func (r *LifecycleReconciler) reconcileUsageLogsPortalCopy(
+	ctx context.Context,
+	log logr.Logger,
+	cfg maasv1alpha1.Config,
+	res *unstructured.Unstructured,
+	portalDashboards map[string]unstructured.Unstructured,
+	datasourceReady bool,
+) (bool, error) {
+	if isUsageLogsPortalDashboard(res) && !datasourceReady {
+		log.Info("skipping Portal usage-log dashboard because its datasource was not reconciled",
+			"kind", res.GetKind(), "name", res.GetName(), "namespace", res.GetNamespace())
+		return false, nil
+	}
+
+	owned, uid, resourceVersion, err := r.ensureUsageLogsPortalCopyOwnership(ctx, log, cfg.UID, res)
+	if err != nil {
+		if isOptionalAPIGroup(res.GroupVersionKind().Group) && (apimeta.IsNoMatchError(err) || apierrors.IsNotFound(err)) {
+			log.Info("skipping usage-logs resource: optional CRD not yet registered, will apply once installed",
+				"group", res.GroupVersionKind().Group, "kind", res.GetKind(),
+				"name", res.GetName(), "namespace", res.GetNamespace())
+			return false, nil
+		}
+		return false, err
+	}
+	if !owned {
+		if dashboard, ok := portalDashboards[res.GetName()]; ok {
+			if err := r.deleteOwnedRenderedResources(ctx, log, cfg,
+				[]unstructured.Unstructured{dashboard}, "maasAPILoki"); err != nil {
+				return false, err
+			}
+		}
+		return false, nil
+	}
+
+	res.SetUID(uid)
+	res.SetResourceVersion(resourceVersion)
+	if err := r.Apply(ctx, client.ApplyConfigurationFromUnstructured(res),
+		client.ForceOwnership, client.FieldOwner("maas-controller")); err != nil {
+		if apierrors.IsNotFound(err) {
+			return false, fmt.Errorf("apply %s %s/%s: %w",
+				res.GetKind(), res.GetNamespace(), res.GetName(), err)
+		}
+		if isOptionalAPIGroup(res.GroupVersionKind().Group) && apimeta.IsNoMatchError(err) {
+			log.Info("skipping usage-logs resource: optional CRD not yet registered, will apply once installed",
+				"group", res.GroupVersionKind().Group, "kind", res.GetKind(),
+				"name", res.GetName(), "namespace", res.GetNamespace())
+			return false, nil
+		}
+		return false, fmt.Errorf("apply %s %s/%s: %w",
+			res.GetKind(), res.GetNamespace(), res.GetName(), err)
+	}
+	return true, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

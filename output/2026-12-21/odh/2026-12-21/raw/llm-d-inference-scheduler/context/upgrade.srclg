@@ -1,0 +1,2300 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/llm-d-inference-scheduler">
+      <commit sha="8a9d8b4ca1d5a59b5b2df122b1bd93276ae3caff"/>
+    </repository>
+    <component>llm-d-inference-scheduler</component>
+    <extracted>2026-12-21T05:03:31Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="pkg/epp/config/loader/configloader.go" line="62"/>
+        <title>Pre-release API usage: configapiv1alpha1.Install at pkg/epp/config/loader/configloader.go:62 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: configapiv1alpha1.Install at pkg/epp/config/loader/configloader.go:62 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="apix/v1/conversion.go" language="go">
+        <function name="ConvertFromV1Alpha2" kind="function">
+          <source line="34"/>
+          <params>
+            <param name="in" type="*v1alpha2.InferenceObjective"/>
+          </params>
+          <metrics complexity="8" lines="42"/>
+          <code><![CDATA[func ConvertFromV1Alpha2(in *v1alpha2.InferenceObjective) *InferenceObjective {
+	if in == nil {
+		return nil
+	}
+	out := &InferenceObjective{}
+	out.TypeMeta = metav1.TypeMeta{APIVersion: GroupVersion.String(), Kind: "InferenceObjective"}
+	out.ObjectMeta = *in.ObjectMeta.DeepCopy()
+	if len(in.Status.Conditions) > 0 {
+		out.Status.Conditions = append([]metav1.Condition{}, in.Status.Conditions...)
+	}
+	out.Spec.Priority = nil
+	if in.Spec.Priority != nil {
+		priority := *in.Spec.Priority
+		out.Spec.Priority = &priority
+	}
+	if in.Spec.PoolRef.Name != "" {
+		out.Spec.PoolRefs = []PoolObjectReference{
+			{
+				Group: Group(cmp.Or(string(in.Spec.PoolRef.Group), giev1.GroupName)),
+				Kind:  Kind(cmp.Or(string(in.Spec.PoolRef.Kind), "InferencePool")),
+				Name:  ObjectName(in.Spec.PoolRef.Name),
+			},
+		}
+	} else {
+		// Superset-authored object: the v1 targeting fields pass through.
+		// poolRef and poolRefs never coexist on a valid object.
+		for _, ref := range in.Spec.PoolRefs {
+			if ref.Name == "" {
+				continue
+			}
+			out.Spec.PoolRefs = append(out.Spec.PoolRefs, PoolObjectReference{
+				Group: Group(cmp.Or(string(ref.Group), giev1.GroupName)),
+				Kind:  Kind(cmp.Or(string(ref.Kind), "InferencePool")),
+				Name:  ObjectName(ref.Name),
+			})
+		}
+		if in.Spec.PoolSelector != nil {
+			out.Spec.PoolSelector = in.Spec.PoolSelector.DeepCopy()
+		}
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertToV1Alpha2" kind="function">
+          <source line="81"/>
+          <params>
+            <param name="in" type="*InferenceObjective"/>
+          </params>
+          <metrics complexity="6" lines="28"/>
+          <code><![CDATA[func ConvertToV1Alpha2(in *InferenceObjective) *v1alpha2.InferenceObjective {
+	if in == nil {
+		return nil
+	}
+	out := &v1alpha2.InferenceObjective{}
+	out.TypeMeta = metav1.TypeMeta{APIVersion: v1alpha2.GroupVersion.String(), Kind: "InferenceObjective"}
+	out.ObjectMeta = *in.ObjectMeta.DeepCopy()
+	if len(in.Status.Conditions) > 0 {
+		out.Status.Conditions = append([]metav1.Condition{}, in.Status.Conditions...)
+	}
+	out.Spec.Priority = nil
+	if in.Spec.Priority != nil {
+		priority := *in.Spec.Priority
+		out.Spec.Priority = &priority
+	}
+	for _, ref := range in.Spec.PoolRefs {
+		if ref.Name == "" {
+			continue
+		}
+		out.Spec.PoolRef = v1alpha2.PoolObjectReference{
+			Group: v1alpha2.Group(cmp.Or(string(ref.Group), giev1.GroupName)),
+			Kind:  v1alpha2.Kind(cmp.Or(string(ref.Kind), "InferencePool")),
+			Name:  v1alpha2.ObjectName(ref.Name),
+		}
+		break
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="apix/v1/conversion_test.go" language="go">
+        <function name="TestConvertFromV1Alpha2" kind="function">
+          <source line="29"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="152"/>
+          <code><![CDATA[func TestConvertFromV1Alpha2(t *testing.T) {
+	priority := int32(10)
+	tests := []struct {
+		name string
+		in   *v1alpha2.InferenceObjective
+		want *InferenceObjective
+	}{
+		{
+			name: "nil converts to nil",
+			in:   nil,
+			want: nil,
+		},
+		{
+			name: "superset poolRefs pass through with defaults applied",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []v1alpha2.PoolObjectReference{{Name: "pool1"}, {Name: "pool2", Group: "inference.networking.k8s.io", Kind: "InferencePool"}},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []PoolObjectReference{
+						{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"},
+						{Name: "pool2", Group: "inference.networking.k8s.io", Kind: "InferencePool"},
+					},
+				},
+			},
+		},
+		{
+			name: "superset poolSelector passes through",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority:     &priority,
+					PoolSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"model": "llama"}},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority:     &priority,
+					PoolSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"model": "llama"}},
+				},
+			},
+		},
+		{
+			name: "unnamed superset entries are dropped",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					PoolRefs: []v1alpha2.PoolObjectReference{{Name: "pool1"}, {Group: "inference.networking.k8s.io"}},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"}},
+				},
+			},
+		},
+		{
+			name: "single reference becomes the list",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRef:  v1alpha2.PoolObjectReference{Name: "pool1", Group: "inference.networking.k8s.io"},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"}},
+				},
+			},
+		},
+		{
+			name: "nil priority stays nil",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					PoolRef: v1alpha2.PoolObjectReference{Name: "pool1", Group: "inference.networking.k8s.io"},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"}},
+				},
+			},
+		},
+		{
+			name: "legacy group value preserved through conversion",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRef:  v1alpha2.PoolObjectReference{Name: "pool1", Group: "inference.networking.x-k8s.io"},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.x-k8s.io", Kind: "InferencePool"}},
+				},
+			},
+		},
+		{
+			name: "empty group and kind default through conversion",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRef:  v1alpha2.PoolObjectReference{Name: "pool1"},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"}},
+				},
+			},
+		},
+		{
+			name: "empty reference name yields no list entries",
+			in: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					PoolRef: v1alpha2.PoolObjectReference{Group: "inference.networking.k8s.io"},
+				},
+			},
+			want: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec:       InferenceObjectiveSpec{},
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if diff := cmp.Diff(test.want, ConvertFromV1Alpha2(test.in), cmpopts.IgnoreFields(InferenceObjective{}, "TypeMeta")); diff != "" {
+				t.Errorf("ConvertFromV1Alpha2() diff (-want/+got): %s", diff)
+			}
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertToV1Alpha2" kind="function">
+          <source line="182"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="71"/>
+          <code><![CDATA[func TestConvertToV1Alpha2(t *testing.T) {
+	priority := int32(10)
+	tests := []struct {
+		name string
+		in   *InferenceObjective
+		want *v1alpha2.InferenceObjective
+	}{
+		{
+			name: "nil converts to nil",
+			in:   nil,
+			want: nil,
+		},
+		{
+			name: "empty list yields zero single reference without inventing data",
+			in: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec:       InferenceObjectiveSpec{},
+			},
+			want: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec:       v1alpha2.InferenceObjectiveSpec{},
+			},
+		},
+		{
+			name: "first list entry populates the single reference, rest and selector dropped",
+			in: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRefs: []PoolObjectReference{
+						{Name: "pool1", Group: "inference.networking.k8s.io"},
+						{Name: "pool2", Group: "inference.networking.k8s.io"},
+					},
+					PoolSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"tiers": "shared"}},
+				},
+			},
+			want: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					Priority: &priority,
+					PoolRef:  v1alpha2.PoolObjectReference{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"},
+				},
+			},
+		},
+		{
+			name: "unnamed list entries are skipped",
+			in: &InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: InferenceObjectiveSpec{
+					PoolRefs: []PoolObjectReference{
+						{Group: "inference.networking.k8s.io"},
+						{Name: "pool2", Group: "inference.networking.k8s.io"},
+					},
+				},
+			},
+			want: &v1alpha2.InferenceObjective{
+				ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+				Spec: v1alpha2.InferenceObjectiveSpec{
+					PoolRef: v1alpha2.PoolObjectReference{Name: "pool2", Group: "inference.networking.k8s.io", Kind: "InferencePool"},
+				},
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if diff := cmp.Diff(test.want, ConvertToV1Alpha2(test.in), cmpopts.IgnoreFields(v1alpha2.InferenceObjective{}, "TypeMeta")); diff != "" {
+				t.Errorf("ConvertToV1Alpha2() diff (-want/+got): %s", diff)
+			}
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertToDoesNotAliasInput" kind="function">
+          <source line="292"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="5" lines="37"/>
+          <code><![CDATA[func TestConvertToDoesNotAliasInput(t *testing.T) {
+	const mutated = "mutated"
+	priority := int32(10)
+	in := &InferenceObjective{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "tier",
+			Namespace:   "ns",
+			Labels:      map[string]string{"a": "b"},
+			Annotations: map[string]string{"c": "d"},
+		},
+		Spec: InferenceObjectiveSpec{
+			Priority: &priority,
+			PoolRefs: []PoolObjectReference{{Name: "pool1", Group: "inference.networking.k8s.io"}},
+		},
+		Status: InferenceObjectiveStatus{
+			Conditions: []metav1.Condition{{Type: "Accepted", Status: metav1.ConditionTrue}},
+		},
+	}
+	out := ConvertToV1Alpha2(in)
+	out.Labels["a"] = mutated
+	out.Annotations["c"] = mutated
+	*out.Spec.Priority = 99
+	out.Spec.PoolRef.Name = v1alpha2.ObjectName(mutated)
+	out.Status.Conditions[0].Status = metav1.ConditionFalse
+	if in.Labels["a"] != "b" || in.Annotations["c"] != "d" {
+		t.Error("conversion aliases input metadata maps")
+	}
+	if *in.Spec.Priority != 10 {
+		t.Error("conversion aliases input priority")
+	}
+	if in.Spec.PoolRefs[0].Name != "pool1" {
+		t.Error("conversion aliases input pool references")
+	}
+	if in.Status.Conditions[0].Status != metav1.ConditionTrue {
+		t.Error("conversion aliases input status")
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertToDefaultsEmptyGroupKind" kind="function">
+          <source line="375"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="17"/>
+          <code><![CDATA[func TestConvertToDefaultsEmptyGroupKind(t *testing.T) {
+	in := &InferenceObjective{
+		ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+		Spec: InferenceObjectiveSpec{
+			PoolRefs: []PoolObjectReference{{Name: "pool1"}},
+		},
+	}
+	want := &v1alpha2.InferenceObjective{
+		ObjectMeta: metav1.ObjectMeta{Name: "tier", Namespace: "ns"},
+		Spec: v1alpha2.InferenceObjectiveSpec{
+			PoolRef: v1alpha2.PoolObjectReference{Name: "pool1", Group: "inference.networking.k8s.io", Kind: "InferencePool"},
+		},
+	}
+	if diff := cmp.Diff(want, ConvertToV1Alpha2(in), cmpopts.IgnoreFields(v1alpha2.InferenceObjective{}, "TypeMeta")); diff != "" {
+		t.Errorf("ConvertToV1Alpha2() empty defaults diff (-want/+got): %s", diff)
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="client-go/applyconfiguration/utils.go" language="go">
+        <function name="NewTypeConverter" kind="function">
+          <source line="58"/>
+          <params>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func NewTypeConverter(scheme *runtime.Scheme) managedfields.TypeConverter {
+	return managedfields.NewSchemeTypeConverter(scheme, internal.Parser())
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/coordinator/server/vllm_grpc.go" language="go">
+        <function name="convertHTTPFeaturesToMedia" kind="function">
+          <source line="1162"/>
+          <params>
+            <param name="features" type="map[string]any"/>
+            <param name="tokenCount" type="int"/>
+          </params>
+          <metrics complexity="30" lines="121"/>
+          <code><![CDATA[func convertHTTPFeaturesToMedia(features map[string]any, tokenCount int) ([]*vllmpb.MediaItem, int, int, error) {
+	hashesMap, ok, err := decodeOptionalObjectField(features, "mm_hashes")
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	if !ok || len(hashesMap) == 0 {
+		return nil, 0, 0, nil
+	}
+	placeholdersMap, hasPlaceholders, err := decodeOptionalObjectField(features, "mm_placeholders")
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	kwargsMap, hasKwargsMap, err := decodeOptionalObjectField(features, "kwargs_data")
+	if err != nil {
+		return nil, 0, 0, err
+	}
+
+	modalities := make([]string, 0, len(hashesMap))
+	for k, v := range hashesMap {
+		if k == "" {
+			return nil, 0, 0, errors.New("features.mm_hashes has an empty modality key")
+		}
+		if v == nil {
+			continue
+		}
+		modalities = append(modalities, k)
+	}
+	slices.Sort(modalities)
+
+	var (
+		items      []*vllmpb.MediaItem
+		imageCount int
+		otherCount int
+	)
+	for _, modKey := range modalities {
+		protoMod, isImage, err := modalityKeyToProto(modKey)
+		if err != nil {
+			return nil, 0, 0, err
+		}
+		rawHashes, ok := hashesMap[modKey].([]any)
+		if !ok {
+			return nil, 0, 0, errors.New("features.mm_hashes modality value must be an array")
+		}
+		n := len(rawHashes)
+		if n == 0 {
+			continue
+		}
+		if !hasPlaceholders {
+			return nil, 0, 0, errors.New("features.mm_placeholders is required when mm_hashes is set")
+		}
+		rawPlaceholders, ok := placeholdersMap[modKey].([]any)
+		if !ok || len(rawPlaceholders) != n {
+			return nil, 0, 0, errors.New("features.mm_placeholders length must match mm_hashes")
+		}
+		var rawKwargs []any
+		hasModKwargs := false
+		if hasKwargsMap && kwargsMap[modKey] != nil {
+			rawKwargs, ok = kwargsMap[modKey].([]any)
+			if !ok || len(rawKwargs) != n {
+				return nil, 0, 0, errors.New("features.kwargs_data length must match mm_hashes")
+			}
+			hasModKwargs = true
+		}
+
+		for i := 0; i < n; i++ {
+			hash, ok := rawHashes[i].(string)
+			if !ok {
+				return nil, 0, 0, errors.New("features.mm_hashes entries must be strings")
+			}
+			pMap, ok := rawPlaceholders[i].(map[string]any)
+			if !ok {
+				return nil, 0, 0, errors.New("features.mm_placeholders entries must be objects")
+			}
+			offset, err := reqcommon.NonNegativeInt(pMap["offset"])
+			if err != nil {
+				return nil, 0, 0, errors.New("features.mm_placeholders.offset must be a non-negative integer")
+			}
+			length, err := reqcommon.NonNegativeInt(pMap["length"])
+			if err != nil {
+				return nil, 0, 0, errors.New("features.mm_placeholders.length must be a non-negative integer")
+			}
+			if tokenCount >= 0 && (offset >= tokenCount || length > tokenCount-offset) {
+				return nil, 0, 0, errors.New("features.mm_placeholders span exceeds token_ids length")
+			}
+
+			var kwargsBytes []byte
+			if hasModKwargs && rawKwargs[i] != nil {
+				kwargStr, ok := rawKwargs[i].(string)
+				if !ok {
+					return nil, 0, 0, errors.New("features.kwargs_data entries must be strings or null")
+				}
+				if kwargStr != "" {
+					kwargsBytes, err = decodeBase64Kwargs(kwargStr)
+					if err != nil {
+						return nil, 0, 0, errors.New("features.kwargs_data entry is not valid base64")
+					}
+				}
+			}
+
+			if isImage {
+				imageCount++
+			} else {
+				otherCount++
+			}
+			items = append(items, &vllmpb.MediaItem{
+				Modality: protoMod,
+				Uuid:     hash,
+				Source: &vllmpb.MediaItem_Features{
+					Features: &vllmpb.PreprocessedMediaFeatures{
+						Kwargs:     kwargsBytes,
+						Identifier: hash,
+						Offset:     uint64(offset), //#nosec G115 -- NonNegativeInt verified >= 0
+						Length:     uint64(length), //#nosec G115 -- NonNegativeInt verified >= 0
+						MmHash:     proto.String(hash),
+					},
+				},
+			})
+		}
+	}
+	return items, imageCount, otherCount, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/config/loader/configloader.go" language="go">
+        <function name="init" kind="function">
+          <source line="59"/>
+          <metrics complexity="1" lines="5"/>
+          <code><![CDATA[func init() {
+	utilruntime.Must(configapiv1.Install(scheme))
+	// TODO: remove together with the v1alpha1 types.
+	utilruntime.Must(configapiv1alpha1.Install(scheme))
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/epp/config/loader/conversion.go" language="go">
+        <function name="convertV1alpha1ToV1" kind="function">
+          <source line="33"/>
+          <params>
+            <param name="logger" type="logr.Logger"/>
+            <param name="in" type="*configapiv1alpha1.EndpointPickerConfig"/>
+          </params>
+          <metrics complexity="2" lines="19"/>
+          <code><![CDATA[func convertV1alpha1ToV1(logger logr.Logger, in *configapiv1alpha1.EndpointPickerConfig) *configapiv1.EndpointPickerConfig {
+	if in == nil {
+		return nil
+	}
+
+	out := &configapiv1.EndpointPickerConfig{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: configapiv1.GroupVersion.String(),
+			Kind:       in.Kind,
+		},
+		FeatureGates:       configapiv1.FeatureGates(in.FeatureGates),
+		Plugins:            convertPluginSpecs(in.Plugins),
+		SchedulingProfiles: convertSchedulingProfiles(in.SchedulingProfiles),
+		DataLayer:          convertDataLayer(logger, in.DataLayer),
+		FlowControl:        convertFlowControl(in.FlowControl),
+		RequestHandler:     convertRequestHandler(in.RequestHandler),
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertPluginSpecs" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="in" type="[]configapiv1alpha1.PluginSpec"/>
+          </params>
+          <metrics complexity="3" lines="14"/>
+          <code><![CDATA[func convertPluginSpecs(in []configapiv1alpha1.PluginSpec) []configapiv1.PluginSpec {
+	if in == nil {
+		return nil
+	}
+	out := make([]configapiv1.PluginSpec, len(in))
+	for i, spec := range in {
+		out[i] = configapiv1.PluginSpec{
+			Name:       spec.Name,
+			Type:       spec.Type,
+			Parameters: spec.Parameters,
+		}
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertSchedulingProfiles" kind="function">
+          <source line="68"/>
+          <params>
+            <param name="in" type="[]configapiv1alpha1.SchedulingProfile"/>
+          </params>
+          <metrics complexity="5" lines="19"/>
+          <code><![CDATA[func convertSchedulingProfiles(in []configapiv1alpha1.SchedulingProfile) []configapiv1.SchedulingProfile {
+	if in == nil {
+		return nil
+	}
+	out := make([]configapiv1.SchedulingProfile, len(in))
+	for i, profile := range in {
+		out[i] = configapiv1.SchedulingProfile{Name: profile.Name}
+		if profile.Plugins != nil {
+			out[i].Plugins = make([]configapiv1.SchedulingPlugin, len(profile.Plugins))
+			for j, p := range profile.Plugins {
+				out[i].Plugins[j] = configapiv1.SchedulingPlugin{
+					PluginRef: p.PluginRef,
+					Weight:    copyFloat64(p.Weight),
+				}
+			}
+		}
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertDataLayer" kind="function">
+          <source line="88"/>
+          <params>
+            <param name="logger" type="logr.Logger"/>
+            <param name="in" type="*configapiv1alpha1.DataLayerConfig"/>
+          </params>
+          <metrics complexity="7" lines="33"/>
+          <code><![CDATA[func convertDataLayer(logger logr.Logger, in *configapiv1alpha1.DataLayerConfig) *configapiv1.DataLayerConfig {
+	if in == nil {
+		return nil
+	}
+
+	out := &configapiv1.DataLayerConfig{
+		InjectDefaults: copyBool(in.InjectDefaults),
+		Discovery:      convertDiscovery(logger, in.Discovery),
+	}
+
+	if in.Sources != nil {
+		out.Sources = make([]configapiv1.DataLayerSource, len(in.Sources))
+		for i, source := range in.Sources {
+			out.Sources[i] = configapiv1.DataLayerSource{PluginRef: source.PluginRef}
+			if source.Extractors != nil {
+				out.Sources[i].Extractors = make([]configapiv1.DataLayerExtractor, len(source.Extractors))
+				for j, extractor := range source.Extractors {
+					out.Sources[i].Extractors[j] = configapiv1.DataLayerExtractor{PluginRef: extractor.PluginRef}
+				}
+			}
+		}
+	}
+
+	if in.CrossReplicaSyncerPluginRef != "" || in.CrossReplicaSyncInterval != nil || in.CrossReplicaPublishTimeout != nil {
+		out.CrossReplica = &configapiv1.CrossReplicaConfig{
+			SyncerPluginRef: in.CrossReplicaSyncerPluginRef,
+			SyncInterval:    copyDuration(in.CrossReplicaSyncInterval),
+			PublishTimeout:  copyDuration(in.CrossReplicaPublishTimeout),
+		}
+	}
+
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertDiscovery" kind="function">
+          <source line="122"/>
+          <params>
+            <param name="logger" type="logr.Logger"/>
+            <param name="in" type="*configapiv1alpha1.DiscoveryConfig"/>
+          </params>
+          <metrics complexity="6" lines="24"/>
+          <code><![CDATA[func convertDiscovery(logger logr.Logger, in *configapiv1alpha1.DiscoveryConfig) *configapiv1.DiscoveryConfig {
+	if in == nil {
+		return nil
+	}
+
+	out := &configapiv1.DiscoveryConfig{}
+	if in.Endpoints != nil {
+		out.Endpoints = &configapiv1.EndpointDiscoveryConfig{PluginRef: in.Endpoints.PluginRef}
+	}
+	if in.Peers != nil {
+		out.Peers = &configapiv1.PeerDiscoveryConfig{PluginRef: in.Peers.PluginRef}
+	}
+
+	//nolint:staticcheck // SA1019: reading the deprecated field is the point of the conversion.
+	if in.PluginRef != "" {
+		logger.Info("DEPRECATION: dataLayer.discovery.pluginRef is deprecated, use dataLayer.discovery.endpoints.pluginRef instead. If both are set, the new field is used.")
+		if out.Endpoints == nil {
+			//nolint:staticcheck // SA1019: reading the deprecated field is the point of the conversion.
+			out.Endpoints = &configapiv1.EndpointDiscoveryConfig{PluginRef: in.PluginRef}
+		}
+	}
+
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertFlowControl" kind="function">
+          <source line="147"/>
+          <params>
+            <param name="in" type="*configapiv1alpha1.FlowControlConfig"/>
+          </params>
+          <metrics complexity="5" lines="30"/>
+          <code><![CDATA[func convertFlowControl(in *configapiv1alpha1.FlowControlConfig) *configapiv1.FlowControlConfig {
+	if in == nil {
+		return nil
+	}
+
+	out := &configapiv1.FlowControlConfig{
+		MaxBytes:                     copyQuantity(in.MaxBytes),
+		MaxRequests:                  copyQuantity(in.MaxRequests),
+		DefaultRequestTTL:            copyDuration(in.DefaultRequestTTL),
+		NoEndpointRequestTTL:         copyDuration(in.NoEndpointRequestTTL),
+		DefaultPriorityBand:          convertPriorityBandPtr(in.DefaultPriorityBand),
+		DefaultNegativePriorityBand:  convertPriorityBandPtr(in.DefaultNegativePriorityBand),
+		UsageLimitPolicyPluginRef:    in.UsageLimitPolicyPluginRef,
+		BandSelectionPolicyPluginRef: in.BandSelectionPolicyPluginRef,
+		EnableEviction:               in.EnableEviction,
+	}
+
+	if in.PriorityBands != nil {
+		out.PriorityBands = make([]configapiv1.PriorityBandConfig, len(in.PriorityBands))
+		for i := range in.PriorityBands {
+			out.PriorityBands[i] = convertPriorityBand(in.PriorityBands[i])
+		}
+	}
+
+	if in.SaturationDetector != nil {
+		out.SaturationDetector = &configapiv1.SaturationDetectorConfig{PluginRef: in.SaturationDetector.PluginRef}
+	}
+
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertPriorityBandPtr" kind="function">
+          <source line="178"/>
+          <params>
+            <param name="in" type="*configapiv1alpha1.PriorityBandConfig"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func convertPriorityBandPtr(in *configapiv1alpha1.PriorityBandConfig) *configapiv1.PriorityBandConfig {
+	if in == nil {
+		return nil
+	}
+	out := convertPriorityBand(*in)
+	return &out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertPriorityBand" kind="function">
+          <source line="186"/>
+          <params>
+            <param name="in" type="configapiv1alpha1.PriorityBandConfig"/>
+          </params>
+          <metrics complexity="1" lines="12"/>
+          <code><![CDATA[func convertPriorityBand(in configapiv1alpha1.PriorityBandConfig) configapiv1.PriorityBandConfig {
+	return configapiv1.PriorityBandConfig{
+		Priority:           in.Priority,
+		MaxBytes:           copyQuantity(in.MaxBytes),
+		MaxRequests:        copyQuantity(in.MaxRequests),
+		MaxBytesPerFlow:    copyQuantity(in.MaxBytesPerFlow),
+		MaxRequestsPerFlow: copyQuantity(in.MaxRequestsPerFlow),
+		DefaultRequestTTL:  copyDuration(in.DefaultRequestTTL),
+		FairnessPolicyRef:  in.FairnessPolicyRef,
+		OrderingPolicyRef:  in.OrderingPolicyRef,
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertRequestHandler" kind="function">
+          <source line="199"/>
+          <params>
+            <param name="in" type="*configapiv1alpha1.RequestHandlerConfig"/>
+          </params>
+          <metrics complexity="4" lines="23"/>
+          <code><![CDATA[func convertRequestHandler(in *configapiv1alpha1.RequestHandlerConfig) *configapiv1.RequestHandlerConfig {
+	if in == nil {
+		return nil
+	}
+
+	out := &configapiv1.RequestHandlerConfig{
+		PropagatePriority:            in.PropagatePriority,
+		ComposeFairnessIDs:           in.ComposeFairnessIDs,
+		RequestStreamUsage:           in.RequestStreamUsage,
+		ForwardInputControlHeaders:   in.ForwardInputControlHeaders,
+		BodyFieldsSanitizationPolicy: configapiv1.BodyFieldsSanitizationPolicy(in.BodyFieldsSanitizationPolicy),
+		TrustedCallerAuth:            convertTrustedCallerAuth(in.TrustedCallerAuth),
+		HTTPAllowedPaths:             slices.Clone(in.HTTPAllowedPaths),
+		GRPCAllowedMethods:           slices.Clone(in.GRPCAllowedMethods),
+	}
+	if in.Parsers != nil {
+		out.Parsers = make([]configapiv1.ParserConfig, len(in.Parsers))
+		for i, parser := range in.Parsers {
+			out.Parsers[i] = configapiv1.ParserConfig{PluginRef: parser.PluginRef}
+		}
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertTrustedCallerAuth" kind="function">
+          <source line="223"/>
+          <params>
+            <param name="in" type="*configapiv1alpha1.TrustedCallerAuthConfig"/>
+          </params>
+          <metrics complexity="2" lines="10"/>
+          <code><![CDATA[func convertTrustedCallerAuth(in *configapiv1alpha1.TrustedCallerAuthConfig) *configapiv1.TrustedCallerAuthConfig {
+	if in == nil {
+		return nil
+	}
+	return &configapiv1.TrustedCallerAuthConfig{
+		SecretEnv:    in.SecretEnv,
+		SecretFile:   in.SecretFile,
+		MaxClockSkew: copyDuration(in.MaxClockSkew),
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" language="go">
+        <function name="testConvertXGBoostJSON" kind="function">
+          <source line="1361"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="tree" type="any"/>
+          </params>
+          <metrics complexity="8" lines="41"/>
+          <code><![CDATA[func testConvertXGBoostJSON(t *testing.T, tree any) {
+	featureMap := map[string]int{
+		"kv_cache_percentage":  0,
+		"input_token_length":   1,
+		"num_request_waiting":  2,
+		"num_request_running":  3,
+		"num_tokens_generated": 4,
+		"prefix_cache_score":   5, // Added prefix cache score mapping
+	}
+
+	t.Log("Testing XGBoost JSON conversion...")
+
+	treeMap, ok := tree.(map[string]any)
+	if !ok {
+		t.Log("Tree is not a map[string]interface{}")
+		return
+	}
+
+	// Check if split field exists and what type it is
+	if split, exists := treeMap["split"]; exists {
+		t.Logf("Split field exists: %T = %v", split, split)
+
+		switch splitVal := split.(type) {
+		case string:
+			t.Logf("Split is string: '%s'", splitVal)
+			if featureIdx, found := featureMap[splitVal]; found {
+				t.Logf("Found feature index for '%s': %d", splitVal, featureIdx)
+			} else {
+				t.Logf("Feature '%s' not found in feature map", splitVal)
+			}
+		case float64:
+			t.Logf("Split is float64: %v (already numeric, no conversion needed)", splitVal)
+		case int:
+			t.Logf("Split is int: %v (already numeric, no conversion needed)", splitVal)
+		default:
+			t.Logf("Split is unexpected type: %T = %v", splitVal, splitVal)
+		}
+	} else {
+		t.Log("Split field does not exist")
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" language="go">
+        <function name="convertAnthropicTools" kind="function">
+          <source line="386"/>
+          <params>
+            <param name="tools" type="[]fwkrequest.AnthropicTool"/>
+          </params>
+          <metrics complexity="7" lines="27"/>
+          <code><![CDATA[func convertAnthropicTools(tools []fwkrequest.AnthropicTool) []any {
+	if len(tools) == 0 {
+		return nil
+	}
+	out := make([]any, 0, len(tools))
+	for _, t := range tools {
+		var schema json.RawMessage = bytes.TrimSpace(t.InputSchema)
+		if len(schema) == 0 || bytes.Equal(schema, []byte("null")) {
+			schema = json.RawMessage(`{"type":"object"}`)
+		}
+		fn := map[string]any{
+			"name":       t.Name,
+			"parameters": schema,
+		}
+		if t.Description != "" {
+			fn["description"] = t.Description
+		}
+		if t.Strict != nil {
+			fn["strict"] = *t.Strict
+		}
+		if t.DeferLoading != nil {
+			fn["defer_loading"] = *t.DeferLoading
+		}
+		out = append(out, map[string]any{"type": "function", "function": fn})
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/native_render_test.go" language="go">
+        <function name="TestNativeRenderFailureDoesNotConvertOrEstimate" kind="function">
+          <source line="149"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="33"/>
+          <code><![CDATA[func TestNativeRenderFailureDoesNotConvertOrEstimate(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		status   int
+		response string
+	}{
+		{"missing native messages endpoint", http.StatusNotFound, "not found"},
+		{"invalid response", http.StatusOK, "not JSON"},
+		{"empty tokens", http.StatusOK, `{"token_ids":[]}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				require.Equal(t, "/v1/messages/render", r.URL.Path)
+				w.WriteHeader(tt.status)
+				_, _ = io.WriteString(w, tt.response)
+			}))
+			defer srv.Close()
+			parsed, err := anthropic.NewAnthropicParser().ParseRequest(context.Background(), []byte(`{"model":"m","max_tokens":8,"messages":[{"role":"user","content":"hi"}]}`), map[string]string{":path": "/v1/messages"})
+			require.NoError(t, err)
+			req := &scheduling.InferenceRequest{Body: parsed.Body}
+			err = newTestPlugin(newHTTPRenderer(t, srv)).Produce(context.Background(), req, nil)
+			if tt.name == "empty tokens" {
+				require.NoError(t, err)
+			} else {
+				require.Error(t, err)
+			}
+			require.Nil(t, req.Body.TokenizedRequest)
+			require.Equal(t, 1, calls)
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" language="go">
+        <function name="convertResponsesTools" kind="function">
+          <source line="534"/>
+          <params>
+            <param name="tools" type="any"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func convertResponsesTools(tools any) []any {
+	list, ok := tools.([]any)
+	if !ok || len(list) == 0 {
+		return nil
+	}
+	out := make([]any, 0, len(list))
+	for _, t := range list {
+		out = append(out, convertResponsesTool(t))
+	}
+	return out
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertResponsesTool" kind="function">
+          <source line="546"/>
+          <params>
+            <param name="t" type="any"/>
+          </params>
+          <metrics complexity="6" lines="19"/>
+          <code><![CDATA[func convertResponsesTool(t any) any {
+	m, ok := t.(map[string]any)
+	if !ok {
+		return t
+	}
+	if _, alreadyNested := m["function"]; alreadyNested {
+		return t
+	}
+	if kind, _ := m["type"].(string); kind != "function" {
+		return t
+	}
+	fn := map[string]any{}
+	for _, k := range []string{"name", "description", "parameters"} {
+		if v, ok := m[k]; ok {
+			fn[k] = v
+		}
+	}
+	return map[string]any{"type": "function", "function": fn}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" language="go">
+        <function name="convertMMFeaturesToUpstream" kind="function">
+          <source line="635"/>
+          <params>
+            <param name="src" type="*tokenization.MultiModalFeatures"/>
+          </params>
+          <metrics complexity="7" lines="30"/>
+          <code><![CDATA[func convertMMFeaturesToUpstream(src *tokenization.MultiModalFeatures) []fwkrequest.MultiModalFeature {
+	if src == nil || len(src.MMHashes) == 0 {
+		return nil
+	}
+
+	var items []fwkrequest.MultiModalFeature
+	for modality, hashes := range src.MMHashes {
+		ranges, ok := src.MMPlaceholders[modality]
+		if !ok {
+			continue
+		}
+		n := len(hashes)
+		if len(ranges) < n {
+			n = len(ranges)
+		}
+		for i := 0; i < n; i++ {
+			items = append(items, fwkrequest.MultiModalFeature{
+				Modality: reqcommon.Modality(modality),
+				Hash:     hashes[i],
+				Offset:   ranges[i].Offset,
+				Length:   ranges[i].Length,
+			})
+		}
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].Offset < items[j].Offset })
+	return items
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertMMFeaturesFromUpstream" kind="function">
+          <source line="671"/>
+          <params>
+            <param name="features" type="[]fwkrequest.MultiModalFeature"/>
+          </params>
+          <metrics complexity="4" lines="19"/>
+          <code><![CDATA[func ConvertMMFeaturesFromUpstream(features []fwkrequest.MultiModalFeature) (map[string][]string, map[string][]kvblock.PlaceholderRange) {
+	if len(features) == 0 {
+		return nil, nil
+	}
+	hashes := make(map[string][]string)
+	ranges := make(map[string][]kvblock.PlaceholderRange)
+	for _, f := range features {
+		if f.Hash == "" {
+			continue
+		}
+		k := string(f.Modality)
+		hashes[k] = append(hashes[k], f.Hash)
+		ranges[k] = append(ranges[k], kvblock.PlaceholderRange{
+			Offset: f.Offset,
+			Length: f.Length,
+		})
+	}
+	return hashes, ranges
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" language="go">
+        <function name="TestConvertMMFeaturesRoundTrip" kind="function">
+          <source line="483"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="17"/>
+          <code><![CDATA[func TestConvertMMFeaturesRoundTrip(t *testing.T) {
+	src := &tokenization.MultiModalFeatures{
+		MMHashes: map[string][]string{"image": {"h1", "h2"}},
+		MMPlaceholders: map[string][]kvblock.PlaceholderRange{
+			"image": {{Offset: 1, Length: 2}, {Offset: 10, Length: 3}},
+		},
+	}
+	upstream := convertMMFeaturesToUpstream(src)
+	require.Len(t, upstream, 2)
+
+	hashes, ranges := ConvertMMFeaturesFromUpstream(upstream)
+	assert.Equal(t, []string{"h1", "h2"}, hashes["image"])
+	assert.Equal(t,
+		[]kvblock.PlaceholderRange{{Offset: 1, Length: 2}, {Offset: 10, Length: 3}},
+		ranges["image"],
+	)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertMMFeaturesNil" kind="function">
+          <source line="501"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func TestConvertMMFeaturesNil(t *testing.T) {
+	assert.Nil(t, convertMMFeaturesToUpstream(nil))
+	assert.Nil(t, convertMMFeaturesToUpstream(&tokenization.MultiModalFeatures{}))
+	h, r := ConvertMMFeaturesFromUpstream(nil)
+	assert.Nil(t, h)
+	assert.Nil(t, r)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestConvertMMFeaturesExcludesHashlessFeatures" kind="function">
+          <source line="509"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="17"/>
+          <code><![CDATA[func TestConvertMMFeaturesExcludesHashlessFeatures(t *testing.T) {
+	// A missing hash carries no content identity; hashing it would make
+	// prompts with different media collide on those blocks (issue #4155).
+	// Such features stay in MultiModalFeatures for media detection and token
+	// accounting, but never reach the cache-key maps.
+	features := []fwkrequest.MultiModalFeature{
+		{Modality: reqcommon.ModalityImage, Hash: "h1", Offset: 1, Length: 2},
+		{Modality: reqcommon.ModalityImage, Hash: "", Offset: 5, Length: 3},
+		{Modality: reqcommon.ModalityImage, Hash: "h2", Offset: 10, Length: 3},
+	}
+	hashes, ranges := ConvertMMFeaturesFromUpstream(features)
+	assert.Equal(t, []string{"h1", "h2"}, hashes["image"])
+	assert.Equal(t,
+		[]kvblock.PlaceholderRange{{Offset: 1, Length: 2}, {Offset: 10, Length: 3}},
+		ranges["image"],
+		"the hashless span must not shift later items' pairing")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/parsers/sglanggrpc/sglanggrpc.go" language="go">
+        <function name="convertGenerateRequest" kind="function">
+          <source line="126"/>
+          <params>
+            <param name="scan" type="*sglangwire.RequestFields"/>
+          </params>
+          <metrics complexity="14" lines="61"/>
+          <code><![CDATA[func convertGenerateRequest(scan *sglangwire.RequestFields) (*fwkrequest.InferenceRequestBody, error) {
+	if err := rejectBatchFields(scan); err != nil {
+		return nil, err
+	}
+
+	hasInputIDs := scan.InputIDs.Present
+	hasText := scan.Text.Present
+	if !hasInputIDs && !hasText {
+		return nil, errors.New("invalid generate request: input_ids or text must be provided")
+	}
+
+	var tokenIDs []uint32
+	var text string
+	if hasInputIDs {
+		ids, err := sglangwire.ScanTokenIDs(scan.InputIDs.One)
+		if err != nil {
+			return nil, fmt.Errorf("invalid generate request: %w", err)
+		}
+		if len(ids) == 0 {
+			return nil, errors.New("invalid generate request: input_ids cannot be empty")
+		}
+		tokenIDs = ids
+	} else {
+		text = string(scan.Text.One)
+		if text == "" {
+			return nil, errors.New("invalid generate request: text cannot be empty")
+		}
+	}
+
+	cacheSalt, err := parsers.ComposeSGLangCacheSalt(string(scan.ExtraKey.One), string(scan.CacheSalt.One))
+	if err != nil {
+		return nil, fmt.Errorf("invalid generate request: %w", err)
+	}
+
+	var maxTokens *int64
+	if scan.SamplingParams.Present {
+		v, ok, err := sglangwire.ScanMaxNewTokens(scan.SamplingParams.One)
+		if err != nil {
+			return nil, fmt.Errorf("unmarshaling GenerateRequest: %w", err)
+		}
+		if ok && v >= 0 {
+			maxTokens = &v
+		}
+	}
+
+	features, err := extractMMFeatures(scan)
+	if err != nil {
+		return nil, fmt.Errorf("unmarshaling GenerateRequest: %w", err)
+	}
+
+	return &fwkrequest.InferenceRequestBody{
+		Generate: &fwkrequest.GenerateRequest{
+			TokenIDs:  tokenIDs,
+			Text:      text,
+			CacheSalt: cacheSalt,
+			Features:  features,
+		},
+		MaxOutputTokens: maxTokens,
+		Stream:          scan.Stream,
+	}, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/parsers/sglanghttp/sglanghttp.go" language="go">
+        <function name="convertPlaceholderRanges" kind="function">
+          <source line="551"/>
+          <params>
+            <param name="wireRanges" type="[]sgLangPlaceholderRange"/>
+          </params>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[func convertPlaceholderRanges(wireRanges []sgLangPlaceholderRange) ([]kvblock.PlaceholderRange, error) {
+	out := make([]kvblock.PlaceholderRange, len(wireRanges))
+	for i, r := range wireRanges {
+		if r.Offset < 0 || r.Length <= 0 || r.Offset > math.MaxInt-r.Length {
+			return nil, errors.New("invalid generate request: mm_placeholders entries must have non-negative offset and positive length")
+		}
+		out[i] = kvblock.PlaceholderRange{Offset: r.Offset, Length: r.Length}
+	}
+	return out, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" language="go">
+        <function name="convertToInferenceRequestBody" kind="function">
+          <source line="266"/>
+          <params>
+            <param name="pbReq" type="*pb.GenerateRequest"/>
+            <param name="logger" type="logr.Logger"/>
+          </params>
+          <metrics complexity="7" lines="41"/>
+          <code><![CDATA[func convertToInferenceRequestBody(pbReq *pb.GenerateRequest, logger logr.Logger) (*fwkrequest.InferenceRequestBody, error) {
+	var body *fwkrequest.InferenceRequestBody
+	switch pbReq.Input.(type) {
+	case *pb.GenerateRequest_Text:
+		body = &fwkrequest.InferenceRequestBody{
+			Completions: &fwkrequest.CompletionsRequest{
+				Prompt: fwkrequest.Prompt{Raw: pbReq.GetText()},
+			},
+			Payload: fwkrequest.PayloadProto{Message: pbReq},
+		}
+	case *pb.GenerateRequest_Tokenized:
+		tokenized := pbReq.GetTokenized()
+		if tokenized == nil {
+			return nil, errors.New("missing tokenized input")
+		}
+		inputIDs := tokenized.GetInputIds()
+		copiedTokenIDsInt := make([]uint32, len(inputIDs))
+		copy(copiedTokenIDsInt, inputIDs)
+		body = &fwkrequest.InferenceRequestBody{
+			Completions: &fwkrequest.CompletionsRequest{
+				Prompt: fwkrequest.Prompt{TokenIDs: [][]uint32{copiedTokenIDsInt}},
+			},
+			Payload: fwkrequest.PayloadProto{Message: pbReq},
+			TokenizedRequest: &fwkrequest.TokenizedRequest{
+				Prompts: []fwkrequest.PromptTokens{{
+					TokenIDs:           copiedTokenIDsInt,
+					MultiModalFeatures: convertMultiModalFeatures(pbReq.GetMmInputs(), logger),
+				}},
+			},
+		}
+	default:
+		return nil, errors.New("not supported request inputType")
+	}
+	body.Stream = pbReq.GetStream()
+	// Pointer-check so an explicit max_tokens of 0 is preserved (distinct from unset).
+	if sp := pbReq.GetSamplingParams(); sp != nil && sp.MaxTokens != nil {
+		v := int64(*sp.MaxTokens)
+		body.MaxOutputTokens = &v
+	}
+	return body, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertMultiModalFeatures" kind="function">
+          <source line="315"/>
+          <params>
+            <param name="mmInputs" type="*pb.MultimodalInputs"/>
+            <param name="logger" type="logr.Logger"/>
+          </params>
+          <metrics complexity="12" lines="51"/>
+          <code><![CDATA[func convertMultiModalFeatures(mmInputs *pb.MultimodalInputs, logger logr.Logger) []fwkrequest.MultiModalFeature {
+	if mmInputs == nil {
+		return nil
+	}
+
+	placeholders := mmInputs.GetMmPlaceholders()
+	hashes := mmInputs.GetMmHashes()
+	debugLogger := logger.V(logutil.DEBUG)
+	if len(placeholders) == 0 {
+		if len(hashes) > 0 {
+			debugLogger.Info("mm_hashes without mm_placeholders; dropping multimodal hashes",
+				"hashes", len(hashes))
+		}
+		return nil
+	}
+	pairHashes := len(hashes) == len(placeholders)
+	if len(hashes) > 0 && !pairHashes {
+		debugLogger.Info("mm_hashes and mm_placeholders lengths differ; no hash is paired",
+			"hashes", len(hashes), "placeholders", len(placeholders))
+	}
+
+	features := make([]fwkrequest.MultiModalFeature, 0, len(placeholders))
+	debugEnabled := debugLogger.Enabled()
+	var hashlessIndices []int
+	for i, placeholder := range placeholders {
+		hash := ""
+		if pairHashes {
+			hash = hashes[i]
+		}
+		if debugEnabled && hash == "" {
+			hashlessIndices = append(hashlessIndices, i)
+		}
+
+		feature := fwkrequest.MultiModalFeature{
+			Modality: reqcommon.ModalityImage,
+			Hash:     hash,
+		}
+		if placeholder != nil {
+			feature.Offset = int(placeholder.GetOffset())
+			feature.Length = int(placeholder.GetLength())
+		}
+
+		features = append(features, feature)
+	}
+	if len(hashlessIndices) > 0 {
+		debugLogger.Info("multimodal placeholders without hashes are excluded from cache keys",
+			"count", len(hashlessIndices), "indices", hashlessIndices, "totalFeatures", len(features))
+	}
+
+	return features
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertEmbedToInferenceRequestBody" kind="function">
+          <source line="367"/>
+          <params>
+            <param name="pbReq" type="*pb.EmbedRequest"/>
+          </params>
+          <metrics complexity="2" lines="19"/>
+          <code><![CDATA[func convertEmbedToInferenceRequestBody(pbReq *pb.EmbedRequest) (*fwkrequest.InferenceRequestBody, error) {
+	var body *fwkrequest.InferenceRequestBody
+	if pbReq.Tokenized != nil {
+		inputIDs := pbReq.GetTokenized().InputIds
+		tokenIDs := make([]uint32, len(inputIDs))
+		copy(tokenIDs, inputIDs)
+		body = &fwkrequest.InferenceRequestBody{
+			Embeddings: &fwkrequest.EmbeddingsRequest{
+				Input: fwkrequest.EmbeddingsInput{
+					TokenIDs: [][]uint32{tokenIDs},
+				},
+			},
+			Payload: fwkrequest.PayloadProto{Message: pbReq},
+		}
+	} else {
+		return nil, errors.New("missing tokenized input in EmbedRequest")
+	}
+	return body, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/requesthandling/parsers/vllminference/vllminference.go" language="go">
+        <function name="convertGenerateRequest" kind="function">
+          <source line="164"/>
+          <params>
+            <param name="req" type="*vllmwire.Request"/>
+            <param name="stream" type="bool"/>
+          </params>
+          <metrics complexity="13" lines="59"/>
+          <code><![CDATA[func convertGenerateRequest(req *vllmwire.Request, stream bool) (*fwkrequest.InferenceRequestBody, error) {
+	if n, ok := req.NumSequences(); ok && n > 1 {
+		return nil, errors.New("unsupported generate request: num_sequences > 1 is not supported")
+	}
+
+	var tokenIDs []uint32
+	var text string
+	switch req.Prompt {
+	case vllmwire.PromptTokenIDs:
+		ids, err := req.TokenIDs()
+		if err != nil {
+			return nil, fmt.Errorf("unmarshaling GenerateRequest: %w", err)
+		}
+		if len(ids) == 0 {
+			return nil, errors.New("invalid generate request: token_ids cannot be empty")
+		}
+		tokenIDs = ids
+	case vllmwire.PromptText:
+		text = string(req.Text())
+		if text == "" {
+			return nil, errors.New("invalid generate request: text cannot be empty")
+		}
+	default:
+		return nil, errors.New("invalid generate request: prompt (text or token_ids) must be provided")
+	}
+
+	features, err := extractMMFeatures(req)
+	if err != nil {
+		return nil, err
+	}
+
+	// Upstream vLLM validates GenerateRequest.model against base model names and
+	// resolves LoRA adapters from GenerateRequest.lora_name. EPP scorers and
+	// KV-cache block keys identify LoRA requests by TargetModel.
+	model := req.LoraName()
+	if model == "" {
+		model = req.Model()
+	}
+
+	var maxTokens *int64
+	if maxNew, ok := req.MaxNewTokens(); ok && maxNew > 0 {
+		v := int64(maxNew)
+		maxTokens = &v
+	}
+
+	salt, _ := req.CacheSalt()
+
+	return &fwkrequest.InferenceRequestBody{
+		Model: model,
+		Generate: &fwkrequest.GenerateRequest{
+			TokenIDs:  tokenIDs,
+			Text:      text,
+			CacheSalt: string(salt),
+			Features:  features,
+		},
+		MaxOutputTokens: maxTokens,
+		Stream:          stream,
+	}, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/scheduling/filter/sessionaffinity/session_id_header_test.go" language="go">
+        <function name="TestSessionIDHeaderFilter_MigratesOnAbsence" kind="function">
+          <source line="130"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="17"/>
+          <code><![CDATA[func TestSessionIDHeaderFilter_MigratesOnAbsence(t *testing.T) {
+	s := newTestFilterStrategy(t)
+	endpointA := filterTestEndpoint("pod-a")
+	endpointB := filterTestEndpoint("pod-b")
+
+	s.preRequest(context.Background(), filterRequest("s1"), filterResultFor(endpointA))
+
+	// Only pod-b is a candidate: pod-a is genuinely absent.
+	req := filterRequest("s1")
+	s.filter(context.Background(), req, []scheduling.Endpoint{endpointB})
+	s.preRequest(context.Background(), req, filterResultFor(endpointB))
+
+	// After migration the session is pinned to pod-b: filtering against both
+	// candidates now returns pod-b alone.
+	got := s.filter(context.Background(), filterRequest("s1"), []scheduling.Endpoint{endpointA, endpointB})
+	assert.Equal(t, []string{"pod-b"}, filterPodNames(got))
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/framework/plugins/scheduling/util/sessionaffinity/session_id_test.go" language="go">
+        <function name="TestSessionIDHeader_PreRequest_MigratesOnGenuineAbsence" kind="function">
+          <source line="162"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="19"/>
+          <code><![CDATA[func TestSessionIDHeader_PreRequest_MigratesOnGenuineAbsence(t *testing.T) {
+	s := newTestSessionIDHeader(t, nil)
+	endpointA := newTestEndpoint("pod-a")
+	endpointB := newTestEndpoint("pod-b")
+
+	// Bind s1 to pod-a.
+	s.PreRequest(context.Background(), requestWithSession("s1"), schedulingResultFor(endpointA))
+
+	// Choose with only pod-b as a candidate records pod-a as genuinely absent.
+	req := requestWithSession("s1")
+	s.Choose(context.Background(), req, []scheduling.Endpoint{endpointB})
+
+	// PreRequest for the same request now sees the picker chose pod-b.
+	s.PreRequest(context.Background(), req, schedulingResultFor(endpointB))
+
+	if got, want := s.boundPod("s1"), podKey("pod-b"); got != want {
+		t.Errorf("boundPod(s1) = %q, want %q after migration", got, want)
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestSessionIDHeader_PreRequest_StaleAbsenceDoesNotMoveMigratedBinding" kind="function">
+          <source line="202"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="24"/>
+          <code><![CDATA[func TestSessionIDHeader_PreRequest_StaleAbsenceDoesNotMoveMigratedBinding(t *testing.T) {
+	s := newTestSessionIDHeader(t, nil)
+	endpointA := newTestEndpoint("pod-a")
+	endpointB := newTestEndpoint("pod-b")
+	endpointC := newTestEndpoint("pod-c")
+
+	// Bind s1 to pod-a.
+	s.PreRequest(context.Background(), requestWithSession("s1"), schedulingResultFor(endpointA))
+
+	// Two concurrent requests of s1 both run Choose while pod-a is absent.
+	req1 := requestWithSession("s1")
+	req2 := &scheduling.InferenceRequest{RequestID: "req-s1-2", Headers: req1.Headers}
+	s.Choose(context.Background(), req1, []scheduling.Endpoint{endpointB, endpointC})
+	s.Choose(context.Background(), req2, []scheduling.Endpoint{endpointB, endpointC})
+
+	// req1 migrates the session to pod-c. req2's absence record is about pod-a,
+	// so it must not move the binding off pod-c.
+	s.PreRequest(context.Background(), req1, schedulingResultFor(endpointC))
+	s.PreRequest(context.Background(), req2, schedulingResultFor(endpointB))
+
+	if got, want := s.boundPod("s1"), podKey("pod-c"); got != want {
+		t.Errorf("boundPod(s1) = %q, want %q (binding should stay where it migrated)", got, want)
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/handlers/request.go" language="go">
+        <function name="websocketUpgradeModel" kind="function">
+          <source line="223"/>
+          <params>
+            <param name="reqCtx" type="*RequestContext"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func websocketUpgradeModel(reqCtx *RequestContext) string {
+	rawPath := reqCtx.Request.Headers[":path"]
+	if rawPath == "" {
+		return ""
+	}
+	parsed, err := url.Parse(rawPath)
+	if err != nil {
+		return ""
+	}
+	return parsed.Query().Get("model")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/epp/handlers/request_test.go" language="go">
+        <function name="TestIsWebSocketUpgrade" kind="function">
+          <source line="1263"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="43"/>
+          <code><![CDATA[func TestIsWebSocketUpgrade(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		headers map[string]string
+		want    bool
+	}{
+		{
+			name:    "canonical upgrade",
+			headers: map[string]string{"connection": "Upgrade", "upgrade": "websocket"},
+			want:    true,
+		},
+		{
+			name:    "case-insensitive values and token list",
+			headers: map[string]string{"Connection": "keep-alive, UPGRADE", "Upgrade": "WebSocket"},
+			want:    true,
+		},
+		{
+			name:    "missing connection header",
+			headers: map[string]string{"upgrade": "websocket"},
+			want:    false,
+		},
+		{
+			name:    "missing upgrade header",
+			headers: map[string]string{"connection": "Upgrade"},
+			want:    false,
+		},
+		{
+			name:    "non-websocket upgrade",
+			headers: map[string]string{"connection": "Upgrade", "upgrade": "h2c"},
+			want:    false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &Request{}
+			r.populateFromEnvoyHeaders(headersFrame(tc.headers))
+			assert.Equal(t, tc.want, r.webSocketUpgrade)
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeadersRejectsNonGetWebSocketUpgrade" kind="function">
+          <source line="1307"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="18"/>
+          <code><![CDATA[func TestHandleRequestHeadersRejectsNonGetWebSocketUpgrade(t *testing.T) {
+	t.Parallel()
+
+	server := &StreamingServer{director: &mockDirectorRequest{}}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, headersFrame(map[string]string{
+		":method":    http.MethodPost,
+		"connection": "Upgrade",
+		"upgrade":    "websocket",
+	}))
+
+	assert.Equal(t, errcommon.BadRequest, errcommon.CanonicalCode(err))
+	assert.Empty(t, reqCtx.TargetEndpoint)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestIsWebSocketUpgradeMultiLineHeaders" kind="function">
+          <source line="1636"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="53"/>
+          <code><![CDATA[func TestIsWebSocketUpgradeMultiLineHeaders(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		lines [][2]string
+		want  bool
+	}{
+		{
+			name: "upgrade token on the second Connection line",
+			lines: [][2]string{
+				{"Connection", "keep-alive"},
+				{"Connection", "Upgrade"},
+				{"Upgrade", "websocket"},
+			},
+			want: true,
+		},
+		{
+			name: "websocket on the second Upgrade line",
+			lines: [][2]string{
+				{"Upgrade", "h2c"},
+				{"Upgrade", "websocket"},
+				{"Connection", "Upgrade"},
+			},
+			want: true,
+		},
+		{
+			name: "no upgrade token on any Connection line",
+			lines: [][2]string{
+				{"Connection", "keep-alive"},
+				{"Connection", "close"},
+				{"Upgrade", "websocket"},
+			},
+			want: false,
+		},
+		{
+			name: "upgrade token without a websocket Upgrade line",
+			lines: [][2]string{
+				{"Connection", "Upgrade"},
+				{"Upgrade", "h2c"},
+			},
+			want: false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &Request{}
+			r.populateFromEnvoyHeaders(headersFrameLines(tc.lines...))
+			assert.Equal(t, tc.want, r.webSocketUpgrade)
+		})
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeaders_WebSocketUpgradeRoutesThroughDirector" kind="function">
+          <source line="1690"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="23"/>
+          <code><![CDATA[func TestHandleRequestHeaders_WebSocketUpgradeRoutesThroughDirector(t *testing.T) {
+	t.Parallel()
+
+	director := &schedulingDirector{}
+	server := &StreamingServer{director: director}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, headersFrame(map[string]string{
+		":method":    http.MethodGet,
+		"connection": "Upgrade",
+		"upgrade":    "websocket",
+	}))
+
+	require.NoError(t, err)
+	assert.Equal(t, "1.2.3.4:80", reqCtx.TargetEndpoint,
+		"an upgrade must route through the Director's scheduling pipeline, not a random pick")
+	assert.Equal(t, requestResponseProcessingSkipped, reqCtx.requestState)
+	require.NotNil(t, reqCtx.reqHeaderResp, "the upgrade must answer with a header response")
+	assert.Equal(t, 1, director.handleRequestCalls, "the Director must schedule the upgrade exactly once")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeaders_WebSocketUpgradeResolvesModelFromPathQuery" kind="function">
+          <source line="1714"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[func TestHandleRequestHeaders_WebSocketUpgradeResolvesModelFromPathQuery(t *testing.T) {
+	t.Parallel()
+
+	director := &schedulingDirector{}
+	server := &StreamingServer{director: director}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, headersFrame(map[string]string{
+		":method":    http.MethodGet,
+		":path":      "/v1/realtime?model=Qwen%2FQwen3-Omni-30B-A3B-Instruct&duplex=1",
+		"connection": "Upgrade",
+		"upgrade":    "websocket",
+	}))
+
+	require.NoError(t, err)
+	require.NotNil(t, director.handleRequestBody)
+	assert.Equal(t, "Qwen/Qwen3-Omni-30B-A3B-Instruct", director.handleRequestBody.Model,
+		"the upgrade has no body, so the model must come from the ?model= path query")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeaders_WebSocketUpgradeKeepsRewriteTargetOutOfIncomingModel" kind="function">
+          <source line="1737"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="25"/>
+          <code><![CDATA[func TestHandleRequestHeaders_WebSocketUpgradeKeepsRewriteTargetOutOfIncomingModel(t *testing.T) {
+	t.Parallel()
+
+	director := &schedulingDirector{}
+	server := &StreamingServer{director: director}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, headersFrame(map[string]string{
+		":method":                    http.MethodGet,
+		":path":                      "/v1/realtime?model=client-facing-model&duplex=1",
+		metadata.ModelNameRewriteKey: "rewrite-target-model",
+		"connection":                 "Upgrade",
+		"upgrade":                    "websocket",
+	}))
+
+	require.NoError(t, err)
+	require.NotNil(t, director.handleRequestBody)
+	assert.Equal(t, "client-facing-model", director.handleRequestBody.Model,
+		"the rewrite header names the target; the client-facing model must come from the query")
+	assert.Equal(t, "rewrite-target-model", reqCtx.TargetModelName,
+		"the rewrite header stays the target, so the request counter keeps both labels like the body path")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeaders_WebSocketUpgradeWithoutEndpoints" kind="function">
+          <source line="1763"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="25"/>
+          <code><![CDATA[func TestHandleRequestHeaders_WebSocketUpgradeWithoutEndpoints(t *testing.T) {
+	t.Parallel()
+
+	server := &StreamingServer{director: &emptyPoolDirector{}}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, headersFrame(map[string]string{
+		":method":    http.MethodGet,
+		"connection": "Upgrade",
+		"upgrade":    "websocket",
+	}))
+
+	require.Error(t, err)
+	assert.Equal(t, errcommon.ServiceUnavailable, errcommon.CanonicalCode(err))
+	assert.Empty(t, reqCtx.TargetEndpoint)
+	// An admission rejection reaching the client must carry the dropped-reason
+	// header, exactly as a body-path rejection does.
+	var typed errcommon.Error
+	require.ErrorAs(t, err, &typed)
+	assert.Equal(t, string(errcommon.RequestDroppedReasonNoEndpoints),
+		typed.Headers[errcommon.RequestDroppedReasonHeaderKey])
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestHandleRequestHeaders_WebSocketUpgradeWithEndOfStreamStillSchedules" kind="function">
+          <source line="1789"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="24"/>
+          <code><![CDATA[func TestHandleRequestHeaders_WebSocketUpgradeWithEndOfStreamStillSchedules(t *testing.T) {
+	t.Parallel()
+
+	director := &schedulingDirector{}
+	server := &StreamingServer{director: director}
+	reqCtx := &RequestContext{
+		Request:  &Request{Headers: make(map[string]string)},
+		Response: &Response{Headers: make(map[string]string)},
+	}
+
+	frame := headersFrame(map[string]string{
+		":method":    http.MethodGet,
+		"connection": "Upgrade",
+		"upgrade":    "websocket",
+	})
+	frame.RequestHeaders.EndOfStream = true
+
+	err := server.HandleRequestHeaders(context.Background(), reqCtx, frame)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, director.handleRequestCalls,
+		"an upgrade marked EndOfStream must still be scheduled, not degraded to the random-endpoint fallback")
+	assert.Equal(t, "1.2.3.4:80", reqCtx.TargetEndpoint)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestProcessClosesStreamAfterWebSocketUpgrade" kind="function">
+          <source line="1814"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="4" lines="63"/>
+          <code><![CDATA[func TestProcessClosesStreamAfterWebSocketUpgrade(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// The client sends the rank on two lines; the map keeps the last ("5"),
+	// and prepareRequest picks the same rank, so the value comparison alone
+	// would drop the header and forward both client lines upstream.
+	stream := &blockingReplayProcessServer{replayProcessServer{ctx: ctx, reqs: []*extProcPb.ProcessingRequest{
+		{Request: headersFrameLines(
+			[2]string{":method", http.MethodGet},
+			[2]string{":path", "/v1/realtime"},
+			[2]string{"x-request-id", "test-request-id"},
+			[2]string{"connection", "Upgrade"},
+			[2]string{"upgrade", "websocket"},
+			[2]string{"sec-websocket-key", "dGhlIHNhbXBsZSBub25jZQ=="},
+			[2]string{"sec-websocket-version", "13"},
+			[2]string{routing.DataParallelRankHeader, "3"},
+			[2]string{routing.DataParallelRankHeader, "5"},
+		)},
+		// A WebSocket frame the EPP must never receive.
+		{Request: &extProcPb.ProcessingRequest_RequestBody{
+			RequestBody: &extProcPb.HttpBody{Body: []byte{0x81, 0x82, 0, 0, 0, 0, 'h', 'i'}},
+		}},
+	}}}
+	server := NewStreamingServer(nil, &mockDirectorRequest{rank: "5"}, nil, 0)
+
+	done := make(chan error, 1)
+	go func() { done <- server.Process(stream) }()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("Process kept the ext_proc stream open after a WebSocket upgrade")
+	}
+
+	require.Len(t, stream.sentResponses, 1)
+	setHeaders := map[string]string{}
+	for _, h := range stream.sentResponses[0].GetRequestHeaders().GetResponse().GetHeaderMutation().GetSetHeaders() {
+		setHeaders[h.GetHeader().GetKey()] = string(h.GetHeader().GetRawValue())
+	}
+	assert.Equal(t, "1.2.3.4:80", setHeaders[metadata.DestinationEndpointKey])
+	// Client headers are forwarded by Envoy's original request: the mutation
+	// must neither set nor remove them.
+	for _, key := range []string{
+		"connection", "upgrade", "sec-websocket-key", "sec-websocket-version", "x-request-id",
+	} {
+		assert.NotContains(t, setHeaders, key)
+	}
+	// A header the EPP overwrote after collection keeps its EPP value: the
+	// scheduler's data-parallel rank wins over the client's -- even though the
+	// pick matches the client's last line, re-setting it collapses the
+	// client's two-line header to the single scheduler-picked value.
+	assert.Equal(t, "5", setHeaders[routing.DataParallelRankHeader])
+	mutationHeaders := stream.sentResponses[0].GetRequestHeaders().GetResponse().GetHeaderMutation().GetRemoveHeaders()
+	removeHeaders := make([]string, 0, len(mutationHeaders))
+	for _, key := range mutationHeaders {
+		removeHeaders = append(removeHeaders, strings.ToLower(key))
+	}
+	assert.NotContains(t, removeHeaders, "connection")
+	assert.NotContains(t, removeHeaders, "upgrade")
+	assert.NotContains(t, removeHeaders, "sec-websocket-key")
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="TestProcessWebSocketUpgradeForwardsInputControlHeaders" kind="function">
+          <source line="1880"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="39"/>
+          <code><![CDATA[func TestProcessWebSocketUpgradeForwardsInputControlHeaders(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stream := &blockingReplayProcessServer{replayProcessServer{ctx: ctx, reqs: []*extProcPb.ProcessingRequest{
+		{Request: headersFrame(map[string]string{
+			":method":                  http.MethodGet,
+			":path":                    "/v1/realtime",
+			metadata.ObjectiveKey:      "team-a-objective",
+			metadata.FlowFairnessIDKey: "team-a",
+			"connection":               "Upgrade",
+			"upgrade":                  "websocket",
+		})},
+	}}}
+	server := NewStreamingServer(nil, &mockDirectorRequest{}, nil, 0)
+	server.SetForwardInputControlHeaders(true)
+
+	done := make(chan error, 1)
+	go func() { done <- server.Process(stream) }()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("Process kept the ext_proc stream open after a WebSocket upgrade")
+	}
+
+	require.Len(t, stream.sentResponses, 1)
+	mutation := stream.sentResponses[0].GetRequestHeaders().GetResponse().GetHeaderMutation()
+	removeHeaders := make([]string, 0, len(mutation.GetRemoveHeaders()))
+	for _, key := range mutation.GetRemoveHeaders() {
+		removeHeaders = append(removeHeaders, strings.ToLower(key))
+	}
+	// Unchanged single-line headers are not re-set: a hub forwards them by
+	// leaving Envoy's originals in place, so the mutation must not remove
+	// them either.
+	assert.NotContains(t, removeHeaders, metadata.ObjectiveKey)
+	assert.NotContains(t, removeHeaders, metadata.FlowFairnessIDKey)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="pkg/sidecar/proxy/connector_ec_common_test.go" language="go">
+        <function name="TestExtractMMItemsConvertsAnthropicImages" kind="function">
+          <source line="475"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="54"/>
+          <code><![CDATA[func TestExtractMMItemsConvertsAnthropicImages(t *testing.T) {
+	messages, err := json.Marshal([]any{
+		map[string]any{"role": "system", "content": []any{
+			map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/system.png"}},
+		}},
+		map[string]any{"role": "user", "content": []any{
+			map[string]any{"type": "text", "text": "look"},
+			map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/a.png"}},
+			map[string]any{"type": "image_url", "image_url": map[string]any{"url": "https://example.com/chat.png"}},
+			map[string]any{"type": "tool_result", "tool_use_id": "toolu_1", "content": []any{
+				map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": "image/png", "data": "aaaa"}},
+				map[string]any{"type": "image", "source": map[string]any{"media_type": "image/gif", "data": "bbbb"}},
+				map[string]any{"type": "image", "source": map[string]any{"type": "base64", "data": "cccc"}},
+				map[string]any{"type": "image", "source": map[string]any{"url": "https://example.com/bare.png"}},
+				map[string]any{"type": "tool_result", "content": []any{
+					map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/deep.png"}},
+				}},
+			}},
+		}},
+		map[string]any{"role": "assistant", "content": []any{
+			map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/assistant.png"}},
+			map[string]any{"type": "tool_result", "tool_use_id": "toolu_2", "content": []any{
+				map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/assistant-tool.png"}},
+			}},
+		}},
+	})
+	require.NoError(t, err)
+
+	items := extractMMItems(log.Log, map[string]any{"messages": json.RawMessage(messages)}, reqcommon.APITypeMessages)
+	urls := make([]any, 0, len(items))
+	for _, item := range items {
+		assert.Equal(t, reqcommon.PartTypeImageURL, item["type"])
+		urls = append(urls, item["image_url"])
+	}
+	// A user turn's tool_result images come before its own, the order vLLM
+	// renders them in.
+	assert.Equal(t, []any{
+		map[string]any{"url": "data:image/png;base64,aaaa"},
+		map[string]any{"url": "data:image/gif;base64,bbbb"},
+		map[string]any{"url": "data:image/jpeg;base64,cccc"},
+		map[string]any{"url": "https://example.com/bare.png"},
+		map[string]any{"url": "https://example.com/a.png"},
+		map[string]any{"url": "https://example.com/assistant.png"},
+	}, urls)
+
+	// A chat completion does not speak Anthropic image blocks.
+	chat, err := json.Marshal([]any{
+		map[string]any{"role": "user", "content": []any{
+			map[string]any{"type": "image", "source": map[string]any{"type": "url", "url": "https://example.com/a.png"}},
+		}},
+	})
+	require.NoError(t, err)
+	assert.Empty(t, extractMMItems(log.Log, map[string]any{"messages": json.RawMessage(chat)}, reqcommon.APITypeChatCompletions))
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convertPlaceholderRanges" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanghttp/sglanghttp.go" line="527" resolved="false"/>
+        <to function="convertPlaceholderRanges" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanghttp/sglanghttp.go" line="551"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="519" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="671"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="504" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="671"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMultiModalFeatures" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="292" resolved="false"/>
+        <to function="convertMultiModalFeatures" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="315"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="apixv1.ConvertFromV1Alpha2" file="pkg/epp/controller/inferenceobjective_reconciler_test.go" line="119" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPriorityBand" file="pkg/epp/config/loader/conversion.go" line="167" resolved="false"/>
+        <to function="convertPriorityBand" file="pkg/epp/config/loader/conversion.go" line="186"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/backend.go" line="189" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertHTTPFeaturesToMedia" file="pkg/coordinator/server/vllm_grpc.go" line="1110" resolved="false"/>
+        <to function="convertHTTPFeaturesToMedia" file="pkg/coordinator/server/vllm_grpc.go" line="1162"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="apixv1.ConvertFromV1Alpha2" file="pkg/epp/controller/inferenceobjective_reconciler.go" line="95" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertAnthropicTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" line="280" resolved="false"/>
+        <to function="convertAnthropicTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" line="386"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertTrustedCallerAuth" file="pkg/epp/config/loader/conversion.go" line="210" resolved="false"/>
+        <to function="convertTrustedCallerAuth" file="pkg/epp/config/loader/conversion.go" line="223"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertDiscovery" file="pkg/epp/config/loader/conversion.go" line="95" resolved="false"/>
+        <to function="convertDiscovery" file="pkg/epp/config/loader/conversion.go" line="122"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="490" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPlaceholderRanges" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanghttp/sglanghttp.go" line="539" resolved="false"/>
+        <to function="convertPlaceholderRanges" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanghttp/sglanghttp.go" line="551"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/backend.go" line="184" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="applyconfiguration.NewTypeConverter" file="client-go/clientset/versioned/fake/clientset_generated.go" line="92" resolved="false"/>
+        <to function="NewTypeConverter" file="client-go/applyconfiguration/utils.go" line="58"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="493" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="671"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertRequestHandler" file="pkg/epp/config/loader/conversion.go" line="48" resolved="false"/>
+        <to function="convertRequestHandler" file="pkg/epp/config/loader/conversion.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPriorityBandPtr" file="pkg/epp/config/loader/conversion.go" line="158" resolved="false"/>
+        <to function="convertPriorityBandPtr" file="pkg/epp/config/loader/conversion.go" line="178"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="168" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/backend.go" line="168" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/client_tokens_test.go" line="153" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertGenerateRequest" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanggrpc/sglanggrpc.go" line="116" resolved="false"/>
+        <to function="convertGenerateRequest" file="pkg/epp/framework/plugins/requesthandling/parsers/sglanggrpc/sglanggrpc.go" line="126"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testConvertXGBoostJSON" file="pkg/epp/framework/plugins/requesthandling/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" line="1354" resolved="false"/>
+        <to function="testConvertXGBoostJSON" file="pkg/epp/framework/plugins/requesthandling/dataproducer/predictedlatency/latencypredictorclient/latencypredictor_async_test.go" line="1361"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertFromV1Alpha2" file="apix/v1/conversion_test.go" line="175" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertAnthropicTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" line="177" resolved="false"/>
+        <to function="convertAnthropicTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" line="386"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/legacy_messages.go" line="129" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertToV1Alpha2" file="apix/v1/conversion_test.go" line="247" resolved="false"/>
+        <to function="ConvertToV1Alpha2" file="apix/v1/conversion.go" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/native_render_live_test.go" line="103" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertFromV1Alpha2" file="apix/v1/conversion_test.go" line="272" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="apixv1.ConvertFromV1Alpha2" file="pkg/epp/controller/inferenceobjective_reconciler.go" line="105" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertToV1Alpha2" file="apix/v1/conversion_test.go" line="342" resolved="false"/>
+        <to function="ConvertToV1Alpha2" file="apix/v1/conversion.go" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/backend.go" line="211" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertEmbedToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="113" resolved="false"/>
+        <to function="convertEmbedToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="367"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="503" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertV1alpha1ToV1" file="pkg/epp/config/loader/configloader.go" line="267" resolved="false"/>
+        <to function="convertV1alpha1ToV1" file="pkg/epp/config/loader/conversion.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPriorityBand" file="pkg/epp/config/loader/conversion.go" line="182" resolved="false"/>
+        <to function="convertPriorityBand" file="pkg/epp/config/loader/conversion.go" line="186"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSchedulingProfiles" file="pkg/epp/config/loader/conversion.go" line="45" resolved="false"/>
+        <to function="convertSchedulingProfiles" file="pkg/epp/config/loader/conversion.go" line="68"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer_test.go" line="502" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/estimate.go" line="211" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="125" resolved="false"/>
+        <to function="convertToInferenceRequestBody" file="pkg/epp/framework/plugins/requesthandling/parsers/vllmgrpc/vllmgrpc.go" line="266"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertFlowControl" file="pkg/epp/config/loader/conversion.go" line="47" resolved="false"/>
+        <to function="convertFlowControl" file="pkg/epp/config/loader/conversion.go" line="147"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="websocketUpgradeModel" file="pkg/epp/handlers/request.go" line="164" resolved="false"/>
+        <to function="websocketUpgradeModel" file="pkg/epp/handlers/request.go" line="223"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPluginSpecs" file="pkg/epp/config/loader/conversion.go" line="44" resolved="false"/>
+        <to function="convertPluginSpecs" file="pkg/epp/config/loader/conversion.go" line="53"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertV1alpha1ToV1" file="pkg/epp/config/loader/conversion_test.go" line="133" resolved="false"/>
+        <to function="convertV1alpha1ToV1" file="pkg/epp/config/loader/conversion.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tokenizer.ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/preciseprefixcache/blockkeys.go" line="132" resolved="false"/>
+        <to function="ConvertMMFeaturesFromUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="671"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertResponsesTool" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="541" resolved="false"/>
+        <to function="convertResponsesTool" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="546"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPriorityBandPtr" file="pkg/epp/config/loader/conversion.go" line="157" resolved="false"/>
+        <to function="convertPriorityBandPtr" file="pkg/epp/config/loader/conversion.go" line="178"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertGenerateRequest" file="pkg/epp/framework/plugins/requesthandling/parsers/vllminference/vllminference.go" line="152" resolved="false"/>
+        <to function="convertGenerateRequest" file="pkg/epp/framework/plugins/requesthandling/parsers/vllminference/vllminference.go" line="164"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertToV1Alpha2" file="apix/v1/conversion_test.go" line="388" resolved="false"/>
+        <to function="ConvertToV1Alpha2" file="apix/v1/conversion.go" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/backend.go" line="59" resolved="false"/>
+        <to function="convertMMFeaturesToUpstream" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/tokenizer.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertResponsesTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="236" resolved="false"/>
+        <to function="convertResponsesTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="534"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertFromV1Alpha2" file="apix/v1/conversion_test.go" line="342" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertResponsesTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="203" resolved="false"/>
+        <to function="convertResponsesTools" file="pkg/epp/framework/plugins/requesthandling/dataproducer/tokenizer/responses.go" line="534"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertDataLayer" file="pkg/epp/config/loader/conversion.go" line="46" resolved="false"/>
+        <to function="convertDataLayer" file="pkg/epp/config/loader/conversion.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertFromV1Alpha2" file="apix/v1/conversion_test.go" line="358" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="apixv1.ConvertFromV1Alpha2" file="pkg/epp/controller/inferenceobjective_reconciler_test.go" line="127" resolved="false"/>
+        <to function="ConvertFromV1Alpha2" file="apix/v1/conversion.go" line="34"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertToV1Alpha2" file="apix/v1/conversion_test.go" line="370" resolved="false"/>
+        <to function="ConvertToV1Alpha2" file="apix/v1/conversion.go" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertPriorityBand" file="pkg/epp/config/loader/perflow_test.go" line="122" resolved="false"/>
+        <to function="convertPriorityBand" file="pkg/epp/config/loader/conversion.go" line="186"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ConvertToV1Alpha2" file="apix/v1/conversion_test.go" line="310" resolved="false"/>
+        <to function="ConvertToV1Alpha2" file="apix/v1/conversion.go" line="81"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

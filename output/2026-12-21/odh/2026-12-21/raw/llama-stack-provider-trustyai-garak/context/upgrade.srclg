@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/llama-stack-provider-trustyai-garak">
+      <commit sha="da56b6bfab12df949ee73172a577e9b066b6fc2e"/>
+    </repository>
+    <component>llama-stack-provider-trustyai-garak</component>
+    <extracted>2026-12-21T05:01:09Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="src/llama_stack_provider_trustyai_garak/core/config_resolution.py" language="python">
+        <function name="_migrate_legacy_garak_config" kind="function">
+          <source line="119"/>
+          <params>
+            <param name="config"/>
+          </params>
+          <metrics complexity="12" lines="34"/>
+          <code><![CDATA[def _migrate_legacy_garak_config(config: Mapping[str, Any]) -> dict[str, Any]:
+    """Translate removed Garak configuration fields before Pydantic validation."""
+    migrated = deepcopy(dict(config))
+    run = migrated.setdefault("run", {})
+    plugins = migrated.setdefault("plugins", {})
+    if not isinstance(run, dict):
+        run = migrated["run"] = {}
+    if not isinstance(plugins, dict):
+        plugins = migrated["plugins"] = {}
+
+    cas = migrated.pop("cas", None)
+    if isinstance(cas, dict) and "serve_detectorless_intents" in cas:
+        run.setdefault("serve_detectorless_intents", cas["serve_detectorless_intents"])
+
+    if "spec" not in run:
+        include: list[Any] = []
+        exclude: list[Any] = []
+        if "probe_spec" in plugins:
+            include.extend(_canonical_plugin_selectors(plugins["probe_spec"], "probes"))
+        if "buff_spec" in plugins:
+            include.extend(_canonical_plugin_selectors(plugins["buff_spec"], "buffs"))
+        if "probe_tags" in run:
+            include.extend(_tag_selectors(run["probe_tags"]))
+        if isinstance(cas, dict) and "intent_spec" in cas:
+            intent_include, intent_exclude = _intent_selectors(cas["intent_spec"])
+            include.extend(intent_include)
+            exclude.extend(intent_exclude)
+        if include or exclude or any(key in plugins for key in ("probe_spec", "buff_spec")) or "probe_tags" in run:
+            run["spec"] = {"include": _dedupe_selectors(include), "exclude": _dedupe_selectors(exclude)}
+
+    plugins.pop("probe_spec", None)
+    plugins.pop("buff_spec", None)
+    run.pop("probe_tags", None)
+    return migrated]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="src/llama_stack_provider_trustyai_garak/core/garak_runner.py" language="python">
+        <function name="convert_to_avid_report" kind="function">
+          <source line="419"/>
+          <params>
+            <param name="report_path"/>
+          </params>
+          <metrics complexity="4" lines="27"/>
+          <code><![CDATA[def convert_to_avid_report(report_path: Path) -> bool:
+    """Convert a Garak report to AVID format.
+
+    Args:
+        report_path: Path to the .report.jsonl file
+
+    Returns:
+        True if conversion succeeded, False otherwise
+    """
+    if not report_path.exists():
+        logger.error(f"Report file not found: {report_path}")
+        return False
+
+    try:
+        from garak.report import Report
+
+        report = Report(str(report_path)).load().get_evaluations()
+        report.export()  # Creates .avid.jsonl file at same location as report_path
+        logger.info(f"Converted report to AVID format: {report_path}")
+        return True
+
+    except ImportError:
+        logger.error("AVID report module not found, cannot convert to AVID format")
+        return False
+    except Exception as e:
+        logger.error(f"Failed to convert report to AVID format: {e}")
+        return False]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="_migrate_legacy_garak_config" file="src/llama_stack_provider_trustyai_garak/core/config_resolution.py" line="239" resolved="false"/>
+        <to function="_migrate_legacy_garak_config" file="src/llama_stack_provider_trustyai_garak/core/config_resolution.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_migrate_legacy_garak_config" file="src/llama_stack_provider_trustyai_garak/core/config_resolution.py" line="237" resolved="false"/>
+        <to function="_migrate_legacy_garak_config" file="src/llama_stack_provider_trustyai_garak/core/config_resolution.py" line="119"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_to_avid_report" file="src/llama_stack_provider_trustyai_garak/core/pipeline_steps.py" line="688" resolved="false"/>
+        <to function="convert_to_avid_report" file="src/llama_stack_provider_trustyai_garak/core/garak_runner.py" line="419"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

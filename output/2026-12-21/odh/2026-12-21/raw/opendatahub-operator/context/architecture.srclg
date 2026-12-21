@@ -1,0 +1,2037 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/opendatahub-operator">
+      <commit sha="fb533adf79cc3fc775a92497c1a471780e72e51a"/>
+    </repository>
+    <component>opendatahub-operator</component>
+    <extracted>2026-12-21T04:58:08Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="cmd/mcp-server/eval/scripts/parse-stream.py" line="12"/>
+        <title>Factory function main dispatches to: Path,Path</title>
+        <description>Factory function main dispatches to: Path,Path</description>
+      </finding>
+      <finding id="CGA-A03-002" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="cmd/mcp-server/eval/scripts/score-results.py" line="38"/>
+        <title>Factory function main dispatches to: Path,Path</title>
+        <description>Factory function main dispatches to: Path,Path</description>
+      </finding>
+      <file path="cmd/main.go" language="go">
+        <function name="CreateComponentReconcilers" kind="function">
+          <source line="758"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="*frameworkmanager.Manager"/>
+          </params>
+          <metrics complexity="2" lines="12"/>
+          <code><![CDATA[func CreateComponentReconcilers(ctx context.Context, mgr *frameworkmanager.Manager) error {
+	l := logf.FromContext(ctx)
+
+	return cr.ForEach(func(ch cr.ComponentHandler) error {
+		l.Info("creating reconciler", "type", "component", "name", ch.GetName())
+		if err := ch.NewComponentReconciler(ctx, mgr); err != nil {
+			return fmt.Errorf("error creating %s component reconciler: %w", ch.GetName(), err)
+		}
+
+		return nil
+	})
+}]]></code>
+        </function>
+        <function name="CreateServiceReconcilers" kind="function">
+          <source line="771"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="*frameworkmanager.Manager"/>
+          </params>
+          <metrics complexity="2" lines="11"/>
+          <code><![CDATA[func CreateServiceReconcilers(ctx context.Context, mgr *frameworkmanager.Manager) error {
+	log := logf.FromContext(ctx)
+
+	return sr.ForEach(func(sh sr.ServiceHandler) error {
+		log.Info("creating reconciler", "type", "service", "name", sh.GetName())
+		if err := sh.NewReconciler(ctx, mgr); err != nil {
+			return fmt.Errorf("error creating %s service reconciler: %w", sh.GetName(), err)
+		}
+		return nil
+	})
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/cloudmanager/aws/awskubernetesengine_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*operatorconfig.CloudManagerConfig"/>
+          </params>
+          <metrics complexity="1" lines="27"/>
+          <code><![CDATA[func NewReconciler(ctx context.Context, mgr ctrl.Manager, cfg *operatorconfig.CloudManagerConfig) error {
+	resourceID := labels.NormalizePartOfValue(ccmv1alpha1.AWSKubernetesEngineKind)
+	bootstrapConfig := certmanager.DefaultBootstrapConfig(certmanager.WithOperatorCert(cfg.RhaiOperatorNamespace))
+
+	_, err := reconciler.ReconcilerFor(mgr, &ccmv1alpha1.AWSKubernetesEngine{}).
+		WithDynamicOwnership(common.OperatorCRGVKPredicates()).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(handlers.ToNamed(ccmv1alpha1.AWSKubernetesEngineInstanceName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed(common.ServiceMonitorCRDName)),
+		).
+		ComposeWith(certmanager.Bootstrap[*ccmv1alpha1.AWSKubernetesEngine](
+			ccmv1alpha1.AWSKubernetesEngineInstanceName,
+			bootstrapConfig,
+		)).
+		WithActionE(cloudmanager.NewReconcileAction(resourceID)).
+		// GC must be last: evaluates every CCM resource and removes stale or orphaned ones.
+		WithActionE(cloudmanager.NewGCAction(resourceID, cfg.RhaiOperatorNamespace,
+			cloudmanager.BootstrapProtectedObjects(bootstrapConfig),
+		)).
+		WithFinalizer(cleanup.NewFinalizer(
+			cloudmanager.FinalizerCleanupTargets()...,
+		)).
+		WithConditions(cloudmanager.ConditionsTypes...).
+		Build(ctx)
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/cloudmanager/azure/azurekubernetesengine_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*operatorconfig.CloudManagerConfig"/>
+          </params>
+          <metrics complexity="1" lines="27"/>
+          <code><![CDATA[func NewReconciler(ctx context.Context, mgr ctrl.Manager, cfg *operatorconfig.CloudManagerConfig) error {
+	resourceID := labels.NormalizePartOfValue(ccmv1alpha1.AzureKubernetesEngineKind)
+	bootstrapConfig := certmanager.DefaultBootstrapConfig(certmanager.WithOperatorCert(cfg.RhaiOperatorNamespace))
+
+	_, err := reconciler.ReconcilerFor(mgr, &ccmv1alpha1.AzureKubernetesEngine{}).
+		WithDynamicOwnership(common.OperatorCRGVKPredicates()).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(handlers.ToNamed(ccmv1alpha1.AzureKubernetesEngineInstanceName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed(common.ServiceMonitorCRDName)),
+		).
+		ComposeWith(certmanager.Bootstrap[*ccmv1alpha1.AzureKubernetesEngine](
+			ccmv1alpha1.AzureKubernetesEngineInstanceName,
+			bootstrapConfig,
+		)).
+		WithActionE(cloudmanager.NewReconcileAction(resourceID)).
+		// GC must be last: evaluates every CCM resource and removes stale or orphaned ones.
+		WithActionE(cloudmanager.NewGCAction(resourceID, cfg.RhaiOperatorNamespace,
+			cloudmanager.BootstrapProtectedObjects(bootstrapConfig),
+		)).
+		WithFinalizer(cleanup.NewFinalizer(
+			cloudmanager.FinalizerCleanupTargets()...,
+		)).
+		WithConditions(cloudmanager.ConditionsTypes...).
+		Build(ctx)
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/cloudmanager/coreweave/coreweavekubernetesengine_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*operatorconfig.CloudManagerConfig"/>
+          </params>
+          <metrics complexity="1" lines="27"/>
+          <code><![CDATA[func NewReconciler(ctx context.Context, mgr ctrl.Manager, cfg *operatorconfig.CloudManagerConfig) error {
+	resourceID := labels.NormalizePartOfValue(ccmv1alpha1.CoreWeaveKubernetesEngineKind)
+	bootstrapConfig := certmanager.DefaultBootstrapConfig(certmanager.WithOperatorCert(cfg.RhaiOperatorNamespace))
+
+	_, err := reconciler.ReconcilerFor(mgr, &ccmv1alpha1.CoreWeaveKubernetesEngine{}).
+		WithDynamicOwnership(common.OperatorCRGVKPredicates()).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(handlers.ToNamed(ccmv1alpha1.CoreWeaveKubernetesEngineInstanceName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed(common.ServiceMonitorCRDName)),
+		).
+		ComposeWith(certmanager.Bootstrap[*ccmv1alpha1.CoreWeaveKubernetesEngine](
+			ccmv1alpha1.CoreWeaveKubernetesEngineInstanceName,
+			bootstrapConfig,
+		)).
+		WithActionE(cloudmanager.NewReconcileAction(resourceID)).
+		// GC must be last: evaluates every CCM resource and removes stale or orphaned ones.
+		WithActionE(cloudmanager.NewGCAction(resourceID, cfg.RhaiOperatorNamespace,
+			cloudmanager.BootstrapProtectedObjects(bootstrapConfig),
+		)).
+		WithFinalizer(cleanup.NewFinalizer(
+			cloudmanager.FinalizerCleanupTargets()...,
+		)).
+		WithConditions(cloudmanager.ConditionsTypes...).
+		Build(ctx)
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/cloudmanager/gcloud/googlekubernetesengine_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="cfg" type="*operatorconfig.CloudManagerConfig"/>
+          </params>
+          <metrics complexity="1" lines="27"/>
+          <code><![CDATA[func NewReconciler(ctx context.Context, mgr ctrl.Manager, cfg *operatorconfig.CloudManagerConfig) error {
+	resourceID := labels.NormalizePartOfValue(ccmv1alpha1.GoogleKubernetesEngineKind)
+	bootstrapConfig := certmanager.DefaultBootstrapConfig(certmanager.WithOperatorCert(cfg.RhaiOperatorNamespace))
+
+	_, err := reconciler.ReconcilerFor(mgr, &ccmv1alpha1.GoogleKubernetesEngine{}).
+		WithDynamicOwnership(common.OperatorCRGVKPredicates()).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(handlers.ToNamed(ccmv1alpha1.GoogleKubernetesEngineInstanceName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed(common.ServiceMonitorCRDName)),
+		).
+		ComposeWith(certmanager.Bootstrap[*ccmv1alpha1.GoogleKubernetesEngine](
+			ccmv1alpha1.GoogleKubernetesEngineInstanceName,
+			bootstrapConfig,
+		)).
+		WithActionE(cloudmanager.NewReconcileAction(resourceID)).
+		// GC must be last: evaluates every CCM resource and removes stale or orphaned ones.
+		WithActionE(cloudmanager.NewGCAction(resourceID, cfg.RhaiOperatorNamespace,
+			cloudmanager.BootstrapProtectedObjects(bootstrapConfig),
+		)).
+		WithFinalizer(cleanup.NewFinalizer(
+			cloudmanager.FinalizerCleanupTargets()...,
+		)).
+		WithConditions(cloudmanager.ConditionsTypes...).
+		Build(ctx)
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/components/kueue/kueue_controller.go" language="go">
+        <function name="NewComponentReconciler" kind="function">
+          <source line="61"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="4" lines="150"/>
+          <code><![CDATA[func (s *componentHandler) NewComponentReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	b := reconciler.ReconcilerFor(mgr, &componentApi.Kueue{}).
+		Owns(&corev1.ConfigMap{}).
+		Owns(&corev1.Secret{}).
+		Owns(&rbacv1.ClusterRoleBinding{}).
+		Owns(&rbacv1.ClusterRole{}).
+		Owns(&rbacv1.Role{}).
+		Owns(&rbacv1.RoleBinding{}).
+		Owns(&corev1.ServiceAccount{}).
+		Owns(&corev1.Service{}).
+		Owns(&networkingv1.NetworkPolicy{}).
+		Owns(&promv1.PodMonitor{}).
+		Owns(&promv1.PrometheusRule{}).
+		Owns(&admissionregistrationv1.MutatingWebhookConfiguration{}).
+		Owns(&admissionregistrationv1.ValidatingWebhookConfiguration{}).
+		Owns(&appsv1.Deployment{}, reconciler.WithPredicates(predicates.DefaultDeploymentPredicate)).
+		Watches(
+			&corev1.ConfigMap{},
+			reconciler.WithPredicates(
+				predicates.DefaultPredicate,
+				component.ForLabel(labels.PlatformPartOf, componentApi.KueueComponentName),
+				resources.CreatedOrUpdatedOrDeletedNamed(KueueConfigMapName),
+			),
+		).
+		WatchesGVK(gvk.LocalQueue,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.LocalQueue))).
+		WatchesGVK(gvk.LocalQueueV1Beta1,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.LocalQueueV1Beta1))).
+		WatchesGVK(gvk.ClusterQueue,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.ClusterQueue))).
+		WatchesGVK(gvk.ClusterQueueV1Beta1,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.ClusterQueueV1Beta1))).
+		WatchesGVK(gvk.ResourceFlavor,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.ResourceFlavor))).
+		WatchesGVK(gvk.ResourceFlavorV1Beta1,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.ResourceFlavorV1Beta1))).
+		WatchesGVK(gvk.KueueConfigV1,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.WithPredicates(
+				dependent.New(dependent.WithWatchStatus(true)),
+			),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.KueueConfigV1))).
+		WatchesGVK(gvk.OperatorCondition,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamePrefixed(kueueOperator)),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.OperatorCondition))).
+		WatchesGVK(gvk.ClusterExtension,
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.WithPredicates(clusterExtensionForPackage(kueueOperator)),
+			reconciler.Dynamic(reconciler.CrdExists(gvk.ClusterExtension))).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName)),
+			reconciler.WithPredicates(predicate.Or(
+				component.ForLabel(labels.ODH.Component(LegacyComponentName), labels.True),
+				resources.CreatedOrUpdatedOrDeletedNamed(kueueCRDname),
+			)),
+		).
+		Watches(&rbacv1.ClusterRole{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedName(ClusterQueueViewerRoleName), predicate.LabelChangedPredicate{}),
+		).
+		Watches(&corev1.Namespace{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+			reconciler.WithPredicates(
+				predicate.And(
+					predicate.LabelChangedPredicate{},
+					predicate.Or(component.ForLabel(cluster.KueueManagedLabelKey, "true"), component.ForLabel(cluster.KueueLegacyManagedLabelKey, "true")),
+				),
+			),
+		).
+		Watches(&serviceApi.Auth{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(componentApi.KueueInstanceName),
+			),
+		).
+		WithReconcilerOpts(reconciler.WithPreConditions([]precondition.PreCondition{
+			precondition.MonitorOperator(precondition.OperatorConfig{
+				OperatorGVK: gvk.KueueConfigV1,
+				CRName:      KueueCRName,
+				Filter:      kueueDegradedConditionFilter,
+			}),
+			precondition.Custom(checkPreConditions, precondition.WithStopReconciliation()),
+		})).
+		WithPostStatusFn(platformrelease.NewPostStatusFn()).
+		WithAction(precondition.RunlevelGateAction()).
+		WithAction(initialize).
+		WithAction(releases.NewAction()).
+		WithAction(kustomize.NewAction(
+			kustomize.WithLabel(labels.ODH.Component(LegacyComponentName), labels.True),
+			kustomize.WithLabel(labels.K8SCommon.PartOf, LegacyComponentName),
+		)).
+		WithAction(manageDefaultKueueResourcesAction).
+		WithAction(manageKueueAdminRoleBinding).
+		WithAction(deploy.NewAction(
+			deploy.WithCache(),
+		)).
+		WithAction(deployments.NewAction()).
+		WithAction(func(ctx context.Context, rr *types.ReconciliationRequest) error {
+			kueueCRInstance, ok := rr.Instance.(*componentApi.Kueue)
+			if !ok {
+				return fmt.Errorf("resource instance %v is not a componentApi.Kueue)", rr.Instance)
+			}
+			if kueueCRInstance.Spec.KueueManagementSpec.ManagementState == operatorv1.Unmanaged {
+				rr.Conditions.MarkFalse(status.ConditionDeploymentsAvailable, conditions.WithSeverity(common.ConditionSeverityInfo))
+			}
+			return nil
+		}).
+		WithAction(configureClusterQueueViewerRoleAction).
+		// must be the final action
+		WithAction(gc.NewAction()).
+		// declares the list of additional, controller specific conditions that are
+		// contributing to the controller readiness status
+		WithConditions(conditionTypes...)
+
+	if _, err := b.Build(ctx); err != nil {
+		return err // no need customize error, it is done in the caller main
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/components/registry/readiness_test.go" language="go">
+        <function name="NewComponentReconciler" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (f *readinessHandler) NewComponentReconciler(_ context.Context, _ ctrl.Manager) error {
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/components/registry/registry_test.go" language="go">
+        <function name="NewComponentReconciler" kind="function">
+          <source line="35"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (f *fakeComponentHandler) NewComponentReconciler(_ context.Context, _ ctrl.Manager) error {
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/datasciencecluster/datasciencecluster_controller.go" language="go">
+        <function name="NewDataScienceClusterReconciler" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="81"/>
+          <code><![CDATA[func NewDataScienceClusterReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	componentsPredicate := dependent.New(dependent.WithWatchStatus(true))
+
+	b := reconciler.ReconcilerFor(mgr, &dscApi.DataScienceCluster{}).
+		WithDynamicOwnership(
+			// Platform is shared with DSCI. DSC must not take controller
+			// ownership or Kubernetes GC would delete it (and monitoring)
+			// when DSC is removed. Owner refs are set explicitly as
+			// controller=false in syncPlatformCR.
+			reconciler.ExcludeGVKs(gvk.Platform),
+			reconciler.WithDefaultPredicates(componentsPredicate),
+		)
+
+	_ = modules.ForConfigSource(modules.ConfigFromDSC, func(h modules.ModuleHandler, _ bool) error {
+		moduleGVK := h.GetGVK()
+		b = b.WatchesGVK(moduleGVK,
+			reconciler.Dynamic(reconciler.CrdExists(moduleGVK)),
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return watchDataScienceClusters(ctx, mgr.GetClient())
+			}),
+			reconciler.WithPredicates(componentsPredicate),
+		)
+		return nil
+	})
+
+	b = b.
+		Watches(
+			&dsciv2.DSCInitialization{},
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return watchDataScienceClusters(ctx, mgr.GetClient())
+			})).
+		Watches(
+			&serviceApi.GatewayConfig{},
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return watchDataScienceClusters(ctx, mgr.GetClient())
+			}),
+			reconciler.WithPredicates(resources.GatewayConfigModuleInputsChanged())).
+		Watches(
+			&corev1.ConfigMap{},
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return watchDataScienceClusters(ctx, mgr.GetClient())
+			}),
+			reconciler.WithPredicates(
+				resources.CreatedOrUpdatedOrDeletedNamed(gates.AcksConfigMap),
+			)).
+		Watches(
+			odhresources.GvkToUnstructured(gvk.CustomResourceDefinition),
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return watchDataScienceClusters(ctx, mgr.GetClient())
+			}),
+			reconciler.WithPredicates(
+				resources.CreatedOrUpdatedOrDeletedNamed(gvk.GPUOperatorClusterPolicyCRDName),
+			))
+
+	b = modules.AddModuleCRDWatches(b, func(ctx context.Context, _ client.Object) []reconcile.Request {
+		return watchDataScienceClusters(ctx, mgr.GetClient())
+	})
+
+	_, err := b.
+		WithAction(checkPreConditions).
+		WithAction(checkGPUOperatorPrerequisite).
+		WithAction(updateStatus).
+		WithAction(syncPlatformCR).
+		WithAction(cleanupDisabledComponents).
+		WithAction(cleanupDisabledModuleCRs).
+		WithAction(provisionComponents).
+		WithAction(provisionModuleCRs).
+		WithAction(deploy.NewAction(
+			deploy.WithContinueOnError(),
+			deploy.WithCache(),
+		)).
+		WithFinalizer(disableDSCModulesOnDelete).
+		WithConditions(reconciler.DependentConditions(status.ConditionTypeComponentsReady, status.ConditionTypeModulesReady)...).
+		Build(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/datasciencecluster/datasciencecluster_controller_support_test.go" language="go">
+        <function name="NewComponentReconciler" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (m *mockHandler) NewComponentReconciler(_ context.Context, _ ctrl.Manager) error {
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/dscinitialization/dscinitialization_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="104"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="26" lines="161"/>
+          <code><![CDATA[func (r *DSCInitializationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) { //nolint:funlen
+	log := logf.FromContext(ctx).WithName("DSCInitialization")
+	log.Info("Reconciling DSCInitialization.")
+
+	currentOperatorRelease := cluster.GetRelease()
+	// Set platform
+	platform := currentOperatorRelease.Name
+
+	instance, err := cluster.GetDSCI(ctx, r.Client)
+	switch {
+	case k8serr.IsNotFound(err):
+		return ctrl.Result{}, nil
+	case err != nil:
+		log.Error(err, "Failed to retrieve resource.", "resourceKind", "DSCInitialization", "name", req.Name)
+
+		ref := &corev1.ObjectReference{Name: req.Name, Namespace: req.Namespace}
+		ref.SetGroupVersionKind(gvk.DSCInitialization)
+
+		r.Recorder.Eventf(ref, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+			"Failed to retrieve DSCInitialization instance: %v", err)
+
+		return ctrl.Result{}, err
+	}
+
+	if instance.Spec.DevFlags != nil {
+		level := instance.Spec.DevFlags.LogLevel
+		log.V(1).Info("Setting log level", "level", level)
+		if err := logger.SetLevel(level); err != nil {
+			log.Error(err, "Failed to set log level", "level", level)
+		}
+	}
+
+	r.ensureMonitoringWatch(ctx)
+
+	if instance.DeletionTimestamp.IsZero() {
+		if !controllerutil.ContainsFinalizer(instance, finalizerName) {
+			log.Info("Adding finalizer for DSCInitialization", "finalizer", finalizerName)
+			controllerutil.AddFinalizer(instance, finalizerName)
+			if err := r.Client.Update(ctx, instance); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	} else {
+		log.Info("Finalization DSCInitialization start deleting instance", "finalizer", finalizerName)
+
+		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			newInstance := &dsciv2.DSCInitialization{}
+			if err := r.Client.Get(ctx, client.ObjectKeyFromObject(instance), newInstance); err != nil {
+				return err
+			}
+			if controllerutil.ContainsFinalizer(newInstance, finalizerName) {
+				controllerutil.RemoveFinalizer(newInstance, finalizerName)
+				if err := r.Client.Update(ctx, newInstance); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			log.Error(err, "Failed to remove finalizer")
+			return ctrl.Result{}, err
+		}
+
+		return ctrl.Result{}, nil
+	}
+
+	if isUninstallInProgress(instance.Status.Conditions) {
+		return ctrl.Result{}, nil
+	}
+
+	// Start reconciling
+	if instance.Status.Conditions == nil {
+		reason := status.ReconcileInit
+		message := "Initializing DSCInitialization resource"
+		instance, err := status.UpdateWithRetry(ctx, r.Client, instance, func(saved *dsciv2.DSCInitialization) {
+			status.SetProgressingCondition(&saved.Status.Conditions, reason, message)
+			saved.Status.Phase = status.PhaseProgressing
+			saved.Status.Release = currentOperatorRelease
+		})
+		if err != nil {
+			log.Error(err, "Failed to add conditions to status of resource.")
+			r.Recorder.Eventf(instance, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+				"%s for instance %s: %v", message, instance.Name, err)
+
+			return reconcile.Result{}, err
+		}
+	}
+
+	// upgrade case to update release version in status
+	if !instance.Status.Release.Version.Equals(currentOperatorRelease.Version.Version) {
+		message := "Updating DSCInitialization status"
+		instance, err := status.UpdateWithRetry(ctx, r.Client, instance, func(saved *dsciv2.DSCInitialization) {
+			saved.Status.Release = currentOperatorRelease
+		})
+		if err != nil {
+			log.Error(err, "Failed to update release version for resource.")
+			r.Recorder.Eventf(instance, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+				"%s for instance %s: %v", message, instance.Name, err)
+			return reconcile.Result{}, err
+		}
+	}
+
+	// Deal with application namespace, configmap, networpolicy etc
+	if err := r.createOperatorResource(ctx, instance, platform); err != nil {
+		if updateErr := r.recordOperatorResourceFailure(ctx, instance, err); updateErr != nil {
+			log.Error(updateErr, "Failed to update conditions")
+
+			r.Recorder.Eventf(instance, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+				"%s for instance %s", updateErr.Error(), instance.Name)
+		}
+
+		// no need to log error as it was already logged in createOperatorResource
+		r.Recorder.Eventf(instance, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+			"failed to create operator resources for instance %s: %s", instance.Name, err.Error())
+
+		return reconcile.Result{}, err
+	}
+
+	if platform == cluster.SelfManagedRhoai {
+		if err = r.configureSegmentIO(ctx, instance); err != nil {
+			return r.provisioningErrorWithGPUPrerequisite(ctx, instance, err)
+		}
+	}
+
+	// Create Auth
+	if err = r.CreateAuth(ctx, platform); err != nil {
+		log.Info("failed to create Auth")
+		return r.provisioningErrorWithGPUPrerequisite(ctx, instance, err)
+	}
+
+	// Create GatewayConfig, always have one in the cluster but up to user to config.
+	if err = r.CreateGatewayConfig(ctx, instance); err != nil {
+		log.Info("failed to create GatewayConfig")
+		return r.provisioningErrorWithGPUPrerequisite(ctx, instance, err)
+	}
+
+	// Create default HWProfile CR
+	if err = r.ManageDefaultAndCustomHWProfileCR(ctx, instance, platform); err != nil {
+		log.Info("failed to manage default and custom HardwareProfile CR")
+		return r.provisioningErrorWithGPUPrerequisite(ctx, instance, err)
+	}
+
+	// Create/Update Platform CR and DSCI-configured module CRs
+	if err = r.reconcileDSCIModules(ctx, instance); err != nil {
+		log.Error(err, "failed to reconcile DSCI-configured modules")
+		return r.provisioningErrorWithGPUPrerequisite(ctx, instance, err)
+	}
+
+	// Finish reconciling. recordReady writes MonitoringReady and the GPU
+	// Operator prerequisite together, and returns the GPU status so a transient
+	// ClusterPolicy read can requeue.
+	gpuStatus, err := r.recordReady(ctx, instance)
+	if err != nil {
+		log.Error(err, "failed to update status after reconciliation")
+		r.Recorder.Eventf(instance, nil, corev1.EventTypeWarning, "DSCInitializationReconcileError", "Reconcile",
+			"Failed to update DSCInitialization status: %v", err)
+		return ctrl.Result{}, err
+	}
+
+	return requeueAfterGPUOperatorPrerequisite(gpuStatus), nil
+}]]></code>
+        </function>
+        <function name="reconcileOnCRDChange" kind="function">
+          <source line="705"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="a" type="client.Object"/>
+          </params>
+          <metrics complexity="2" lines="12"/>
+          <code><![CDATA[func (r *DSCInitializationReconciler) reconcileOnCRDChange(ctx context.Context, a client.Object) []reconcile.Request {
+	log := logf.FromContext(ctx)
+	log.V(1).Info("optional CRD change detected, triggering DSCI reconciliation", "CRD", a.GetName())
+
+	dsci, err := cluster.GetDSCI(ctx, r.Client)
+	if err != nil {
+		log.V(1).Info("no DSCI found, triggering default-dsci reconciliation as fallback")
+		return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: "default-dsci"}}}
+	}
+
+	return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: dsci.Name}}}
+}]]></code>
+        </function>
+        <function name="reconcileDSCIModules" kind="function">
+          <source line="723"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="instance" type="*dsciv2.DSCInitialization"/>
+          </params>
+          <metrics complexity="9" lines="46"/>
+          <code><![CDATA[func (r *DSCInitializationReconciler) reconcileDSCIModules(ctx context.Context, instance *dsciv2.DSCInitialization) error {
+	log := logf.FromContext(ctx)
+
+	dscCtx := &modules.DSCContext{
+		DSCI: instance,
+	}
+
+	platform := modules.NewPlatformCR(dscCtx, modules.ConfigFromDSCI)
+	if err := resources.Apply(ctx, r.Client, platform, client.FieldOwner(fieldManager), client.ForceOwnership); err != nil {
+		return fmt.Errorf("failed to apply Platform CR: %w", err)
+	}
+	if err := modules.EnsurePlatformOwnerReference(ctx, r.Client, instance, r.Scheme); err != nil {
+		return fmt.Errorf("failed to update Platform owner reference: %w", err)
+	}
+
+	return modules.ForConfigSource(modules.ConfigFromDSCI, func(handler modules.ModuleHandler, _ bool) error {
+		if !handler.IsEnabled(&platform.Spec.Modules) {
+			log.V(1).Info("deleting disabled module CR", "module", handler.GetName())
+			return handler.DeleteModuleCR(ctx, r.Client)
+		}
+
+		moduleCR, err := handler.BuildModuleCR(ctx, r.Client, dscCtx, nil)
+		if err != nil {
+			return fmt.Errorf("BuildModuleCR failed for module %s: %w", handler.GetName(), err)
+		}
+
+		if moduleCR == nil {
+			return nil
+		}
+
+		if err := controllerutil.SetControllerReference(instance, moduleCR, r.Scheme); err != nil {
+			return fmt.Errorf("failed to set owner reference for module %s: %w", handler.GetName(), err)
+		}
+
+		if err := resources.Apply(ctx, r.Client, moduleCR, client.FieldOwner(fieldManager), client.ForceOwnership); err != nil {
+			if meta.IsNoMatchError(err) || k8serr.IsNotFound(err) {
+				log.V(1).Info("module CRD not installed yet, will retry when CRD appears", "module", handler.GetName())
+				return nil
+			}
+			return fmt.Errorf("failed to apply module CR %s: %w", handler.GetName(), err)
+		}
+
+		log.V(1).Info("provisioned DSCI-configured module CR", "module", handler.GetName())
+		return nil
+	})
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/dscinitialization/utils.go" language="go">
+        <function name="ReconcileDefaultNetworkPolicy" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="cli" type="client.Client"/>
+            <param name="dscInit" type="*dsciv2.DSCInitialization"/>
+            <param name="_" type="common.Platform"/>
+          </params>
+          <metrics complexity="4" lines="49"/>
+          <code><![CDATA[func ReconcileDefaultNetworkPolicy(
+	ctx context.Context,
+	cli client.Client,
+	dscInit *dsciv2.DSCInitialization,
+	_ common.Platform,
+) error {
+	np := networkingv1.NetworkPolicy{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      dscInit.Spec.ApplicationsNamespace,
+			Namespace: dscInit.Spec.ApplicationsNamespace,
+		},
+		Spec: networkingv1.NetworkPolicySpec{
+			Ingress: []networkingv1.NetworkPolicyIngressRule{{
+				From: createNetworkPolicyPeer(labels.ODH.OwnedNamespace, labels.True)}, {
+				From: createNetworkPolicyPeer(labels.CustomizedAppNamespace, labels.True)}, {
+				From: createNetworkPolicyPeer("network.openshift.io/policy-group", "ingress")}, {
+				From: createNetworkPolicyPeer("kubernetes.io/metadata.name", "openshift-host-network")}, {
+				From: createNetworkPolicyPeer("kubernetes.io/metadata.name", "openshift-monitoring")}, {
+				From: createNetworkPolicyPeer("network.openshift.io/policy-group", "monitoring")}, {
+				From: createNetworkPolicyPeer("kubernetes.io/metadata.name", "openshift-cluster-observability-operator")},
+			},
+			PolicyTypes: []networkingv1.PolicyType{
+				networkingv1.PolicyTypeIngress,
+			},
+		},
+	}
+
+	if err := resources.EnsureGroupVersionKind(cli.Scheme(), &np); err != nil {
+		return fmt.Errorf("unable to set GVK to NetworkPolicy: %w", err)
+	}
+
+	if err := controllerutil.SetControllerReference(dscInit, &np, cli.Scheme()); err != nil {
+		return fmt.Errorf("unable to add OwnerReference to the Network policy: %w", err)
+	}
+
+	err := resources.Apply(
+		ctx,
+		cli,
+		&np,
+		client.FieldOwner(fieldManager),
+		client.ForceOwnership,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/modules/modules_controller.go" language="go">
+        <function name="NewModuleReconciler" kind="function">
+          <source line="33"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="3" lines="70"/>
+          <code><![CDATA[func NewModuleReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	platformRequest := []reconcile.Request{{NamespacedName: k8stypes.NamespacedName{Name: configApi.PlatformInstanceName}}}
+	// TODO: Remove this migration once upgrades from 3.6 are no longer supported.
+	migration := newLegacyMigration()
+
+	b := reconciler.ReconcilerFor(mgr, &configApi.Platform{}).
+		WithInstanceName("modules").
+		WithDynamicOwnership(
+			reconciler.WithGVKPredicates(map[schema.GroupVersionKind][]predicate.Predicate{
+				gvk.PlatformModule: {
+					dependentpredicates.New(dependentpredicates.WithWatchStatus(true)),
+				},
+			}),
+		).
+		WatchesGVK(
+			gvk.ConfigMap,
+			reconciler.WithEventMapper(func(_ context.Context, _ client.Object) []reconcile.Request {
+				return platformRequest
+			}),
+			reconciler.WithPredicates(predicate.Or(
+				resources.CreatedOrUpdatedOrDeletedNamed(gates.AcksConfigMap),
+				resources.CreatedOrUpdatedOrDeletedLabeled(gates.UpgradeGateLabel, "true"),
+			)),
+		).
+		WithAction(cleanupDisabledPlatformModules).
+		// Tracker creation and deployment stay behind the shared upgrade
+		// gate barrier, but disabled-module cleanup must proceed while an
+		// upgrade gate is pending: removal must not be held hostage by an
+		// unacknowledged gate.
+		WithAction(checkPlatformModuleUpgradeGates).
+		WithAction(provisionPlatformModules).
+		WithAction(deploy.NewAction(
+			deploy.WithCache(),
+			deploy.WithApplyOrder(),
+			deploy.WithContinueOnError(),
+		)).
+		WithAction(coordinateDAG).
+		WithAction(aggregatePlatformModulesStatus).
+		WithAction(migration.run)
+
+	statusPredicate := dependentpredicates.New(dependentpredicates.WithWatchStatus(true))
+
+	if err := cr.DefaultRegistry().ForEach(func(handler cr.ComponentHandler) error {
+		b = b.WatchesGVK(handler.GroupVersionKind(),
+			reconciler.Dynamic(reconciler.CrdExists(handler.GroupVersionKind())),
+			reconciler.WithEventMapper(func(_ context.Context, _ client.Object) []reconcile.Request {
+				return platformRequest
+			}),
+			reconciler.WithPredicates(statusPredicate),
+		)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("failed to register component CR watches: %w", err)
+	}
+
+	b = addModuleCRDWatches(b, func(ctx context.Context, _ client.Object) []reconcile.Request {
+		return cluster.WatchDataScienceClusters(ctx, mgr.GetClient())
+	})
+
+	// Hold Platform until its owned trackers have finished operator cleanup.
+	_, err := b.WithFinalizer(finalizePlatform).
+		WithConditions(reconciler.DependentConditions(
+			status.ConditionTypeModulesReady, status.ConditionTypeProvisioningProgress,
+		)...).Build(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to create platform controller: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/platformmodules/platformmodule_controller.go" language="go">
+        <function name="NewPlatformModuleReconciler" kind="function">
+          <source line="48"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="3" lines="96"/>
+          <code><![CDATA[func NewPlatformModuleReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	b := reconciler.ReconcilerFor(mgr, &configApi.PlatformModule{}).
+		WithInstanceName("platformmodule").
+		WithDynamicOwnership(reconciler.ExcludeGVKs(gvk.Lease)).
+		WithPostStatusFn(protectPlatformModuleInventory).
+		WatchesGVK(
+			gvk.Platform,
+			reconciler.WithEventHandler(platformDAGAdvanceHandler(mgr.GetScheme())),
+			// The default watch filters ignore status changes and require a part-of
+			// label. DAG advancement is a status-only event on the shared Platform.
+			reconciler.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
+		).
+		WatchesGVK(
+			gvk.ConfigMap,
+			reconciler.WithEventMapper(func(ctx context.Context, _ client.Object) []reconcile.Request {
+				return registeredPlatformModuleRequests(ctx, mgr.GetClient())
+			}),
+			reconciler.WithPredicates(predicate.Or(
+				resourcepredicates.CreatedOrUpdatedOrDeletedNamed(gates.AcksConfigMap),
+				resourcepredicates.CreatedOrUpdatedOrDeletedLabeled(gates.UpgradeGateLabel, "true"),
+			)),
+		).
+		WithFinalizer(handlePlatformModuleDeletion).
+		WithAction(checkPlatformModuleRunlevelGate).
+		WithAction(provisionModuleOperator).
+		WithAction(helmrender.NewAction()).
+		WithAction(kustomizerender.NewAction()).
+		WithAction(provision.ExtractUpgradeGates).
+		WithAction(checkModuleUpgradeGates).
+		WithAction(injectModuleEnv).
+		WithAction(injectModulePlatformConfig).
+		WithAction(recordIntendedInventory).
+		WithAction(deploy.NewAction(
+			// Migrate SSA ownership from datasciencecluster on upgrades from 3.5
+			// and from platform on upgrades from 3.6.
+			// TODO: remove the legacy once upgrade from 3.5 is no longer supported
+			deploy.WithPreviousFieldOwners("datasciencecluster", "platform"),
+			deploy.WithCache(),
+			deploy.WithApplyOrder(),
+			deploy.WithContinueOnError(),
+			deploy.WithApplyCustomizer(gvk.Deployment, newModuleDeploymentCustomizer(modules.DefaultRegistry())),
+		)).
+		WithAction(updatePlatformModuleStatus)
+
+	// Re-render Monitoring when its Collector webhook or ServiceMonitor API changes.
+	b = b.
+		Watches(&admissionregistrationv1.ValidatingWebhookConfiguration{},
+			reconciler.WithEventMapper(monitoringModuleRequests),
+			reconciler.WithPredicates(otelCollectorWebhookPredicate()),
+		).
+		// CRDs whose appearance unblocks the monitoring module: COO may
+		// install the RHOBS ServiceMonitor CRD after Monitoring is already
+		// Managed (re-render so metrics.serviceMonitor can be enabled), and
+		// cert-manager is a deploy prerequisite installed out of band (wake
+		// the tracker so the deferred deploy in provisionModuleOperator
+		// proceeds once the dependency is satisfied).
+		Watches(&apiextensionsv1.CustomResourceDefinition{},
+			reconciler.WithEventMapper(monitoringModuleRequests),
+			reconciler.WithPredicates(predicate.Or(
+				resourcepredicates.CreatedOrUpdatedOrDeletedNamed(gvk.ServiceMonitorCRDName),
+				resourcepredicates.CreatedOrUpdatedOrDeletedNamed(gvk.CertManagerIssuerCRDName),
+				resourcepredicates.CreatedOrUpdatedOrDeletedNamed(gvk.CertManagerCertificateCRDName),
+			)),
+		)
+
+	// Watches are built once; register every handler even when currently disabled.
+	if err := modules.DefaultRegistry().ForAll(func(handler modules.ModuleHandler, _ bool) error {
+		name := handler.GetName()
+
+		b = b.WatchesGVK(handler.GetGVK(),
+			reconciler.Dynamic(reconciler.CrdExists(handler.GetGVK())),
+			reconciler.WithEventMapper(func(_ context.Context, _ client.Object) []reconcile.Request {
+				return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: name}}}
+			}),
+			reconciler.WithPredicates(dependentpredicates.New(dependentpredicates.WithWatchStatus(true))),
+		)
+
+		return nil
+	}); err != nil {
+		return fmt.Errorf("failed to register module CR watches: %w", err)
+	}
+
+	b = modules.AddModuleCRDWatches(b, func(ctx context.Context, _ client.Object) []reconcile.Request {
+		return registeredPlatformModuleRequests(ctx, mgr.GetClient())
+	})
+
+	_, err := b.WithConditions(reconciler.DependentConditions(
+		status.ConditionTypeModuleCRReady,
+		status.ConditionDeploymentsAvailable,
+	)...).Build(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to create platformmodule controller: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/auth/auth_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="39"/>
+          <code><![CDATA[func (h *ServiceHandler) NewReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	_, err := reconciler.ReconcilerFor(mgr, &serviceApi.Auth{}).
+		// operands - owned
+		Owns(&rbacv1.ClusterRoleBinding{}).
+		Owns(&rbacv1.ClusterRole{}).
+		Owns(&rbacv1.Role{}).
+		Owns(&rbacv1.RoleBinding{}).
+		Watches(
+			&corev1.Namespace{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(serviceApi.AuthInstanceName),
+			),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed("models-as-a-service")),
+		).
+		Watches(
+			&corev1.Namespace{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(serviceApi.AuthInstanceName),
+			),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed("kuadrant-system")),
+		).
+		// actions
+		WithAction(initialize).
+		WithAction(template.NewAction()).
+		WithAction(createDefaultGroup).
+		WithAction(managePermissions).
+		WithAction(deploy.NewAction(
+			deploy.WithCache(),
+		)).
+		// must be the final action
+		WithAction(gc.NewAction()).
+		Build(ctx)
+
+	if err != nil {
+		return fmt.Errorf("could not create the auth controller: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/certconfigmapgenerator/certconfigmapgenerator.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="35"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func (h *serviceHandler) NewReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	if err := NewWithManager(ctx, mgr); err != nil {
+		return fmt.Errorf("could not create the %s controller: %w", ServiceName, err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/certconfigmapgenerator/certconfigmapgenerator_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="166"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="ns" type="*corev1.Namespace"/>
+          </params>
+          <metrics complexity="14" lines="56"/>
+          <code><![CDATA[func (r *CertConfigmapGeneratorReconciler) Reconcile(ctx context.Context, ns *corev1.Namespace) (ctrl.Result, error) {
+	l := logf.FromContext(ctx)
+
+	if !cluster.IsActiveNamespace(ns) {
+		l.V(3).Info("Namespace not active, skip")
+		return ctrl.Result{}, nil
+	}
+
+	if cluster.IsReservedNamespace(ns) {
+		l.V(3).Info("Namespace is reserved, skip")
+		return ctrl.Result{}, nil
+	}
+
+	dsci, err := cluster.GetDSCI(ctx, r.sharedClient)
+	switch {
+	case k8serr.IsNotFound(err):
+		return ctrl.Result{}, nil
+	case err != nil:
+		return ctrl.Result{}, fmt.Errorf("failed to retrieve DSCInitialization: %w", err)
+	}
+
+	switch {
+	case dsci.Spec.TrustedCABundle == nil:
+		l.Info("Trusted CA Bundle is not configured in DSCI, skip CA bundle injection and delete existing configmap")
+
+		if err := DeleteOdhTrustedCABundleConfigMap(ctx, r.certClient, ns.Name); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error deleting existing configmap: %w", err)
+		}
+
+	case !ShouldInjectTrustedCABundle(ns):
+		l.Info("Namespace has opted-out of CA bundle injection, deleting it")
+
+		if err := DeleteOdhTrustedCABundleConfigMap(ctx, r.certClient, ns.Name); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error deleting existing configmap: %w", err)
+		}
+
+	case dsci.Spec.TrustedCABundle.ManagementState == operatorv1.Removed:
+		l.Info("Trusted CA Bundle injection is set to `Removed` state, skip CA bundle injection and delete existing configmap")
+
+		if err := DeleteOdhTrustedCABundleConfigMap(ctx, r.certClient, ns.Name); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error deleting existing configmap: %w", err)
+		}
+
+	case dsci.Spec.TrustedCABundle.ManagementState == operatorv1.Unmanaged:
+		l.Info("Trusted CA Bundle injection is set to `Unmanaged` state, configmap is no longer managed by operator")
+
+	default:
+		l.Info("Adding CA bundle configmap")
+
+		if err := CreateOdhTrustedCABundleConfigMap(ctx, r.certClient, ns.Name, dsci.Spec.TrustedCABundle.CustomCABundle); err != nil {
+			return reconcile.Result{}, fmt.Errorf("error adding configmap to namespace: %w", err)
+		}
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/certconfigmapgenerator/certconfigmapgenerator_test.go" language="go">
+        <function name="TestCertConfigmapGeneratorReconciler" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="172"/>
+          <code><![CDATA[func TestCertConfigmapGeneratorReconciler(t *testing.T) {
+	g := NewWithT(t)
+	gctx, cancel := context.WithCancel(t.Context())
+
+	id := xid.New().String()
+
+	env, err := envt.New(envt.WithManager())
+	g.Expect(err).ShouldNot(HaveOccurred())
+
+	t.Cleanup(func() {
+		cancel()
+
+		err := env.Stop()
+		g.Expect(err).NotTo(HaveOccurred())
+	})
+
+	go func() {
+		err = env.Manager().Start(gctx)
+		g.Expect(err).ShouldNot(HaveOccurred())
+	}()
+
+	err = certconfigmapgenerator.NewWithManager(gctx, env.Manager())
+	g.Expect(err).ToNot(HaveOccurred())
+
+	dsci := dsciv2.DSCInitialization{}
+	dsci.Name = id
+
+	env.Manager().GetCache().WaitForCacheSync(gctx)
+
+	ns1 := corev1.Namespace{}
+	ns1.Name = xid.New().String()
+
+	err = env.Client().Create(gctx, &ns1)
+	g.Expect(err).ShouldNot(HaveOccurred())
+
+	ns2 := corev1.Namespace{}
+	ns2.Name = xid.New().String()
+	ns2.Annotations = map[string]string{}
+
+	ns3 := corev1.Namespace{}
+	ns3.Name = "openshift-" + xid.New().String()
+	ns3.Annotations = map[string]string{}
+
+	err = env.Client().Create(gctx, &ns2)
+	g.Expect(err).ShouldNot(HaveOccurred())
+
+	t.Run("TrustedCABundle ManagementState set to Managed", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &ns1, func() error {
+			ns1.Annotations = map[string]string{
+				annotation.InjectionOfCABundleAnnotatoion: "false",
+			}
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &dsci, func() error {
+			dsci.Spec.TrustedCABundle = &dsciv2.TrustedCABundleSpec{
+				ManagementState: operatorv1.Managed,
+			}
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).Should(BeNil())
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns2.Name)).ShouldNot(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns3.Name)).Should(BeNil())
+	})
+
+	t.Run("TrustedCABundle ManagementState set to Managed, Namespace opt-in", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &ns1, func() error {
+			ns1.Annotations = map[string]string{
+				annotation.InjectionOfCABundleAnnotatoion: "true",
+			}
+			return nil
+		})
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).ShouldNot(BeNil())
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns2.Name)).ShouldNot(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns3.Name)).Should(BeNil())
+	})
+
+	t.Run("TrustedCABundle ManagementState set to Managed, Namespace opt-out", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &ns1, func() error {
+			ns1.Annotations = map[string]string{
+				annotation.InjectionOfCABundleAnnotatoion: "False",
+			}
+			return nil
+		})
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).Should(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).Should(BeNil())
+
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns2.Name)).ShouldNot(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns3.Name)).Should(BeNil())
+	})
+
+	t.Run("TrustedCABundle ManagementState set to Unmanaged", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &dsci, func() error {
+			dsci.Spec.TrustedCABundle = &dsciv2.TrustedCABundleSpec{
+				ManagementState: operatorv1.Unmanaged,
+			}
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).Should(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns2.Name)).ShouldNot(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns3.Name)).Should(BeNil())
+	})
+
+	t.Run("TrustedCABundle ManagementState set to Removed", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &dsci, func() error {
+			dsci.Spec.TrustedCABundle = &dsciv2.TrustedCABundleSpec{
+				ManagementState: operatorv1.Removed,
+			}
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Eventually(listCABundleConfigMaps(ctx, env.Client())).Should(BeEmpty())
+		g.Consistently(listCABundleConfigMaps(ctx, env.Client())).Should(BeEmpty())
+	})
+
+	t.Run("TrustedCABundle set to nil", func(t *testing.T) {
+		ctx := t.Context()
+		g := G(t)
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &dsci, func() error {
+			dsci.Spec.TrustedCABundle = &dsciv2.TrustedCABundleSpec{
+				ManagementState: operatorv1.Managed,
+			}
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns1.Name)).Should(BeNil())
+		g.Eventually(getCABundlesConfigMap(ctx, env.Client(), ns2.Name)).ShouldNot(BeNil())
+		g.Consistently(getCABundlesConfigMap(ctx, env.Client(), ns3.Name)).Should(BeNil())
+
+		_, err = ctrl.CreateOrUpdate(ctx, env.Client(), &dsci, func() error {
+			dsci.Spec.TrustedCABundle = nil
+			return nil
+		})
+
+		g.Expect(err).ShouldNot(HaveOccurred())
+
+		g.Eventually(listCABundleConfigMaps(ctx, env.Client())).Should(BeEmpty())
+		g.Consistently(listCABundleConfigMaps(ctx, env.Client())).Should(BeEmpty())
+	})
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/gateway/gateway_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="149"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="4" lines="134"/>
+          <code><![CDATA[func (h *ServiceHandler) NewReconciler(ctx context.Context, mgr ctrl.Manager) error {
+	gw := reconciler.ReconcilerFor(mgr, &serviceApi.GatewayConfig{})
+	// special for ROSA: auth is defined in day0 and OAuth not registered in apiserver
+	if ok, err := cluster.IsIntegratedOAuth(ctx, mgr.GetAPIReader()); err == nil && ok {
+		gw.OwnsGVK(gvk.OAuthClient)
+	}
+
+	gw.OwnsGVK(gvk.GatewayClass).
+		OwnsGVK(gvk.KubernetesGateway, reconciler.WithPredicates(resources.GatewayStatusChanged())).
+		OwnsGVK(gvk.Secret).
+		OwnsGVK(gvk.ConfigMap).
+		OwnsGVK(gvk.Service).
+		OwnsGVK(gvk.NetworkPolicy).
+		OwnsGVK(gvk.Deployment, reconciler.WithPredicates(gatewayDeploymentWatchPredicate())).
+		OwnsGVK(gvk.HorizontalPodAutoscaler).
+		OwnsGVK(gvk.ServiceAccount).
+		OwnsGVK(gvk.HTTPRoute).
+		// BackendTLSPolicy requires Gateway API v1.4 CRDs; gate the watch so
+		// clusters serving older CRDs do not fail cache sync.
+		OwnsGVK(gvk.BackendTLSPolicy, reconciler.Dynamic(reconciler.CrdExists(gvk.BackendTLSPolicy))).
+		OwnsGVK(gvk.Route,
+			reconciler.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift())).
+		OwnsGVK(gvk.ClusterRoleBinding).
+		OwnsGVK(gvk.EnvoyFilter, reconciler.Dynamic(reconciler.CrdExists(gvk.EnvoyFilter))).
+		OwnsGVK(gvk.DestinationRule, reconciler.Dynamic(reconciler.CrdExists(gvk.DestinationRule))).
+		OwnsGVK(gvk.CertManagerCertificate, reconciler.Dynamic(reconciler.CrdExists(gvk.CertManagerCertificate))).
+		// Only the default provider Service is read to detect an unset ingress mode.
+		// Additional provider Services do not affect reconciliation or readiness.
+		Watches(
+			&corev1.Service{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.GatewayProviderService(GetDefaultGatewayName(), GetGatewayNamespace())),
+		).
+		Watches(
+			&operatorv1.IngressController{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(predicate.And(
+				predicate.ResourceVersionChangedPredicate{},
+				predicate.NewPredicateFuncs(func(obj client.Object) bool {
+					return obj.GetNamespace() == cluster.IngressControllerName.Namespace
+				}),
+			)),
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+		).
+		Watches(
+			&corev1.Namespace{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed(GetGatewayNamespace())),
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+		).
+		Watches(
+			&configv1.Ingress{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamed("cluster")),
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+		).
+		Watches(
+			&extv1.CustomResourceDefinition{},
+			reconciler.WithEventHandler(
+				handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(gatewayCRDWatchPredicate()),
+		).
+		// Watch Gateway certificates, referenced secrets, and XKS cert-manager TLS Secrets.
+		Watches(
+			&corev1.Secret{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(predicate.Or(
+				resources.GatewayCertificateSecret(func(obj client.Object) bool {
+					return isGatewayCertificateOrReferencedSecret(ctx, mgr.GetClient(), obj, GetGatewayNamespace())
+				}),
+				resources.GatewayCertificateSecret(func(obj client.Object) bool {
+					return IsXKSCertManagerSecret(ctx, mgr.GetClient(), obj, GetGatewayNamespace())
+				}),
+			)),
+		).
+		Watches(
+			&gwapiv1.HTTPRoute{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.HTTPRouteReferencesGateway(GetDefaultGatewayName(), GetGatewayNamespace())),
+		).
+		// Reconcile when the gateway-namespace service CA bundle rotates, so
+		// the backend TLS trust bundle is refreshed.
+		Watches(
+			&corev1.ConfigMap{},
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.CreatedOrUpdatedOrDeletedNamedInNamespace(ServiceCAConfigMapName, GetGatewayNamespace())),
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+		).
+		// Reconcile when cluster APIServer TLS profile changes (kube-auth-proxy TLS args).
+		WatchesGVK(
+			gvk.OpenshiftAPIServer,
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(resources.APIServerTLSSecurityProfileChanged()),
+		).
+		// Reconcile when the cluster authentication type changes, including to or from external auth.
+		Watches(
+			&configv1.Authentication{},
+			reconciler.Dynamic(reconciler.ClusterIsOpenShift()),
+			reconciler.WithEventHandler(handlers.ToNamed(serviceApi.GatewayConfigName)),
+			reconciler.WithPredicates(gatewayAuthenticationWatchPredicate()),
+		).
+		WithReconcilerOpts(reconciler.WithPreConditions([]precondition.PreCondition{
+			gatewayCertManagerPrecondition(),
+		})).
+		WithAction(reportDeprecatedNetworkPolicyConfig).
+		WithAction(syncAdditionalIngressStatus).
+		WithAction(createGatewayInfrastructure).
+		WithAction(createKubeAuthProxyInfrastructure).
+		WithAction(cleanupKubeAuthProxyResources).
+		WithAction(createOCPRoutes).
+		WithAction(createBackendTLSPolicies).
+		WithAction(template.NewAction(
+			// Template data depends on watched resources such as the default
+			// IngressController, which can change without a new GatewayConfig generation.
+			template.WithCache(false),
+			template.WithDataFn(getTemplateData),
+		)).
+		WithAction(deploy.NewAction(
+			deploy.WithCache(),
+		)).
+		WithAction(syncAdditionalIngressReadiness).
+		WithAction(syncGatewayConfigStatus).
+		// Preserve failed auth targets while collecting resources for removed ingresses.
+		WithAction(gc.NewAction(gc.WithObjectPredicate(gatewayResourceCollectable))).
+		WithPostStatusFn(syncAdditionalIngressReadyStatuses).
+		WithConditions(reconciler.DependentConditions(ReadyConditionType, serviceApi.AdditionalGatewaysReadyConditionType)...)
+
+	if _, err := gw.Build(ctx); err != nil {
+		return fmt.Errorf("could not create the GatewayConfig controller: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/gateway/gateway_support.go" language="go">
+        <function name="reconcileGatewayForModeChange" kind="function">
+          <source line="979"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="rr" type="*odhtypes.ReconciliationRequest"/>
+            <param name="desiredMode" type="serviceApi.IngressMode"/>
+          </params>
+          <metrics complexity="10" lines="42"/>
+          <code><![CDATA[func reconcileGatewayForModeChange(ctx context.Context, rr *odhtypes.ReconciliationRequest, desiredMode serviceApi.IngressMode) error {
+	l := logf.FromContext(ctx).WithName("reconcileGatewayForModeChange")
+
+	gateway := &gwapiv1.Gateway{}
+	err := rr.Client.Get(ctx, client.ObjectKey{
+		Name:      GetDefaultGatewayName(),
+		Namespace: GetGatewayNamespace(),
+	}, gateway)
+
+	if k8serr.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get Gateway: %w", err)
+	}
+
+	// OcpRoute: no hostname, has ClusterIP parametersRef.
+	// LoadBalancer: has hostname, may have infrastructure annotations on XKS.
+	var hasHostname bool
+	for _, listener := range gateway.Spec.Listeners {
+		if listener.Name == DefaultGatewayListenerName && listener.Hostname != nil {
+			hasHostname = true
+			break
+		}
+	}
+	hasClusterIPConfig := gateway.Spec.Infrastructure != nil && gateway.Spec.Infrastructure.ParametersRef != nil
+
+	wantsHostname := desiredMode == serviceApi.IngressModeLoadBalancer
+	wantsClusterIPConfig := desiredMode == serviceApi.IngressModeOcpRoute
+
+	if hasHostname == wantsHostname && hasClusterIPConfig == wantsClusterIPConfig {
+		return nil
+	}
+
+	l.Info("Deleting Gateway for ingress mode change", "desiredMode", desiredMode)
+	if err := rr.Client.Delete(ctx, gateway); err != nil {
+		return fmt.Errorf("failed to delete Gateway: %w", err)
+	}
+
+	// Return error to requeue and let the Gateway fully terminate before recreating
+	return errors.New("gateway deleted for mode change, requeuing to recreate")
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/registry/registry_test.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="27"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="_" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (f *fakeServiceHandler) NewReconciler(_ context.Context, _ ctrl.Manager) error {
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/setup/setup.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="35"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="11"/>
+          <code><![CDATA[func (h *serviceHandler) NewReconciler(_ context.Context, mgr ctrl.Manager) error {
+	rec := &SetupControllerReconciler{
+		Client: mgr.GetClient(),
+	}
+
+	if err := rec.SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("could not create the %s controller: %w", ServiceName, err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/services/setup/setup_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="29"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="18"/>
+          <code><![CDATA[func (r *SetupControllerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	log := logf.FromContext(ctx).WithName("SetupController")
+	log.Info("Reconciling setup controller")
+
+	if !upgrade.HasDeleteConfigMap(ctx, r.Client) {
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.markUninstallInProgress(ctx); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to report uninstall in progress: %w", err)
+	}
+
+	if err := upgrade.OperatorUninstall(ctx, r.Client, cluster.GetRelease().Name); err != nil {
+		return ctrl.Result{}, fmt.Errorf("operator uninstall failed : %w", err)
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller/reconciler/reconciler.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="50"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="name" type="string"/>
+            <param name="object" type="T"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewReconciler[T common.PlatformObject](mgr manager.Manager, name string, object T, opts ...ReconcilerOpt) (*Reconciler, error) {
+	rel := cluster.GetRelease()
+	defaults := make([]ReconcilerOpt, 0, 1+len(opts))
+	defaults = append(defaults, fwreconciler.WithRelease(rel))
+
+	return fwreconciler.NewReconciler(mgr, name, object, append(defaults, opts...)...)
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller/reconciler/reconciler_support.go" language="go">
+        <function name="ReconcilerFor" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="object" type="T"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func ReconcilerFor[T common.PlatformObject](mgr ctrl.Manager, object T, opts ...builder.ForOption) *ReconcilerBuilder[T] {
+	rel := cluster.GetRelease()
+	return fwreconciler.ReconcilerFor(mgr, object, opts...).
+		WithReconcilerOpts(
+			fwreconciler.WithRelease(rel),
+		)
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller/reconciler/reconciler_test.go" language="go">
+        <function name="createReconciler" kind="function">
+          <source line="68"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func createReconciler(t *testing.T, mgr ctrl.Manager, opts ...ReconcilerOpt) *Reconciler {
+	t.Helper()
+	cc, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{}, opts...)
+	if err != nil {
+		t.Fatalf("NewReconciler: %v", err)
+	}
+	return cc
+}]]></code>
+        </function>
+        <function name="TestNewReconciler_WithDynamicOwnership" kind="function">
+          <source line="420"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="73"/>
+          <code><![CDATA[func TestNewReconciler_WithDynamicOwnership(t *testing.T) {
+	g := NewWithT(t)
+
+	et, err := envt.New(envt.WithManager(ctrl.Options{
+		Controller: config.Controller{SkipNameValidation: new(true)},
+	}))
+	g.Expect(err).NotTo(HaveOccurred())
+	t.Cleanup(func() { _ = et.Stop() })
+	registerTestPlatformObjectCRD(t, g, et)
+
+	mgr := et.Manager()
+
+	t.Run("dynamic ownership disabled by default", func(t *testing.T) {
+		r, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{})
+		g.Expect(err).NotTo(HaveOccurred())
+		g.Expect(r.IsDynamicOwnershipEnabled()).To(BeFalse())
+	})
+
+	t.Run("dynamic ownership enabled with option", func(t *testing.T) {
+		r, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{},
+			WithDynamicOwnership(),
+		)
+		g.Expect(err).NotTo(HaveOccurred())
+		g.Expect(r.IsDynamicOwnershipEnabled()).To(BeTrue())
+	})
+
+	t.Run("dynamic ownership with excluded GVKs", func(t *testing.T) {
+		r, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{},
+			WithDynamicOwnership(ExcludeGVKs(gvk.ConfigMap, gvk.Secret)),
+		)
+		g.Expect(err).NotTo(HaveOccurred())
+		g.Expect(r.IsDynamicOwnershipEnabled()).To(BeTrue())
+		g.Expect(r.IsExcludedFromDynamicOwnership(gvk.ConfigMap)).To(BeTrue())
+		g.Expect(r.IsExcludedFromDynamicOwnership(gvk.Secret)).To(BeTrue())
+		g.Expect(r.IsExcludedFromDynamicOwnership(gvk.Deployment)).To(BeFalse())
+	})
+
+	t.Run("Owns returns true after AddDynamicOwnedType", func(t *testing.T) {
+		g := NewWithT(t)
+		r, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{},
+			WithDynamicOwnership(),
+		)
+		g.Expect(err).NotTo(HaveOccurred())
+
+		// Not owned initially
+		g.Expect(r.Owns(gvk.ConfigMap)).To(BeFalse())
+
+		// Add dynamic ownership
+		r.AddDynamicOwnedType(gvk.ConfigMap)
+
+		g.Expect(r.Owns(gvk.ConfigMap)).To(BeTrue())
+		// Other GVKs remain unowned
+		g.Expect(r.Owns(gvk.Secret)).To(BeFalse())
+	})
+
+	t.Run("Owns returns true for both static and dynamic ownership", func(t *testing.T) {
+		g := NewWithT(t)
+		r, err := NewReconciler(mgr, "test", &scheme.TestPlatformObject{},
+			WithDynamicOwnership(),
+		)
+		g.Expect(err).NotTo(HaveOccurred())
+
+		// Add static ownership
+		r.AddOwnedType(gvk.ConfigMap)
+
+		// Add dynamic ownership for a different GVK
+		r.AddDynamicOwnedType(gvk.Secret)
+
+		g.Expect(r.Owns(gvk.ConfigMap)).To(BeTrue(), "Static ownership should be recognized")
+		g.Expect(r.Owns(gvk.Secret)).To(BeTrue(), "Dynamic ownership should be recognized")
+		g.Expect(r.Owns(gvk.Deployment)).To(BeFalse(), "Unregistered GVK should not be owned")
+	})
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="Kueue">
+        <source file="config/crd/bases/components.platform.opendatahub.io_kueues.yaml" line="0"/>
+        <api-group>components.platform.opendatahub.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Cluster</scope>
+        <field-count>24</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="Platform">
+        <source file="config/crd/bases/config.opendatahub.io_platforms.yaml" line="0"/>
+        <api-group>config.opendatahub.io</api-group>
+        <api-version>v1alpha2</api-version>
+        <scope>Cluster</scope>
+        <field-count>54</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="PlatformModule">
+        <source file="config/crd/bases/config.opendatahub.io_platformmodules.yaml" line="0"/>
+        <api-group>config.opendatahub.io</api-group>
+        <api-version>v1alpha2</api-version>
+        <scope>Cluster</scope>
+        <field-count>25</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="DataScienceCluster">
+        <source file="config/crd/bases/datasciencecluster.opendatahub.io_datascienceclusters.yaml" line="0"/>
+        <api-group>datasciencecluster.opendatahub.io</api-group>
+        <api-version>v3</api-version>
+        <scope>Cluster</scope>
+        <field-count>231</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="DSCInitialization">
+        <source file="config/crd/bases/dscinitialization.opendatahub.io_dscinitializations.yaml" line="0"/>
+        <api-group>dscinitialization.opendatahub.io</api-group>
+        <api-version>v2</api-version>
+        <scope>Cluster</scope>
+        <field-count>74</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="HardwareProfile">
+        <source file="config/crd/bases/infrastructure.opendatahub.io_hardwareprofiles.yaml" line="0"/>
+        <api-group>infrastructure.opendatahub.io</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>27</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="Auth">
+        <source file="config/crd/bases/services.platform.opendatahub.io_auths.yaml" line="0"/>
+        <api-group>services.platform.opendatahub.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Cluster</scope>
+        <field-count>18</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="GatewayConfig">
+        <source file="config/crd/bases/services.platform.opendatahub.io_gatewayconfigs.yaml" line="0"/>
+        <api-group>services.platform.opendatahub.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Cluster</scope>
+        <field-count>84</field-count>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="config/rhaii/webhook/service.yaml" line="0"/>
+        <summary>targets controller-manager, ports: /443</summary>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="config/rhoai/webhook/service.yaml" line="0"/>
+        <summary>targets rhods-operator, ports: /443</summary>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="config/webhook/service.yaml" line="0"/>
+        <summary>targets controller-manager, ports: /443</summary>
+      </resource>
+      <resource kind="Deployment" name="aws-cloud-manager-operator">
+        <source file="config/cloudmanager/aws/local/manager_pull_policy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="aws-cloud-manager-operator">
+        <source file="config/cloudmanager/aws/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=aws-cloud-manager-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="aws-cloud-manager-operator">
+        <source file="config/cloudmanager/aws/rhoai/manager_rhoai_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="azure-cloud-manager-operator">
+        <source file="config/cloudmanager/azure/local/manager_pull_policy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="azure-cloud-manager-operator">
+        <source file="config/cloudmanager/azure/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=azure-cloud-manager-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="azure-cloud-manager-operator">
+        <source file="config/cloudmanager/azure/rhoai/manager_rhoai_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/rhaii/odh-operator/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/rhaii/odh-operator/manager_auth_proxy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/rhaii/odh-operator/manager_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/default/manager_auth_proxy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/rhaii/odh-local/manager_pull_policy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="coreweave-cloud-manager-operator">
+        <source file="config/cloudmanager/coreweave/rhoai/manager_rhoai_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="coreweave-cloud-manager-operator">
+        <source file="config/cloudmanager/coreweave/local/manager_pull_policy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="coreweave-cloud-manager-operator">
+        <source file="config/cloudmanager/coreweave/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=coreweave-cloud-manager-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="gcloud-cloud-manager-operator">
+        <source file="config/cloudmanager/gcloud/rhoai/manager_rhoai_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="gcloud-cloud-manager-operator">
+        <source file="config/cloudmanager/gcloud/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=gcloud-cloud-manager-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="gcloud-cloud-manager-operator">
+        <source file="config/cloudmanager/gcloud/local/manager_pull_policy_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhaii/rhoai/operator/manager_auth_proxy_patch.yaml" line="0"/>
+        <summary>containers: rhods-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhaii/rhoai/operator/manager_patch.yaml" line="0"/>
+        <summary>containers: rhods-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhaii/rhoai/operator/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: rhods-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhoai/default/manager_auth_proxy_patch.yaml" line="0"/>
+        <summary>containers: rhods-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhoai/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: rhods-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="rhods-operator">
+        <source file="config/rhoai/manager/manager.yaml" line="0"/>
+        <summary>containers: rhods-operator, sa=redhat-ods-operator-controller-manager</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_config_platforms.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_services_auths.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_dscinitialization_dscinitializations.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_datasciencecluster_datascienceclusters.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="dashboard-acceleratorprofile-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-dashboard-acceleratorprofile</summary>
+      </resource>
+      <resource kind="Webhook" name="dashboard-hardwareprofile-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-dashboard-hardwareprofile</summary>
+      </resource>
+      <resource kind="Webhook" name="datasciencecluster-v2-defaulter.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-datasciencecluster-v2</summary>
+      </resource>
+      <resource kind="Webhook" name="datasciencecluster-v2-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-datasciencecluster-v2</summary>
+      </resource>
+      <resource kind="Webhook" name="datasciencecluster-v3-defaulter.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-datasciencecluster-v3</summary>
+      </resource>
+      <resource kind="Webhook" name="datasciencecluster-v3-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-datasciencecluster-v3</summary>
+      </resource>
+      <resource kind="Webhook" name="dscinitialization-v1-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-dscinitialization-v1</summary>
+      </resource>
+      <resource kind="Webhook" name="dscinitialization-v2-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-dscinitialization-v2</summary>
+      </resource>
+      <resource kind="Webhook" name="gatewayconfig-validator.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-gatewayconfig</summary>
+      </resource>
+      <resource kind="Webhook" name="podmonitor-injector.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-prometheus-monitors</summary>
+      </resource>
+      <resource kind="Webhook" name="servicemonitor-injector.opendatahub.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-prometheus-monitors</summary>
+      </resource>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:63"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:64"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:70"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:69"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:74"/>
+        <to resource="admissionregistration.k8s.io/v1/MutatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:75"/>
+        <to resource="admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:76"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:72"/>
+        <to resource="monitoring/v1/PodMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:73"/>
+        <to resource="monitoring/v1/PrometheusRule"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:71"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:66"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/services/auth/auth_controller.go:60"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/services/auth/auth_controller.go:59"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:65"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:67"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/services/auth/auth_controller.go:61"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/components/kueue/kueue_controller.go:68"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from file="internal/controller/services/auth/auth_controller.go:62"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/components/kueue/kueue_controller.go:150"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/platformmodules/platformmodule_controller.go:94"/>
+        <to resource="admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/platformmodules/platformmodule_controller.go:104"/>
+        <to resource="apiextensions.k8s.io/v1/CustomResourceDefinition"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/components/kueue/kueue_controller.go:144"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from file="internal/controller/components/kueue/kueue_controller.go:161"/>
+        <to resource="services/v1alpha1/Auth"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="BuildS3URI" file="pkg/webhook/utils.go:689"/>
+        <to resource="s3"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="DSCInitializationReconciler" file="internal/controller/dscinitialization/dscinitialization_controller.go"/>
+        <to function="ensureMonitoringWatch" file="internal/controller/dscinitialization/dscinitialization_controller.go"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

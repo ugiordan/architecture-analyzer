@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="opendatahub-io/kserve">
+      <commit sha="671e867f8f399c40dfc2ea1219036ba32b5f8103"/>
+    </repository>
+    <component>kserve</component>
+    <extracted>2026-12-21T05:06:46Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <resource kind="NetworkPolicy" name="kserve-controller-manager">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=" ports="9443/TCP,8081/TCP"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring;pod:*" ports="8443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="kserve-localmodel-controller-manager">
+        <source file="config/overlays/odh-modelcache/network-policies.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=" ports="9443/TCP,8081/TCP"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring;pod:*" ports="8443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="kserve-localmodel-download">
+        <source file="config/overlays/odh-modelcache/network-policies.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Egress, 0 ingress, 1 egress</summary>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="kserve-localmodelnode-agent">
+        <source file="config/overlays/odh-modelcache/network-policies.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 1 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring;pod:*" ports="8443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="llmisvc-controller-manager">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=" ports="9443/TCP,8081/TCP"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring;pod:*" ports="8443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+    </layer>
+  </body>
+</srclang>

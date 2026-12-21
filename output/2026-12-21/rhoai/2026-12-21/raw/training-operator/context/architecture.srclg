@@ -1,0 +1,1461 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/training-operator">
+      <commit sha="a7ba87c5aa4c79ccc9c8f8bc4eb0c99899a560bb"/>
+    </repository>
+    <component>training-operator</component>
+    <extracted>2026-12-21T05:00:22Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A01-001" domain="architecture" severity="informational" rule="CGA-A01">
+        <source file="sdk/python/kubeflow/storage_initializer/abstract_dataset_provider.py" line="4"/>
+        <title>Abstraction layer: datasetProvider has 2 implementation(s): HuggingFaceDataset, S3</title>
+        <description>Abstraction layer: datasetProvider has 2 implementation(s): HuggingFaceDataset, S3</description>
+      </finding>
+      <finding id="CGA-A01-002" domain="architecture" severity="informational" rule="CGA-A01">
+        <source file="sdk/python/kubeflow/storage_initializer/abstract_model_provider.py" line="4"/>
+        <title>Abstraction layer: modelProvider has 1 implementation(s): HuggingFace</title>
+        <description>Abstraction layer: modelProvider has 1 implementation(s): HuggingFace</description>
+      </finding>
+      <finding id="CGA-A02-001" domain="architecture" severity="informational" rule="CGA-A02">
+        <source file="sdk/python/kubeflow/storage_initializer/s3.py" line="42"/>
+        <title>Function download_dataset calls external SDK: boto3.Session</title>
+        <description>Function download_dataset calls external SDK: boto3.Session</description>
+      </finding>
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/storage_initializer/storage.py" line="17"/>
+        <title>Factory function dataset_factory dispatches to: S3,HuggingFaceDataset</title>
+        <description>Factory function dataset_factory dispatches to: S3,HuggingFaceDataset</description>
+      </finding>
+      <finding id="CGA-A03-002" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/trainer/hf_llm_training.py" line="122"/>
+        <title>Factory function setup_peft_model dispatches to: LoraConfig,LoraConfig</title>
+        <description>Factory function setup_peft_model dispatches to: LoraConfig,LoraConfig</description>
+      </finding>
+      <finding id="CGA-A03-003" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/trainer/hf_llm_training.py" line="137"/>
+        <title>Factory function train_model dispatches to: Trainer,DataCollatorForLanguageModeling,DataCollatorWithPadding</title>
+        <description>Factory function train_model dispatches to: Trainer,DataCollatorForLanguageModeling,DataCollatorWithPadding</description>
+      </finding>
+      <finding id="CGA-A03-004" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="71"/>
+        <title>Factory function get_namespaced_custom_object_response dispatches to: ApiException,ApiException,ApiException,ApiException,Mock,Mock</title>
+        <description>Factory function get_namespaced_custom_object_response dispatches to: ApiException,ApiException,ApiException,ApiException,Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-005" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="138"/>
+        <title>Factory function get dispatches to: Mock,Mock,Mock,Mock,Mock</title>
+        <description>Factory function get dispatches to: Mock,Mock,Mock,Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-006" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="168"/>
+        <title>Factory function create_job dispatches to: V1EnvVar,V1EnvVar,V1Container,KubeflowOrgV1ReplicaSpec,V1PodTemplateSpec,V1ObjectMeta,V1PodSpec,KubeflowOrgV1ReplicaSpec,V1PodTemplateSpec,V1ObjectMeta,V1PodSpec,KubeflowOrgV1PyTorchJob,V1ObjectMeta,KubeflowOrgV1PyTorchJobSpec,KubeflowOrgV1RunPolicy</title>
+        <description>Factory function create_job dispatches to: V1EnvVar,V1EnvVar,V1Container,KubeflowOrgV1ReplicaSpec,V1PodTemplateSpec,V1ObjectMeta,V1PodSpec,KubeflowOrgV1ReplicaSpec,V1PodTemplateSpec,V1ObjectMeta,V1PodSpec,KubeflowOrgV1PyTorchJob,V1ObjectMeta,KubeflowOrgV1PyTorchJobSpec,KubeflowOrgV1RunPolicy</description>
+      </finding>
+      <finding id="CGA-A03-007" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="270"/>
+        <title>Factory function generate_job_with_status dispatches to: KubeflowOrgV1JobStatus,KubeflowOrgV1JobCondition</title>
+        <description>Factory function generate_job_with_status dispatches to: KubeflowOrgV1JobStatus,KubeflowOrgV1JobCondition</description>
+      </finding>
+      <finding id="CGA-A03-008" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="290"/>
+        <title>Factory function generate_pod dispatches to: Mock,Mock</title>
+        <description>Factory function generate_pod dispatches to: Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-009" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="298"/>
+        <title>Factory function mock_get_job_pods dispatches to: Mock,Mock,Mock</title>
+        <description>Factory function mock_get_job_pods dispatches to: Mock,Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-010" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="324"/>
+        <title>Factory function mock_get_job dispatches to: Mock,Mock</title>
+        <description>Factory function mock_get_job dispatches to: Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-011" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="361"/>
+        <title>Factory function mock_get_log_queue_pool dispatches to: Mock,Mock,Mock</title>
+        <description>Factory function mock_get_log_queue_pool dispatches to: Mock,Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-012" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="390"/>
+        <title>Factory function __init__ dispatches to: Mock,Mock</title>
+        <description>Factory function __init__ dispatches to: Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-013" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="397"/>
+        <title>Factory function __init__ dispatches to: MockEvent,MockEvent</title>
+        <description>Factory function __init__ dispatches to: MockEvent,MockEvent</description>
+      </finding>
+      <finding id="CGA-A03-014" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/api/training_client_test.py" line="1611"/>
+        <title>Factory function training_client dispatches to: Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,TrainingClient,Mock,Mock</title>
+        <description>Factory function training_client dispatches to: Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,Mock,TrainingClient,Mock,Mock</description>
+      </finding>
+      <finding id="CGA-A03-015" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="sdk/python/kubeflow/training/rest.py" line="109"/>
+        <title>Factory function request dispatches to: ApiValueError,ApiException,ApiException,RESTResponse,ApiException</title>
+        <description>Factory function request dispatches to: ApiValueError,ApiException,ApiException,RESTResponse,ApiException</description>
+      </finding>
+      <file path="pkg/controller.v1/common/job.go" language="go">
+        <function name="ReconcileJobs" kind="function">
+          <source line="78"/>
+          <params>
+            <param name="job" type="interface{}"/>
+            <param name="replicas" type="map[apiv1.ReplicaType]*apiv1.ReplicaSpec"/>
+            <param name="jobStatus" type="apiv1.JobStatus"/>
+            <param name="runPolicy" type="*apiv1.RunPolicy"/>
+          </params>
+          <metrics complexity="51" lines="287"/>
+          <code><![CDATA[func (jc *JobController) ReconcileJobs(
+	job interface{},
+	replicas map[apiv1.ReplicaType]*apiv1.ReplicaSpec,
+	jobStatus apiv1.JobStatus,
+	runPolicy *apiv1.RunPolicy) error {
+
+	metaObject, ok := job.(metav1.Object)
+	jobName := metaObject.GetName()
+	if !ok {
+		return fmt.Errorf("job is not of type metav1.Object")
+	}
+	runtimeObject, ok := job.(runtime.Object)
+	if !ok {
+		return fmt.Errorf("job is not of type runtime.Object")
+	}
+	jobKey, err := KeyFunc(job)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for job object %#v: %v", job, err))
+		return err
+	}
+	jobKind := jc.Controller.GetAPIGroupVersionKind().Kind
+	// Reset expectations
+	// 1. Since `ReconcileJobs` is called, we expect that previous expectations are all satisfied,
+	//    and it's safe to reset the expectations
+	// 2. Reset expectations can avoid dirty data such as `expectedDeletion = -1`
+	//    (pod or service was deleted unexpectedly)
+	if err = jc.ResetExpectations(jobKey, replicas); err != nil {
+		log.Warnf("Failed to reset expectations: %v", err)
+	}
+
+	log.Infof("Reconciling for job %s", metaObject.GetName())
+	pods, err := jc.Controller.GetPodsForJob(job)
+	if err != nil {
+		log.Warnf("GetPodsForJob error %v", err)
+		return err
+	}
+
+	services, err := jc.Controller.GetServicesForJob(job)
+	if err != nil {
+		log.Warnf("GetServicesForJob error %v", err)
+		return err
+	}
+
+	oldStatus := jobStatus.DeepCopy()
+	if commonutil.IsFinished(jobStatus) {
+		// If the Job is succeeded or failed, delete all pods, services, and podGroup.
+		if err = jc.CleanUpResources(runPolicy, runtimeObject, metaObject, jobStatus, pods); err != nil {
+			return err
+		}
+
+		// At this point the pods may have been deleted.
+		// 1) If the job succeeded, we manually set the replica status.
+		// 2) If any replicas are still active, set their status to 'succeeded'.
+		if commonutil.IsSucceeded(jobStatus) {
+			for rtype := range jobStatus.ReplicaStatuses {
+				jobStatus.ReplicaStatuses[rtype].Succeeded += jobStatus.ReplicaStatuses[rtype].Active
+				jobStatus.ReplicaStatuses[rtype].Active = 0
+			}
+		}
+
+		// No need to update the job status if the status hasn't changed since last time.
+		if !reflect.DeepEqual(*oldStatus, jobStatus) {
+			return jc.Controller.UpdateJobStatusInApiServer(job, &jobStatus)
+		}
+
+		return nil
+	}
+
+	if trainutil.IsJobSuspended(runPolicy) {
+		if err = jc.CleanUpResources(runPolicy, runtimeObject, metaObject, jobStatus, pods); err != nil {
+			return err
+		}
+		for rType := range jobStatus.ReplicaStatuses {
+			jobStatus.ReplicaStatuses[rType].Active = 0
+		}
+		msg := fmt.Sprintf("%s %s is suspended.", jobKind, jobName)
+		if commonutil.IsRunning(jobStatus) {
+			commonutil.UpdateJobConditions(&jobStatus, apiv1.JobRunning, corev1.ConditionFalse, commonutil.NewReason(jobKind, commonutil.JobSuspendedReason), msg)
+		}
+		// We add the suspended condition to the job only when the job doesn't have a suspended condition.
+		if !commonutil.IsSuspended(jobStatus) {
+			commonutil.UpdateJobConditions(&jobStatus, apiv1.JobSuspended, corev1.ConditionTrue, commonutil.NewReason(jobKind, commonutil.JobSuspendedReason), msg)
+		}
+		jc.Recorder.Event(runtimeObject, corev1.EventTypeNormal, commonutil.NewReason(jobKind, commonutil.JobSuspendedReason), msg)
+		if !reflect.DeepEqual(*oldStatus, jobStatus) {
+			return jc.Controller.UpdateJobStatusInApiServer(job, &jobStatus)
+		}
+		return nil
+	}
+	if commonutil.IsSuspended(jobStatus) {
+		msg := fmt.Sprintf("%s %s is resumed.", jobKind, jobName)
+		commonutil.UpdateJobConditions(&jobStatus, apiv1.JobSuspended, corev1.ConditionFalse, commonutil.NewReason(jobKind, commonutil.JobResumedReason), msg)
+		now := metav1.Now()
+		jobStatus.StartTime = &now
+		jc.Recorder.Eventf(runtimeObject, corev1.EventTypeNormal, commonutil.NewReason(jobKind, commonutil.JobResumedReason), msg)
+	}
+
+	// retrieve the previous number of retry
+	previousRetry := jc.WorkQueue.NumRequeues(jobKey)
+
+	activePods := k8sutil.FilterActivePods(pods)
+
+	jc.recordAbnormalPods(activePods, runtimeObject)
+
+	active := int32(len(activePods))
+	failed := k8sutil.FilterPodCount(pods, corev1.PodFailed)
+	totalReplicas := k8sutil.GetTotalReplicas(replicas)
+	prevReplicasFailedNum := k8sutil.GetTotalFailedReplicas(jobStatus.ReplicaStatuses)
+
+	var failureMessage string
+	jobExceedsLimit := false
+	exceedsBackoffLimit := false
+	pastBackoffLimit := false
+
+	if runPolicy.BackoffLimit != nil {
+		jobHasNewFailure := failed > prevReplicasFailedNum
+		// new failures happen when status does not reflect the failures and active
+		// is different from parallelism, otherwise the previous controller loop
+		// failed updating status so even if we pick up failure it is not a new one
+		exceedsBackoffLimit = jobHasNewFailure && (active != totalReplicas) &&
+			(int32(previousRetry)+1 > *runPolicy.BackoffLimit)
+
+		pastBackoffLimit, err = jc.PastBackoffLimit(jobName, runPolicy, replicas, pods)
+		if err != nil {
+			return err
+		}
+	}
+
+	if exceedsBackoffLimit || pastBackoffLimit {
+		// check if the number of pod restart exceeds backoff (for restart OnFailure only)
+		// OR if the number of failed jobs increased since the last syncJob
+		jobExceedsLimit = true
+		failureMessage = fmt.Sprintf("Job %s has failed because it has reached the specified backoff limit", jobName)
+	} else if jc.PastActiveDeadline(runPolicy, jobStatus) {
+		failureMessage = fmt.Sprintf("Job %s has failed because it was active longer than specified deadline", jobName)
+		jobExceedsLimit = true
+	}
+
+	if jobExceedsLimit {
+		// Set job completion time before resource cleanup
+		if jobStatus.CompletionTime == nil {
+			now := metav1.Now()
+			jobStatus.CompletionTime = &now
+		}
+
+		// If the Job exceeds backoff limit or is past active deadline
+		// delete all pods and services, then set the status to failed
+		if err := jc.DeletePodsAndServices(runtimeObject, runPolicy, jobStatus, pods); err != nil {
+			return err
+		}
+
+		if err := jc.CleanupJob(runPolicy, jobStatus, job); err != nil {
+			return err
+		}
+
+		if jc.Config.EnableGangScheduling() {
+			jc.Recorder.Event(runtimeObject, corev1.EventTypeNormal, "JobTerminated", "Job has been terminated. Deleting PodGroup")
+			if err := jc.DeletePodGroup(metaObject); err != nil {
+				jc.Recorder.Eventf(runtimeObject, corev1.EventTypeWarning, "FailedDeletePodGroup", "Error deleting: %v", err)
+				return err
+			} else {
+				jc.Recorder.Eventf(runtimeObject, corev1.EventTypeNormal, "SuccessfulDeletePodGroup", "Deleted PodGroup: %v", jobName)
+			}
+		}
+
+		jc.Recorder.Event(runtimeObject, corev1.EventTypeNormal, commonutil.NewReason(jobKind, commonutil.JobFailedReason), failureMessage)
+
+		commonutil.UpdateJobConditions(&jobStatus, apiv1.JobFailed, corev1.ConditionTrue, commonutil.NewReason(jobKind, commonutil.JobFailedReason), failureMessage)
+
+		return jc.Controller.UpdateJobStatusInApiServer(job, &jobStatus)
+	} else {
+		// General cases which need to reconcile
+		if jc.Config.EnableGangScheduling() {
+			minMember := totalReplicas
+			queue := "default"
+			priorityClass := ""
+			var schedulerTimeout *int32
+			var minResources *corev1.ResourceList
+
+			if runPolicy.SchedulingPolicy != nil {
+				if minAvailable := runPolicy.SchedulingPolicy.MinAvailable; minAvailable != nil {
+					minMember = *minAvailable
+				}
+				if q := runPolicy.SchedulingPolicy.Queue; len(q) != 0 {
+					queue = q
+				}
+				if pc := runPolicy.SchedulingPolicy.PriorityClass; len(pc) != 0 {
+					priorityClass = pc
+				}
+				if mr := runPolicy.SchedulingPolicy.MinResources; mr != nil {
+					minResources = (*corev1.ResourceList)(mr)
+				}
+				if timeout := runPolicy.SchedulingPolicy.ScheduleTimeoutSeconds; timeout != nil {
+					schedulerTimeout = timeout
+				}
+			}
+
+			if minResources == nil {
+				minResources = jc.calcPGMinResources(minMember, replicas)
+			}
+
+			var pgSpecFill FillPodGroupSpecFunc
+			switch jc.Config.GangScheduling {
+			case GangSchedulerVolcano:
+				pgSpecFill = func(pg metav1.Object) error {
+					volcanoPodGroup, match := pg.(*volcanov1beta1.PodGroup)
+					if !match {
+						return fmt.Errorf("unable to recognize PodGroup: %v", klog.KObj(pg))
+					}
+
+					if q := volcanoPodGroup.Spec.Queue; len(q) > 0 {
+						queue = q
+					}
+
+					volcanoPodGroup.Spec = volcanov1beta1.PodGroupSpec{
+						MinMember:         minMember,
+						Queue:             queue,
+						PriorityClassName: priorityClass,
+						MinResources:      minResources,
+					}
+					return nil
+				}
+			default:
+				pgSpecFill = func(pg metav1.Object) error {
+					schedulerPluginsPodGroup, match := pg.(*schedulerpluginsv1alpha1.PodGroup)
+					if !match {
+						return fmt.Errorf("unable to recognize PodGroup: %v", klog.KObj(pg))
+					}
+					schedulerPluginsPodGroup.Spec = schedulerpluginsv1alpha1.PodGroupSpec{
+						MinMember:              minMember,
+						MinResources:           *minResources,
+						ScheduleTimeoutSeconds: schedulerTimeout,
+					}
+					return nil
+				}
+			}
+
+			syncReplicas := true
+			pg, err := jc.SyncPodGroup(metaObject, pgSpecFill)
+			if err != nil {
+				log.Warnf("Sync PodGroup %v: %v", jobKey, err)
+				syncReplicas = false
+			}
+
+			// Delay pods creation until PodGroup status is Inqueue
+			if jc.PodGroupControl.DelayPodCreationDueToPodGroup(pg) {
+				log.Warnf("PodGroup %v unschedulable", jobKey)
+				syncReplicas = false
+			}
+
+			if !syncReplicas {
+				now := metav1.Now()
+				jobStatus.LastReconcileTime = &now
+
+				// Update job status here to trigger a new reconciliation
+				return jc.Controller.UpdateJobStatusInApiServer(job, &jobStatus)
+			}
+		}
+
+		// Diff current active pods/services with replicas.
+		for rtype, spec := range replicas {
+			err := jc.Controller.ReconcilePods(metaObject, &jobStatus, pods, rtype, spec, replicas)
+			if err != nil {
+				log.Warnf("ReconcilePods error %v", err)
+				return err
+			}
+
+			err = jc.Controller.ReconcileServices(metaObject, services, rtype, spec)
+
+			if err != nil {
+				log.Warnf("ReconcileServices error %v", err)
+				return err
+			}
+		}
+	}
+
+	err = jc.Controller.UpdateJobStatus(job, replicas, &jobStatus)
+	if err != nil {
+		log.Warnf("UpdateJobStatus error %v", err)
+		return err
+	}
+	// No need to update the job status if the status hasn't changed since last time.
+	if !reflect.DeepEqual(*oldStatus, jobStatus) {
+		return jc.Controller.UpdateJobStatusInApiServer(job, &jobStatus)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/common/pod.go" language="go">
+        <function name="ReconcilePods" kind="function">
+          <source line="269"/>
+          <params>
+            <param name="job" type="interface{}"/>
+            <param name="jobStatus" type="*apiv1.JobStatus"/>
+            <param name="pods" type="[]*v1.Pod"/>
+            <param name="rType" type="apiv1.ReplicaType"/>
+            <param name="spec" type="*apiv1.ReplicaSpec"/>
+            <param name="replicas" type="map[apiv1.ReplicaType]*apiv1.ReplicaSpec"/>
+          </params>
+          <metrics complexity="18" lines="112"/>
+          <code><![CDATA[func (jc *JobController) ReconcilePods(
+	job interface{},
+	jobStatus *apiv1.JobStatus,
+	pods []*v1.Pod,
+	rType apiv1.ReplicaType,
+	spec *apiv1.ReplicaSpec,
+	replicas map[apiv1.ReplicaType]*apiv1.ReplicaSpec) error {
+
+	rt := strings.ToLower(string(rType))
+	metaObject, ok := job.(metav1.Object)
+	if !ok {
+		return fmt.Errorf("job is not a metav1.Object type")
+	}
+	runtimeObject, ok := job.(runtime.Object)
+	if !ok {
+		return fmt.Errorf("job is not a runtime.Object type")
+	}
+	jobKey, err := KeyFunc(metaObject)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get key for job object %#v: %v", job, err))
+		return err
+	}
+	jobKind := jc.Controller.GetAPIGroupVersionKind().Kind
+	expectationPodsKey := expectation.GenExpectationPodsKey(jobKey, rt)
+
+	// Convert ReplicaType to lower string.
+	logger := commonutil.LoggerForReplica(metaObject, rt)
+	// Get all pods for the type rt.
+	pods, err = jc.FilterPodsForReplicaType(pods, rt)
+	if err != nil {
+		return err
+	}
+	numReplicas := int(*spec.Replicas)
+	var masterRole bool
+
+	initializeReplicaStatuses(jobStatus, rType)
+
+	// GetPodSlices will return enough information here to make decision to add/remove/update resources.
+	//
+	// For example, let's assume we have pods with replica-index 0, 1, 2
+	// If replica is 4, return a slice with size 4. [[0],[1],[2],[]], a pod with replica-index 3 will be created.
+	//
+	// If replica is 1, return a slice with size 3. [[0],[1],[2]], pod with replica-index 1 and 2 are out of range and will be deleted.
+	podSlices := jc.GetPodSlices(pods, numReplicas, logger)
+	for index, podSlice := range podSlices {
+		if len(podSlice) > 1 {
+			logger.Warningf("We have too many pods for %s %d", rt, index)
+		} else if len(podSlice) == 0 {
+			logger.Infof("Need to create new pod: %s-%d", rt, index)
+
+			// check if this replica is the master role
+			masterRole = jc.Controller.IsMasterRole(replicas, rType, index)
+			err = jc.createNewPod(job, rt, index, spec, masterRole, replicas)
+			if err != nil {
+				return err
+			}
+		} else {
+			// Check the status of the current pod.
+			pod := podSlice[0]
+
+			// check if the index is in the valid range, if not, we should kill the pod
+			if index < 0 || index >= numReplicas {
+				err = jc.PodControl.DeletePod(pod.Namespace, pod.Name, runtimeObject)
+				if err != nil {
+					return err
+				}
+				// Deletion is expected
+				jc.Expectations.RaiseExpectations(expectationPodsKey, 0, 1)
+			}
+
+			// Get the exit code of the container.
+			var exitCode int32 = 0xbeef // magic number
+			for _, status := range pod.Status.ContainerStatuses {
+				state := status.State
+				if status.Name == jc.Controller.GetDefaultContainerName() && state.Terminated != nil {
+					exitCode = state.Terminated.ExitCode
+					logger.Infof("Pod: %v.%v exited with code %v", pod.Namespace, pod.Name, exitCode)
+					jc.Recorder.Eventf(runtimeObject, v1.EventTypeNormal, exitedWithCodeReason, "Pod: %v.%v exited with code %v", pod.Namespace, pod.Name, exitCode)
+				}
+			}
+			// Check if the pod is retryable.
+			if pod.Status.Phase == v1.PodFailed {
+				failedPodsCount.Inc()
+				if spec.RestartPolicy == apiv1.RestartPolicyExitCode && trainutil.IsRetryableExitCode(exitCode) ||
+					spec.RestartPolicy == apiv1.RestartPolicyOnFailure ||
+					spec.RestartPolicy == apiv1.RestartPolicyAlways {
+					logger.Infof("Need to restart the pod: %v.%v", pod.Namespace, pod.Name)
+					if err := jc.PodControl.DeletePod(pod.Namespace, pod.Name, runtimeObject); err != nil {
+						return err
+					}
+					// Deletion is expected
+					jc.Expectations.RaiseExpectations(expectationPodsKey, 0, 1)
+
+					msg := fmt.Sprintf("job %s is restarting because %s replica(s) failed.",
+						metaObject.GetName(), rType)
+					jc.Recorder.Event(runtimeObject, v1.EventTypeWarning, commonutil.NewReason(jobKind, commonutil.JobRestartingReason), msg)
+					commonutil.UpdateJobConditions(jobStatus, apiv1.JobRestarting, v1.ConditionTrue, commonutil.NewReason(jobKind, commonutil.JobRestartingReason), msg)
+					trainingoperatorcommon.RestartedJobsCounterInc(metaObject.GetNamespace(), jc.Controller.GetFrameworkName())
+				} else if spec.RestartPolicy == apiv1.RestartPolicyExitCode && !trainutil.IsRetryableExitCode(exitCode) {
+					logger.Infof("Pod %q has a non-retryable exit code. Failing job.", klog.KObj(pod))
+					msg := fmt.Sprintf("job %q is failing because %q replica(s) failed.",
+						metaObject.GetName(), rType)
+					jc.Recorder.Event(runtimeObject, v1.EventTypeWarning, commonutil.NewReason(jobKind, commonutil.JobFailedReason), msg)
+					commonutil.UpdateJobConditions(jobStatus, apiv1.JobFailed, v1.ConditionTrue, commonutil.NewReason(jobKind, commonutil.JobFailedReason), msg)
+				}
+			}
+
+			updateJobReplicaStatuses(jobStatus, rType, pod)
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/common/service.go" language="go">
+        <function name="ReconcileServices" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="job" type="metav1.Object"/>
+            <param name="services" type="[]*v1.Service"/>
+            <param name="rtype" type="apiv1.ReplicaType"/>
+            <param name="spec" type="*apiv1.ReplicaSpec"/>
+          </params>
+          <metrics complexity="7" lines="47"/>
+          <code><![CDATA[func (jc *JobController) ReconcileServices(
+	job metav1.Object,
+	services []*v1.Service,
+	rtype apiv1.ReplicaType,
+	spec *apiv1.ReplicaSpec) error {
+
+	// Convert ReplicaType to lower string.
+	rt := strings.ToLower(string(rtype))
+	replicas := int(*spec.Replicas)
+	// Get all services for the type rt.
+	services, err := jc.FilterServicesForReplicaType(services, rt)
+	if err != nil {
+		return err
+	}
+
+	// GetServiceSlices will return enough information here to make decision to add/remove/update resources.
+	//
+	// For example, let's assume we have services with replica-index 0, 1, 2
+	// If replica is 4, return a slice with size 4. [[0],[1],[2],[]], a svc with replica-index 3 will be created.
+	//
+	// If replica is 1, return a slice with size 3. [[0],[1],[2]], svc with replica-index 1 and 2 are out of range and will be deleted.
+	serviceSlices := jc.GetServiceSlices(services, replicas, commonutil.LoggerForReplica(job, rt))
+
+	for index, serviceSlice := range serviceSlices {
+		if len(serviceSlice) > 1 {
+			commonutil.LoggerForReplica(job, rt).Warningf("We have too many services for %s %d", rtype, index)
+		} else if len(serviceSlice) == 0 {
+			commonutil.LoggerForReplica(job, rt).Infof("need to create new service: %s-%d", rtype, index)
+			err = jc.CreateNewService(job, rtype, spec, strconv.Itoa(index))
+			if err != nil {
+				return err
+			}
+		} else {
+			// Check the status of the current svc.
+			svc := serviceSlice[0]
+
+			// check if the index is in the valid range, if not, we should kill the svc
+			if index < 0 || index >= replicas {
+				err = jc.ServiceControl.DeleteService(svc.Namespace, svc.Name, job.(runtime.Object))
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/jax/jaxjob_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="62"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="32"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *JAXJobReconciler {
+	r := &JAXJobReconciler{
+		client:    mgr.GetClient(),
+		scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		log:       ctrl.Log.WithName(controllerName),
+	}
+
+	// Create clients
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	// Initialize common job controller
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="122"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="7" lines="46"/>
+          <code><![CDATA[func (r *JAXJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	jaxjob := &kubeflowv1.JAXJob{}
+	err := r.client.Get(ctx, req.NamespacedName, jaxjob)
+	if err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	// log := ctrl.LoggerFrom(ctx).WithValues("jaxjob", klog.KObj(&jaxjob))
+	// ctrl.LoggerInto(ctx, log)
+	// log.V(2).Info("Reconciling JAXJob")
+
+	// Check if reconciliation is needed
+	jobKey, err := common.KeyFunc(jaxjob)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get jobKey for job object %#v: %v", jaxjob, err))
+	}
+
+	replicaTypes := util.GetReplicaTypes(jaxjob.Spec.JAXReplicaSpecs)
+	needReconcile := util.SatisfiedExpectations(r.Expectations, jobKey, replicaTypes)
+
+	if !needReconcile || jaxjob.GetDeletionTimestamp() != nil {
+		r.log.Info("reconcile cancelled, job does not need to do reconcile or has been deleted",
+			"sync", needReconcile, "deleted", jaxjob.GetDeletionTimestamp() != nil)
+		return ctrl.Result{}, nil
+	}
+
+	// Set default priorities to jax job
+	r.scheme.Default(jaxjob)
+
+	// Use common to reconcile the job related pod and service
+	err = r.ReconcileJobs(jaxjob, jaxjob.Spec.JAXReplicaSpecs, jaxjob.Status, &jaxjob.Spec.RunPolicy)
+	if err != nil {
+		r.log.Error(err, "Reconcile JAXJob error")
+		return ctrl.Result{}, err
+	}
+	t, err := util.DurationUntilExpireTime(&jaxjob.Spec.RunPolicy, jaxjob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile JAXJob error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/mpi/mpijob_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="72"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="30"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *MPIJobReconciler {
+	r := &MPIJobReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		Log:       log.Log,
+	}
+
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="128"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="9" lines="60"/>
+          <code><![CDATA[func (jc *MPIJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	_ = log.FromContext(ctx)
+	logger := jc.Log.WithValues(kubeflowv1.MPIJobSingular, req.NamespacedName)
+
+	mpijob := &kubeflowv1.MPIJob{}
+	err := jc.Get(ctx, req.NamespacedName, mpijob)
+	if err != nil {
+		logger.Info(err.Error(), "unable to fetch MPIJob", req.NamespacedName.String())
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if manager := jc.ManagedByExternalController(mpijob.Spec.RunPolicy.ManagedBy); manager != nil {
+		logger.Info("Skipping MPIJob managed by a custom controller", "managed-by", manager)
+		return ctrl.Result{}, nil
+	}
+
+	if err = kubeflowv1.ValidateV1MpiJobSpec(&mpijob.Spec); err != nil {
+		logger.Error(err, "MPIJob failed validation")
+		jc.Recorder.Eventf(mpijob, corev1.EventTypeWarning, commonutil.NewReason(kubeflowv1.MPIJobKind, commonutil.JobFailedValidationReason),
+			"MPIJob failed validation because %s", err)
+		return ctrl.Result{}, err
+	}
+
+	// skip for MPIJob that is being deleted
+	if mpijob.GetDeletionTimestamp() != nil {
+		return ctrl.Result{}, nil
+	}
+
+	// Set default priorities to MPIJob
+	jc.Scheme.Default(mpijob)
+
+	// 1) validation rules out CleanPolicy with contradicting value
+	// 2) if both fields leave empty, Default function fills with None
+	// 3) if only one field set, sync value
+	cleanPolicyDefined := mpijob.Spec.CleanPodPolicy
+	if mpijob.Spec.RunPolicy.CleanPodPolicy != nil {
+		cleanPolicyDefined = mpijob.Spec.RunPolicy.CleanPodPolicy
+	}
+	mpijob.Spec.CleanPodPolicy = cleanPolicyDefined
+	mpijob.Spec.RunPolicy.CleanPodPolicy = cleanPolicyDefined
+
+	// Use common to reconcile the job related pod and service
+	// MPIJob needs not service
+	err = jc.ReconcileJobs(mpijob, mpijob.Spec.MPIReplicaSpecs, mpijob.Status, &mpijob.Spec.RunPolicy)
+	if err != nil {
+		logrus.Warnf("Reconcile MPIJob error %v", err)
+		return ctrl.Result{}, err
+	}
+
+	t, err := util.DurationUntilExpireTime(&mpijob.Spec.RunPolicy, mpijob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile MPIJob Job error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="ReconcileServices" kind="function">
+          <source line="263"/>
+          <params>
+            <param name="job" type="metav1.Object"/>
+            <param name="services" type="[]*corev1.Service"/>
+            <param name="rtype" type="kubeflowv1.ReplicaType"/>
+            <param name="spec" type="*kubeflowv1.ReplicaSpec"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func (jc *MPIJobReconciler) ReconcileServices(
+	job metav1.Object,
+	services []*corev1.Service,
+	rtype kubeflowv1.ReplicaType,
+	spec *kubeflowv1.ReplicaSpec) error {
+	return nil
+}]]></code>
+        </function>
+        <function name="ReconcilePods" kind="function">
+          <source line="330"/>
+          <params>
+            <param name="job" type="interface{}"/>
+            <param name="jobStatus" type="*kubeflowv1.JobStatus"/>
+            <param name="pods" type="[]*corev1.Pod"/>
+            <param name="rtype" type="kubeflowv1.ReplicaType"/>
+            <param name="spec" type="*kubeflowv1.ReplicaSpec"/>
+            <param name="replicas" type="map[kubeflowv1.ReplicaType]*kubeflowv1.ReplicaSpec"/>
+          </params>
+          <metrics complexity="16" lines="84"/>
+          <code><![CDATA[func (jc *MPIJobReconciler) ReconcilePods(
+	job interface{},
+	jobStatus *kubeflowv1.JobStatus,
+	pods []*corev1.Pod,
+	rtype kubeflowv1.ReplicaType,
+	spec *kubeflowv1.ReplicaSpec,
+	replicas map[kubeflowv1.ReplicaType]*kubeflowv1.ReplicaSpec,
+) error {
+
+	mpiJob, ok := job.(*kubeflowv1.MPIJob)
+	if !ok {
+		return fmt.Errorf("%v is not a type of MPIJob", mpiJob)
+	}
+
+	// first set StartTime.
+	if jobStatus.StartTime == nil {
+		now := metav1.Now()
+		jobStatus.StartTime = &now
+	}
+
+	initializeReplicaStatuses(jobStatus, rtype)
+
+	// Get the launcher Job for this MPIJob.
+	launcher, err := jc.getLauncherJob(mpiJob)
+	if err != nil {
+		return err
+	}
+
+	var worker []*corev1.Pod
+	// We're done if the launcher either succeeded or failed.
+	done := launcher != nil && isPodFinished(launcher)
+
+	if !done {
+		workerSpec := mpiJob.Spec.MPIReplicaSpecs[kubeflowv1.MPIJobReplicaTypeWorker]
+		workerReplicas := int32(0)
+		if workerSpec != nil && workerSpec.Replicas != nil {
+			workerReplicas = *workerSpec.Replicas
+		}
+		isGPULauncher := isGPULauncher(mpiJob)
+
+		// Get the launcher ServiceAccount for this MPIJob.
+		if sa, err := jc.getOrCreateLauncherServiceAccount(mpiJob); sa == nil || err != nil {
+			return err
+		}
+
+		// Get the ConfigMap for this MPIJob.
+		if config, err := jc.getOrCreateConfigMap(mpiJob, workerReplicas, isGPULauncher); config == nil || err != nil {
+			return err
+		}
+
+		// Get the launcher Role for this MPIJob.
+		if r, err := jc.getOrCreateLauncherRole(mpiJob, workerReplicas); r == nil || err != nil {
+			return err
+		}
+
+		// Get the launcher RoleBinding for this MPIJob.
+		if rb, err := jc.getLauncherRoleBinding(mpiJob); rb == nil || err != nil {
+			return err
+		}
+
+		worker, err = jc.getOrCreateWorker(mpiJob)
+		if err != nil {
+			return err
+		}
+
+		if launcher == nil {
+			launcher, err = jc.KubeClientSet.CoreV1().Pods(mpiJob.Namespace).Create(context.Background(), jc.newLauncher(mpiJob, ctlrconfig.Config.MPIKubectlDeliveryImage, isGPULauncher), metav1.CreateOptions{})
+			if err != nil {
+				jc.Recorder.Eventf(mpiJob, corev1.EventTypeWarning, commonutil.NewReason(kubeflowv1.MPIJobKind, commonutil.JobFailedReason), "launcher pod created failed: %v", err)
+				return err
+			} else {
+				jc.Recorder.Eventf(mpiJob, corev1.EventTypeNormal, commonutil.NewReason(kubeflowv1.MPIJobKind, commonutil.JobRunningReason), "launcher pod created success: %v", launcher.Name)
+			}
+		}
+	}
+
+	// Finally, we update the status block of the MPIJob resource to reflect the
+	// current state of the world.
+	err = jc.updateMPIJobStatus(mpiJob, launcher, worker)
+	if err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/paddlepaddle/paddlepaddle_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="63"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="32"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *PaddleJobReconciler {
+	r := &PaddleJobReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		Log:       log.Log,
+	}
+
+	// Create clients
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	// Initialize common job controller
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="123"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="8" lines="52"/>
+          <code><![CDATA[func (r *PaddleJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	_ = log.FromContext(ctx)
+	logger := r.Log.WithValues(kubeflowv1.PaddleJobSingular, req.NamespacedName)
+
+	paddlejob := &kubeflowv1.PaddleJob{}
+	err := r.Get(ctx, req.NamespacedName, paddlejob)
+	if err != nil {
+		logger.Info(err.Error(), "unable to fetch PaddleJob", req.NamespacedName.String())
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if manager := r.ManagedByExternalController(paddlejob.Spec.RunPolicy.ManagedBy); manager != nil {
+		logger.Info("Skipping PaddleJob managed by a custom controller", "managed-by", manager)
+		return ctrl.Result{}, nil
+	}
+
+	// Check if reconciliation is needed
+	jobKey, err := common.KeyFunc(paddlejob)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get jobKey for job object %#v: %v", paddlejob, err))
+	}
+
+	replicaTypes := util.GetReplicaTypes(paddlejob.Spec.PaddleReplicaSpecs)
+	needReconcile := util.SatisfiedExpectations(r.Expectations, jobKey, replicaTypes)
+
+	if !needReconcile || paddlejob.GetDeletionTimestamp() != nil {
+		logger.Info("reconcile cancelled, job does not need to do reconcile or has been deleted",
+			"sync", needReconcile, "deleted", paddlejob.GetDeletionTimestamp() != nil)
+		return ctrl.Result{}, nil
+	}
+
+	// Set default priorities to paddle job
+	r.Scheme.Default(paddlejob)
+
+	// Use common to reconcile the job related pod and service
+	err = r.ReconcileJobs(paddlejob, paddlejob.Spec.PaddleReplicaSpecs, paddlejob.Status, &paddlejob.Spec.RunPolicy)
+	if err != nil {
+		logger.Error(err, "Reconcile PaddleJob error")
+		return ctrl.Result{}, err
+	}
+
+	t, err := util.DurationUntilExpireTime(&paddlejob.Spec.RunPolicy, paddlejob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile PaddleJob error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/pytorch/hpa.go" language="go">
+        <function name="ReconcileHPA" kind="function">
+          <source line="33"/>
+          <params>
+            <param name="pytorchJob" type="*kubeflowv1.PyTorchJob"/>
+          </params>
+          <metrics complexity="9" lines="46"/>
+          <code><![CDATA[func (r *PyTorchJobReconciler) ReconcileHPA(pytorchJob *kubeflowv1.PyTorchJob) error {
+	logger := r.Log.WithValues(kubeflowv1.PyTorchJobSingular, pytorchJob.Name)
+
+	if pytorchJob.Spec.ElasticPolicy == nil || pytorchJob.Spec.ElasticPolicy.Metrics == nil {
+		logger.V(1).Info(
+			"No ElasicPolicy or Metric is specified, skipping HPA reconciling process")
+		return nil
+	}
+
+	current := &autoscalingv2.HorizontalPodAutoscaler{}
+
+	// Get the expected HPA.
+	expected, err := desiredHPA(pytorchJob, r.Scheme)
+	if err != nil {
+		return err
+	}
+
+	err = r.Get(context.TODO(), client.ObjectKeyFromObject(expected), current)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			if trainutil.IsJobSuspended(&pytorchJob.Spec.RunPolicy) {
+				// If the job is suspended, it's correct behavior that HPA doesn't exist.
+				return nil
+			}
+			// Create the new HPA.
+			logger.V(1).Info("Creating HPA", "namespace", expected.Namespace, "name", expected.Name)
+			return r.Create(context.TODO(), expected)
+		}
+		return err
+	}
+	if trainutil.IsJobSuspended(&pytorchJob.Spec.RunPolicy) {
+		// Delete the current HPA
+		logger.V(1).Info("Deleting HPA", "HorizontalPodAutoscaler", klog.KObj(current))
+		return r.Delete(context.TODO(), current)
+	}
+
+	if !equality.Semantic.DeepEqual(expected.Spec, current.Spec) {
+		logger.V(1).Info("Updating HPA", "namespace", current.Namespace, "name", current.Name)
+		expected.ResourceVersion = current.ResourceVersion
+		err = r.Update(context.TODO(), expected)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/pytorch/pytorchjob_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="66"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="32"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *PyTorchJobReconciler {
+	r := &PyTorchJobReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		Log:       log.Log,
+	}
+
+	// Create clients
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	// Initialize common job controller
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="127"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="10" lines="63"/>
+          <code><![CDATA[func (r *PyTorchJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	_ = log.FromContext(ctx)
+	logger := r.Log.WithValues(kubeflowv1.PyTorchJobSingular, req.NamespacedName)
+
+	pytorchjob := &kubeflowv1.PyTorchJob{}
+	err := r.Get(ctx, req.NamespacedName, pytorchjob)
+	if err != nil {
+		logger.Info(err.Error(), "unable to fetch PyTorchJob", req.NamespacedName.String())
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if manager := r.ManagedByExternalController(pytorchjob.Spec.RunPolicy.ManagedBy); manager != nil {
+		logger.Info("Skipping PyTorchJob managed by a custom controller", "managed-by", manager)
+		return ctrl.Result{}, nil
+	}
+
+	// Check if reconciliation is needed
+	jobKey, err := common.KeyFunc(pytorchjob)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get jobKey for job object %#v: %v", pytorchjob, err))
+	}
+
+	replicaTypes := util.GetReplicaTypes(pytorchjob.Spec.PyTorchReplicaSpecs)
+	needReconcile := util.SatisfiedExpectations(r.Expectations, jobKey, replicaTypes)
+
+	if !needReconcile || pytorchjob.GetDeletionTimestamp() != nil {
+		logger.Info("reconcile cancelled, job does not need to do reconcile or has been deleted",
+			"sync", needReconcile, "deleted", pytorchjob.GetDeletionTimestamp() != nil)
+		return ctrl.Result{}, nil
+	}
+
+	// Set default priorities to pytorch job
+	r.Scheme.Default(pytorchjob)
+
+	_, err = r.KubeClientSet.NetworkingV1().NetworkPolicies(pytorchjob.Namespace).
+		Apply(ctx, desiredPyTorchJobNetworkPolicy(pytorchjob), metav1.ApplyOptions{FieldManager: r.ControllerName(), Force: true})
+	if err != nil {
+		logger.Error(err, "Failed to update NetworkPolicy")
+		return ctrl.Result{}, err
+	}
+
+	err = r.ReconcileHPA(pytorchjob)
+	if err != nil {
+		logger.Error(err, "Reconcile PyTorchJob HPA error")
+		return ctrl.Result{}, err
+	}
+	// Use common to reconcile the job related pod and service
+	err = r.ReconcileJobs(pytorchjob, pytorchjob.Spec.PyTorchReplicaSpecs, pytorchjob.Status, &pytorchjob.Spec.RunPolicy)
+	if err != nil {
+		logger.Error(err, "Reconcile PyTorchJob error")
+		return ctrl.Result{}, err
+	}
+	t, err := util.DurationUntilExpireTime(&pytorchjob.Spec.RunPolicy, pytorchjob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile PyTorchJob error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/tensorflow/tfjob_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="67"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="30"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *TFJobReconciler {
+	r := &TFJobReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		Log:       log.Log,
+	}
+
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="119"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="8" lines="52"/>
+          <code><![CDATA[func (r *TFJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	_ = log.FromContext(ctx)
+	logger := r.Log.WithValues(kubeflowv1.TFJobSingular, req.NamespacedName)
+
+	tfjob := &kubeflowv1.TFJob{}
+	err := r.Get(ctx, req.NamespacedName, tfjob)
+	if err != nil {
+		logger.Info(err.Error(), "unable to fetch TFJob", req.NamespacedName.String())
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if manager := r.ManagedByExternalController(tfjob.Spec.RunPolicy.ManagedBy); manager != nil {
+		logger.Info("Skipping TFJob managed by a custom controller", "managed-by", manager)
+		return ctrl.Result{}, nil
+	}
+
+	// Check if reconciliation is needed
+	jobKey, err := common.KeyFunc(tfjob)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get jobKey for job object %#v: %v", tfjob, err))
+	}
+
+	replicaTypes := util.GetReplicaTypes(tfjob.Spec.TFReplicaSpecs)
+	needReconcile := util.SatisfiedExpectations(r.Expectations, jobKey, replicaTypes)
+
+	if !needReconcile || tfjob.GetDeletionTimestamp() != nil {
+		logger.Info("reconcile cancelled, job does not need to do reconcile or has been deleted",
+			"sync", needReconcile, "deleted", tfjob.GetDeletionTimestamp() != nil)
+		return ctrl.Result{}, nil
+	}
+
+	// Set default priorities to tfjob
+	r.Scheme.Default(tfjob)
+
+	// Use common to reconcile the job related pod and service
+	err = r.ReconcileJobs(tfjob, tfjob.Spec.TFReplicaSpecs, tfjob.Status, &tfjob.Spec.RunPolicy)
+	if err != nil {
+		logrus.Warnf("Reconcile Tensorflow Job error %v", err)
+		return ctrl.Result{}, err
+	}
+
+	t, err := util.DurationUntilExpireTime(&tfjob.Spec.RunPolicy, tfjob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile Tensorflow Job error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/controller.v1/xgboost/xgboostjob_controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="66"/>
+          <params>
+            <param name="mgr" type="manager.Manager"/>
+            <param name="gangSchedulingSetupFunc" type="common.GangSchedulingSetupFunc"/>
+          </params>
+          <metrics complexity="1" lines="32"/>
+          <code><![CDATA[func NewReconciler(mgr manager.Manager, gangSchedulingSetupFunc common.GangSchedulingSetupFunc) *XGBoostJobReconciler {
+	r := &XGBoostJobReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		recorder:  mgr.GetEventRecorderFor(controllerName),
+		apiReader: mgr.GetAPIReader(),
+		Log:       ctrl.Log.WithName("controllers").WithName(kubeflowv1.XGBoostJobKind),
+	}
+
+	// Create clients
+	cfg := mgr.GetConfig()
+	kubeClientSet := kubeclientset.NewForConfigOrDie(cfg)
+	sharedInformers := informers.NewSharedInformerFactory(kubeClientSet, 0)
+	priorityClassInformer := sharedInformers.Scheduling().V1().PriorityClasses()
+
+	// Initialize common job controller
+	r.JobController = common.JobController{
+		Controller:                  r,
+		Expectations:                expectation.NewControllerExpectations(),
+		WorkQueue:                   &util.FakeWorkQueue[string]{},
+		Recorder:                    r.recorder,
+		KubeClientSet:               kubeClientSet,
+		PriorityClassLister:         priorityClassInformer.Lister(),
+		PriorityClassInformerSynced: priorityClassInformer.Informer().HasSynced,
+		PodControl:                  control.RealPodControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+		ServiceControl:              control.RealServiceControl{KubeClient: kubeClientSet, Recorder: r.recorder},
+	}
+
+	gangSchedulingSetupFunc(&r.JobController)
+
+	return r
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="121"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="8" lines="53"/>
+          <code><![CDATA[func (r *XGBoostJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := r.Log.WithValues(kubeflowv1.XGBoostJobSingular, req.NamespacedName)
+
+	xgboostjob := &kubeflowv1.XGBoostJob{}
+	err := r.Get(ctx, req.NamespacedName, xgboostjob)
+	if err != nil {
+		logger.Info(err.Error(), "unable to fetch XGBoostJob", req.NamespacedName.String())
+		// Object not found, return.  Created objects are automatically garbage collected.
+		// For additional cleanup logic use finalizers.
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if manager := r.ManagedByExternalController(xgboostjob.Spec.RunPolicy.ManagedBy); manager != nil {
+		logger.Info("Skipping XGBoostJob managed by a custom controller", "managed-by", manager)
+		return ctrl.Result{}, nil
+	}
+
+	// Check reconcile is required.
+	jobKey, err := common.KeyFunc(xgboostjob)
+	if err != nil {
+		utilruntime.HandleError(fmt.Errorf("couldn't get jobKey for job object %#v: %v", xgboostjob, err))
+	}
+
+	replicaTypes := util.GetReplicaTypes(xgboostjob.Spec.XGBReplicaSpecs)
+	needSync := util.SatisfiedExpectations(r.Expectations, jobKey, replicaTypes)
+
+	if !needSync || xgboostjob.GetDeletionTimestamp() != nil {
+		logger.Info("reconcile cancelled, job does not need to do reconcile or has been deleted",
+			"sync", needSync, "deleted", xgboostjob.GetDeletionTimestamp() != nil)
+		return reconcile.Result{}, nil
+	}
+
+	// Set default priorities for xgboost job
+	r.Scheme.Default(xgboostjob)
+
+	// Use common to reconcile the job related pod and service
+	err = r.ReconcileJobs(xgboostjob, xgboostjob.Spec.XGBReplicaSpecs, xgboostjob.Status, &xgboostjob.Spec.RunPolicy)
+	if err != nil {
+		logger.V(1).Error(err, "Reconcile XGBoost Job error")
+		return ctrl.Result{}, err
+	}
+
+	t, err := util.DurationUntilExpireTime(&xgboostjob.Spec.RunPolicy, xgboostjob.Status)
+	if err != nil {
+		logrus.Warnf("Reconcile XGBoost Job error %v", err)
+		return ctrl.Result{}, err
+	}
+	if t >= 0 {
+		return ctrl.Result{Requeue: true, RequeueAfter: t}, nil
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="JAXJob">
+        <source file="manifests/base/crds/kubeflow.org_jaxjobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1073</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="MPIJob">
+        <source file="manifests/base/crds/kubeflow.org_mpijobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1076</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="PaddleJob">
+        <source file="manifests/base/crds/kubeflow.org_paddlejobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1140</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="PyTorchJob">
+        <source file="manifests/base/crds/kubeflow.org_pytorchjobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1150</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="TFJob">
+        <source file="manifests/base/crds/kubeflow.org_tfjobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1075</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="XGBoostJob">
+        <source file="manifests/base/crds/kubeflow.org_xgboostjobs.yaml" line="0"/>
+        <api-group>kubeflow.org</api-group>
+        <api-version>v1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1073</field-count>
+      </resource>
+      <resource kind="Service" name="training-operator">
+        <source file="manifests/base/service.yaml" line="0"/>
+        <summary>targets training-operator, ports: monitoring-port/8080, webhook-server/443</summary>
+      </resource>
+      <resource kind="Deployment" name="training-operator">
+        <source file="manifests/base/deployment.yaml" line="0"/>
+        <summary>containers: training-operator, sa=training-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="training-operator">
+        <source file="manifests/rhoai/manager_config_patch.yaml" line="0"/>
+        <summary>containers: training-operator</summary>
+      </resource>
+      <resource kind="Deployment" name="training-operator">
+        <source file="manifests/rhoai/manager_metrics_patch.yaml" line="0"/>
+        <summary>containers: training-operator</summary>
+      </resource>
+      <resource kind="Webhook" name="Webhook-webhook">
+        <summary>validating path=/validate-kubeflow-org-v1-xgboostjob</summary>
+      </resource>
+      <resource kind="Webhook" name="Webhook-webhook">
+        <summary>validating path=/validate-kubeflow-org-v1-jaxjob</summary>
+      </resource>
+      <resource kind="Webhook" name="Webhook-webhook">
+        <summary>validating path=/validate-kubeflow-org-v1-paddlejob</summary>
+      </resource>
+      <resource kind="Webhook" name="Webhook-webhook">
+        <summary>validating path=/validate-kubeflow-org-v1-pytorchjob</summary>
+      </resource>
+      <resource kind="Webhook" name="Webhook-webhook">
+        <summary>validating path=/validate-kubeflow-org-v1-tfjob</summary>
+      </resource>
+      <relationship kind="resource_ops">
+        <from file="go_ast"/>
+        <to resource="programmatic"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

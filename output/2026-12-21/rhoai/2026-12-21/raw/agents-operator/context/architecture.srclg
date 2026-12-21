@@ -1,0 +1,2392 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <repository uri="red-hat-data-services/agents-operator">
+      <commit sha="2dc07f8e63376269a9a6886901631e124edc36a0"/>
+    </repository>
+    <component>agents-operator</component>
+    <extracted>2026-12-21T04:56:23Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/demos/echo/scripts/setup_keycloak.py" line="196"/>
+        <title>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</title>
+        <description>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</description>
+      </finding>
+      <finding id="CGA-A03-002" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/demos/github-issue/setup_keycloak.py" line="193"/>
+        <title>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</title>
+        <description>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</description>
+      </finding>
+      <finding id="CGA-A03-003" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/demos/weather-agent/setup_keycloak_weather_advanced.py" line="164"/>
+        <title>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</title>
+        <description>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin</description>
+      </finding>
+      <finding id="CGA-A03-004" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/keycloak_sync.py" line="436"/>
+        <title>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin,KeycloakReconciler</title>
+        <description>Factory function main dispatches to: KeycloakAdmin,KeycloakAdmin,KeycloakReconciler</description>
+      </finding>
+      <finding id="CGA-A03-005" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/sparc-service/sparc_service/api.py" line="23"/>
+        <title>Factory function create_app dispatches to: ReflectionEngine,FastAPI</title>
+        <description>Factory function create_app dispatches to: ReflectionEngine,FastAPI</description>
+      </finding>
+      <finding id="CGA-A03-006" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/sparc-service/sparc_service/api.py" line="53"/>
+        <title>Factory function reflect dispatches to: HTTPException,HTTPException</title>
+        <description>Factory function reflect dispatches to: HTTPException,HTTPException</description>
+      </finding>
+      <finding id="CGA-A03-007" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/sparc-service/sparc_service/engine.py" line="87"/>
+        <title>Factory function reflect dispatches to: SPARCReflectionRunInput,ReflectionIssue,ReflectResponse</title>
+        <description>Factory function reflect dispatches to: SPARCReflectionRunInput,ReflectionIssue,ReflectResponse</description>
+      </finding>
+      <finding id="CGA-A03-008" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="authbridge/sparc-service/sparc_service/providers.py" line="90"/>
+        <title>Factory function build_component dispatches to: ComponentConfig,SPARCReflectionComponent</title>
+        <description>Factory function build_component dispatches to: ComponentConfig,SPARCReflectionComponent</description>
+      </finding>
+      <file path="authbridge/keycloak_sync.py" language="python">
+        <function name="reconcile" kind="method">
+          <source line="79"/>
+          <receiver type="KeycloakReconciler"/>
+          <params>
+            <param name="targets"/>
+          </params>
+          <metrics complexity="3" lines="12"/>
+          <code><![CDATA[    def reconcile(self, targets: list[RouteTarget]) -> ReconcileResult:
+        """Reconcile all targets against Keycloak."""
+        for target in targets:
+            if target.passthrough:
+                print(f"\n[{target.audience}]")
+                print("  - Passthrough route, skipping")
+                continue
+
+            self._reconcile_target(target)
+            self.result.targets_checked += 1
+
+        return self.result]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/bootstrap/otel.go" language="go">
+        <function name="reconcileIngressCA" kind="function">
+          <source line="196"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="owner" type="*appsv1.Deployment"/>
+          </params>
+          <metrics complexity="14" lines="73"/>
+          <code><![CDATA[func (r *OtelBootstrapRunnable) reconcileIngressCA(ctx context.Context, log logr.Logger, owner *appsv1.Deployment) error {
+	ingressCert := &corev1.ConfigMap{}
+	key := types.NamespacedName{Name: ingressCertConfigMap, Namespace: ingressCertNamespace}
+	if err := r.APIReader.Get(ctx, key, ingressCert); err != nil {
+		return fmt.Errorf("reading %s/%s: %w", ingressCertNamespace, ingressCertConfigMap, err)
+	}
+
+	caBundle, ok := ingressCert.Data[caBundleKey]
+	if !ok || caBundle == "" {
+		return fmt.Errorf("ConfigMap %s/%s has no %q key", ingressCertNamespace, ingressCertConfigMap, caBundleKey)
+	}
+
+	rootCA := &corev1.ConfigMap{}
+	rootKey := types.NamespacedName{Name: rootCAConfigMap, Namespace: rootCANamespace}
+	if err := r.APIReader.Get(ctx, rootKey, rootCA); err != nil {
+		if !errors.IsNotFound(err) {
+			log.Info("Could not read root CA ConfigMap, continuing with ingress CA only",
+				"error", err, "configmap", rootCAConfigMap, "namespace", rootCANamespace)
+		}
+	} else if rootCert, ok := rootCA.Data[rootCAKey]; ok && rootCert != "" {
+		log.Info("Adding root CA to bundle for full certificate chain")
+		caBundle = caBundle + "\n" + rootCert
+	}
+
+	existing := &corev1.ConfigMap{}
+	existingKey := types.NamespacedName{Name: ingressCAConfigMap, Namespace: r.Namespace}
+	if err := r.APIReader.Get(ctx, existingKey, existing); err != nil {
+		if !errors.IsNotFound(err) {
+			return fmt.Errorf("checking existing %s ConfigMap: %w", ingressCAConfigMap, err)
+		}
+		cm := &corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      ingressCAConfigMap,
+				Namespace: r.Namespace,
+				Labels: map[string]string{
+					"app.kubernetes.io/managed-by": "kagenti-operator",
+					"app.kubernetes.io/component":  "otel-bootstrap",
+				},
+			},
+			Data: map[string]string{caBundleKey: caBundle},
+		}
+		r.setOwnerIfAvailable(owner, cm, log)
+		if err := r.Client.Create(ctx, cm); err != nil {
+			if !errors.IsAlreadyExists(err) {
+				return fmt.Errorf("creating %s ConfigMap: %w", ingressCAConfigMap, err)
+			}
+			log.Info("ConfigMap appeared between check and create, will update", "name", ingressCAConfigMap)
+			if err := r.APIReader.Get(ctx, existingKey, existing); err != nil {
+				return fmt.Errorf("re-reading %s ConfigMap: %w", ingressCAConfigMap, err)
+			}
+		} else {
+			log.Info("Created ingress CA ConfigMap", "name", ingressCAConfigMap)
+			return nil
+		}
+	}
+
+	if existing.Data[caBundleKey] == caBundle {
+		log.Info("Ingress CA ConfigMap already up-to-date, skipping")
+		return nil
+	}
+
+	existing.Data = map[string]string{caBundleKey: caBundle}
+	if existing.Labels == nil {
+		existing.Labels = map[string]string{}
+	}
+	existing.Labels["app.kubernetes.io/managed-by"] = "kagenti-operator"
+	existing.Labels["app.kubernetes.io/component"] = "otel-bootstrap"
+	if err := r.Client.Update(ctx, existing); err != nil {
+		return fmt.Errorf("updating %s ConfigMap: %w", ingressCAConfigMap, err)
+	}
+	log.Info("Updated ingress CA ConfigMap", "name", ingressCAConfigMap)
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileCollectorConfig" kind="function">
+          <source line="272"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="isOCP" type="bool"/>
+            <param name="owner" type="*appsv1.Deployment"/>
+          </params>
+          <metrics complexity="21" lines="100"/>
+          <code><![CDATA[func (r *OtelBootstrapRunnable) reconcileCollectorConfig(ctx context.Context, log logr.Logger, isOCP bool, owner *appsv1.Deployment) error {
+	mf, err := r.discoverMLflow(ctx, log)
+	if err != nil {
+		return err
+	}
+
+	if mf.available && isOCP && r.MLflowWorkspace != "" {
+		mf.workspaceNS = r.MLflowWorkspace
+		baseURL := strings.TrimSuffix(mf.tracesURL, "/v1/traces")
+		if baseURL != "" && baseURL != mf.tracesURL {
+			expID, expErr := r.ensureMLflowExperiment(ctx, log, baseURL, mf.workspaceNS)
+			if expErr != nil {
+				log.Error(expErr, "Could not create MLflow experiment, traces may not be routed correctly",
+					"workspace", mf.workspaceNS)
+			} else {
+				mf.experimentID = expID
+				log.Info("MLflow workspace and experiment ready",
+					"workspace", mf.workspaceNS, "experimentID", expID)
+			}
+		}
+	} else if mf.available && isOCP && r.MLflowWorkspace == "" {
+		log.Info("mlflow.workspace not configured, skipping workspace and experiment headers. " +
+			"Set mlflow.workspace in Helm values for RHOAI deployments.")
+	}
+
+	phoenixAvailable := r.discoverPhoenix(ctx, log)
+
+	config, err := assembleCollectorConfig(isOCP, mf, phoenixAvailable)
+	if err != nil {
+		return fmt.Errorf("assembling collector config: %w", err)
+	}
+
+	configYAML, err := yaml.Marshal(config)
+	if err != nil {
+		return fmt.Errorf("marshalling collector config: %w", err)
+	}
+
+	configStr := string(configYAML)
+	configHash := fmt.Sprintf("%x", sha256.Sum256(configYAML))
+
+	existing := &corev1.ConfigMap{}
+	key := types.NamespacedName{Name: collectorConfigMapName, Namespace: r.Namespace}
+	if err := r.APIReader.Get(ctx, key, existing); err != nil {
+		if !errors.IsNotFound(err) {
+			return fmt.Errorf("checking existing collector ConfigMap: %w", err)
+		}
+		cm := &corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      collectorConfigMapName,
+				Namespace: r.Namespace,
+				Labels: map[string]string{
+					"app.kubernetes.io/managed-by": "kagenti-operator",
+					"app.kubernetes.io/component":  "otel-bootstrap",
+				},
+				Annotations: map[string]string{
+					restartAnnotation: configHash,
+				},
+			},
+			Data: map[string]string{configMapDataKey: configStr},
+		}
+		r.setOwnerIfAvailable(owner, cm, log)
+		if err := r.Client.Create(ctx, cm); err != nil {
+			if !errors.IsAlreadyExists(err) {
+				return fmt.Errorf("creating collector ConfigMap: %w", err)
+			}
+			log.Info("ConfigMap appeared between check and create, will update", "name", collectorConfigMapName)
+			if err := r.APIReader.Get(ctx, key, existing); err != nil {
+				return fmt.Errorf("re-reading collector ConfigMap: %w", err)
+			}
+		} else {
+			log.Info("Created OTel collector ConfigMap", "components",
+				componentSummary(mf.available, phoenixAvailable))
+			return r.rolloutRestartCollector(ctx, log, configHash)
+		}
+	}
+
+	existingHash := existing.Annotations[restartAnnotation]
+	if existingHash == configHash {
+		log.Info("OTel collector ConfigMap unchanged, skipping restart")
+		return nil
+	}
+
+	existing.Data = map[string]string{configMapDataKey: configStr}
+	if existing.Annotations == nil {
+		existing.Annotations = make(map[string]string)
+	}
+	existing.Annotations[restartAnnotation] = configHash
+	if existing.Labels == nil {
+		existing.Labels = map[string]string{}
+	}
+	existing.Labels["app.kubernetes.io/managed-by"] = "kagenti-operator"
+	existing.Labels["app.kubernetes.io/component"] = "otel-bootstrap"
+	if err := r.Client.Update(ctx, existing); err != nil {
+		return fmt.Errorf("updating collector ConfigMap: %w", err)
+	}
+	log.Info("Updated OTel collector ConfigMap", "components",
+		componentSummary(mf.available, phoenixAvailable))
+
+	return r.rolloutRestartCollector(ctx, log, configHash)
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/agentcard_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="162"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="46" lines="210"/>
+          <code><![CDATA[func (r *AgentCardReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	agentCardLogger.V(1).Info("Reconciling AgentCard", "namespacedName", req.NamespacedName)
+
+	agentCard := &agentv1alpha1.AgentCard{}
+	err := r.Get(ctx, req.NamespacedName, agentCard)
+	if err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	if !agentCard.ObjectMeta.DeletionTimestamp.IsZero() {
+		return r.handleDeletion(ctx, agentCard)
+	}
+
+	if !controllerutil.ContainsFinalizer(agentCard, AgentCardFinalizer) {
+		controllerutil.AddFinalizer(agentCard, AgentCardFinalizer)
+		if err := r.Update(ctx, agentCard); err != nil {
+			agentCardLogger.Error(err, "Failed to add finalizer to AgentCard")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	if agentCard.CreationTimestamp.After(time.Now().Add(-5 * time.Minute)) {
+		agentCardLogger.Info("AgentCard is deprecated; card data is now available via AgentRuntime status.card. Migrate to AgentRuntime-based discovery.",
+			"agentCard", agentCard.Name, "namespace", agentCard.Namespace)
+		if r.Recorder != nil {
+			r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, "Deprecated", "Reconcile",
+				"AgentCard is deprecated; card data is now available via AgentRuntime status.card. Migrate to AgentRuntime-based discovery.")
+		}
+	}
+
+	workload, err := r.getWorkload(ctx, agentCard)
+	if err != nil {
+		agentCardLogger.Error(err, "Failed to get workload", "agentCard", agentCard.Name)
+
+		var message, conditionReason string
+		switch {
+		case errors.Is(err, ErrWorkloadNotFound):
+			message = "No matching workload found"
+			conditionReason = "WorkloadNotFound"
+		case errors.Is(err, ErrNotAgentWorkload):
+			message = "Referenced resource is not an agent"
+			conditionReason = "NotAgentWorkload"
+		default:
+			message = err.Error()
+			conditionReason = "WorkloadError"
+		}
+
+		if condErr := r.updateCondition(ctx, agentCard, "Synced", metav1.ConditionFalse, conditionReason, err.Error()); condErr != nil {
+			return ctrl.Result{}, condErr
+		}
+
+		if agentCard.Spec.IdentityBinding != nil {
+			if bindErr := r.updateBindingStatus(ctx, agentCard, false, ReasonAgentNotFound, message, ""); bindErr != nil {
+				return ctrl.Result{}, bindErr
+			}
+			if r.Recorder != nil {
+				r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, ReasonAgentNotFound, "FetchAgentCard", message)
+			}
+		}
+		return ctrl.Result{RequeueAfter: 1 * time.Minute}, nil
+	}
+
+	if !workload.Ready {
+		agentCardLogger.Info("Workload not ready yet, skipping sync", "workload", workload.Name, "kind", workload.Kind)
+		if condErr := r.updateCondition(ctx, agentCard, "Synced", metav1.ConditionFalse, "WorkloadNotReady",
+			fmt.Sprintf("%s %s is not ready", workload.Kind, workload.Name)); condErr != nil {
+			return ctrl.Result{}, condErr
+		}
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	}
+
+	protocol := getWorkloadProtocol(workload.Labels)
+	if protocol == "" {
+		if condErr := r.updateCondition(ctx, agentCard, "Synced", metav1.ConditionFalse, "NoProtocol",
+			"Workload does not have a protocol.kagenti.io/<name> label"); condErr != nil {
+			return ctrl.Result{}, condErr
+		}
+		return ctrl.Result{RequeueAfter: 1 * time.Minute}, nil
+	}
+
+	service, err := r.getService(ctx, agentCard.Namespace, workload.ServiceName)
+	if err != nil {
+		agentCardLogger.Error(err, "Failed to get service", "service", workload.ServiceName)
+		if condErr := r.updateCondition(ctx, agentCard, "Synced", metav1.ConditionFalse, "ServiceNotFound", err.Error()); condErr != nil {
+			return ctrl.Result{}, condErr
+		}
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	servicePort := r.getServicePort(service)
+	serviceURL := agentcard.GetServiceURL(workload.ServiceName, agentCard.Namespace, servicePort)
+
+	// Use fetchCardData which handles both mTLS authenticated fetch and regular HTTP fetch
+	cardData, fetchResult, err := r.fetchCardData(ctx, agentCard, protocol, serviceURL, workload, service)
+	if err != nil {
+		if condErr := r.updateCondition(ctx, agentCard,
+			"Ready", metav1.ConditionFalse, "SyncFailed", "Agent card fetch failed"); condErr != nil {
+			return ctrl.Result{}, condErr
+		}
+		return ctrl.Result{RequeueAfter: 1 * time.Minute}, nil
+	}
+
+	var sigstoreResult *signature.BundleVerificationResult
+	if r.EnableSigstoreVerification && r.BundleVerifier != nil {
+		if len(fetchResult.RawSignedAgentCardJSON) > 0 {
+			var sErr error
+			sigstoreResult, sErr = r.BundleVerifier.VerifySignedAgentCard(ctx, fetchResult.RawSignedAgentCardJSON, agentCard.Spec.SigstoreVerification)
+			if sErr != nil {
+				agentCardLogger.Error(sErr, "Sigstore bundle verification error", "workload", workload.Name)
+				// M-3: Set failed result so enforcement mode can reject the card
+				sigstoreResult = &signature.BundleVerificationResult{
+					Verified: false,
+					Details:  fmt.Sprintf("infrastructure error: %s", sErr.Error()),
+				}
+				if r.Recorder != nil {
+					r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, "SigstoreVerificationFailed",
+						"VerifySigstore", "Infrastructure error during Sigstore verification: %s", sErr.Error())
+				}
+			} else if sigstoreResult != nil {
+				// P-3: Emit events for Sigstore verification
+				if sigstoreResult.Verified {
+					if r.Recorder != nil {
+						r.Recorder.Eventf(agentCard, nil, corev1.EventTypeNormal, "SigstoreVerified",
+							"VerifySigstore", "Sigstore bundle verified successfully (identity=%s, rekorLogIndex=%s)",
+							sigstoreResult.Identity, sigstoreResult.RekorLogIndex)
+					}
+				} else if !sigstoreResult.Absent {
+					if r.Recorder != nil {
+						r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, "SigstoreVerificationFailed",
+							"VerifySigstore", sigstoreResult.Details)
+					}
+				}
+			}
+		} else {
+			sigstoreResult = &signature.BundleVerificationResult{
+				Absent:   true,
+				Verified: false,
+				Details:  "only plain agent card available (no SignedAgentCard attestations); supply-chain bundle not present",
+			}
+			if r.Recorder != nil {
+				r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, "SigstoreBundleNotFound",
+					"VerifySigstore", "No Sigstore bundle found - plain agent card without attestations")
+			}
+		}
+	}
+
+	trust := r.evaluateTrust(ctx, agentCard, cardData, fetchResult, workload)
+
+	cardData.URL = serviceURL
+	cardID := r.computeCardID(cardData)
+	if cardID != "" && agentCard.Status.CardId != "" && agentCard.Status.CardId != cardID {
+		if r.Recorder != nil {
+			r.Recorder.Eventf(agentCard, nil, corev1.EventTypeWarning, "CardContentChanged", "Reconcile",
+				"Agent card content changed: previous=%s, current=%s",
+				agentCard.Status.CardId, cardID)
+		}
+		agentCardLogger.Info("Card content changed",
+			"agentCard", agentCard.Name,
+			"previousCardId", agentCard.Status.CardId,
+			"newCardId", cardID)
+	}
+
+	resolvedTargetRef := &agentv1alpha1.TargetRef{
+		APIVersion: workload.APIVersion,
+		Kind:       workload.Kind,
+		Name:       workload.Name,
+	}
+
+	if err := r.updateAgentCardStatus(ctx, agentCard, cardData, protocol, cardID,
+		resolvedTargetRef, trust.verificationResult, trust.binding, trust.identityMatch,
+		trust.isMTLSVerified, trust.verifiedReason, trust.verifiedStatus,
+		trust.verifiedMessage, trust.attestedSpiffeID, sigstoreResult); err != nil {
+		agentCardLogger.Error(err, "Failed to update AgentCard status")
+		return ctrl.Result{}, err
+	}
+
+	// Label propagation: only touches workload labels, not AgentCard status.
+	if trust.isMTLSVerified {
+		if err := r.propagateVerifiedLabel(ctx, agentCard, workload, true); err != nil {
+			agentCardLogger.Error(err, "Failed to propagate verified label to workload",
+				"workload", workload.Name, "verified", true)
+			return ctrl.Result{}, err
+		}
+	} else if r.RequireSignature {
+		if err := r.propagateSignatureLabel(ctx, agentCard.Name, workload, trust.isVerified); err != nil {
+			agentCardLogger.Error(err, "Failed to propagate signature label to workload",
+				"workload", workload.Name, "verified", trust.isVerified)
+			return ctrl.Result{}, err
+		}
+		if trust.verificationResult != nil && !trust.verificationResult.Verified && !r.SignatureAuditMode {
+			agentCardLogger.Info("Signature verification failed, rejecting agent card",
+				"workload", workload.Name,
+				"details", trust.verificationResult.Details)
+			return ctrl.Result{RequeueAfter: 1 * time.Minute}, nil
+		}
+	} else if r.EnableVerifiedFetch && r.AuthenticatedFetcher != nil {
+		if err := r.propagateVerifiedLabel(ctx, agentCard, workload, false); err != nil {
+			agentCardLogger.Error(err, "Failed to propagate verified label to workload",
+				"workload", workload.Name, "verified", false)
+			return ctrl.Result{}, err
+		}
+	}
+
+	syncPeriod := r.getSyncPeriod(agentCard)
+	agentCardLogger.V(1).Info("Successfully synced agent card",
+		"workload", workload.Name, "kind", workload.Kind, "nextSync", syncPeriod)
+
+	return ctrl.Result{RequeueAfter: syncPeriod}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/agentcard_networkpolicy_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="67"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="9" lines="42"/>
+          <code><![CDATA[func (r *AgentCardNetworkPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	networkPolicyLogger.V(1).Info("Reconciling AgentCard NetworkPolicy", "namespacedName", req.NamespacedName)
+
+	if !r.EnforceNetworkPolicies {
+		return ctrl.Result{}, nil
+	}
+
+	agentCard := &agentv1alpha1.AgentCard{}
+	err := r.Get(ctx, req.NamespacedName, agentCard)
+	if err != nil {
+		if apierrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !agentCard.ObjectMeta.DeletionTimestamp.IsZero() {
+		return r.handleDeletion(ctx, agentCard)
+	}
+
+	if !controllerutil.ContainsFinalizer(agentCard, NetworkPolicyFinalizer) {
+		controllerutil.AddFinalizer(agentCard, NetworkPolicyFinalizer)
+		if err := r.Update(ctx, agentCard); err != nil {
+			networkPolicyLogger.Error(err, "Failed to add finalizer to AgentCard")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	workloadName, podSelectorLabels, err := r.resolveWorkload(ctx, agentCard)
+	if err != nil {
+		networkPolicyLogger.Info("No workload resolved for AgentCard", "agentCard", agentCard.Name, "error", err)
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.manageNetworkPolicy(ctx, agentCard, workloadName, podSelectorLabels); err != nil {
+		networkPolicyLogger.Error(err, "Failed to manage NetworkPolicy")
+		return ctrl.Result{}, err
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/agentcard_networkpolicy_controller_test.go" language="go">
+        <function name="newNPReconciler" kind="function">
+          <source line="37"/>
+          <params>
+            <param name="enforce" type="bool"/>
+          </params>
+          <metrics complexity="1" lines="9"/>
+          <code><![CDATA[func newNPReconciler(enforce bool) *AgentCardNetworkPolicyReconciler {
+	return &AgentCardNetworkPolicyReconciler{
+		Client:                 k8sClient,
+		Scheme:                 k8sClient.Scheme(),
+		EnforceNetworkPolicies: enforce,
+		OperatorNamespace:      "kagenti-operator-system",
+		KubeAPIServerCIDRs:     []string{"10.0.0.1/32", "10.0.0.2/32"},
+	}
+}]]></code>
+        </function>
+        <function name="reconcileNP" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="reconciler" type="*AgentCardNetworkPolicyReconciler"/>
+            <param name="name" type="string"/>
+            <param name="ns" type="string"/>
+          </params>
+          <metrics complexity="1" lines="5"/>
+          <code><![CDATA[func reconcileNP(reconciler *AgentCardNetworkPolicyReconciler, name, ns string) {
+	nn := types.NamespacedName{Name: name, Namespace: ns}
+	_, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+	ExpectWithOffset(1, err).NotTo(HaveOccurred())
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/agentcardsync_controller.go" language="go">
+        <function name="ReconcileDeployment" kind="function">
+          <source line="62"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="19"/>
+          <code><![CDATA[func (r *AgentCardSyncReconciler) ReconcileDeployment(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	syncLogger.V(1).Info("Reconciling Deployment for auto-sync", "namespacedName", req.NamespacedName)
+
+	deployment := &appsv1.Deployment{}
+	if err := r.Get(ctx, req.NamespacedName, deployment); err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !r.shouldSyncWorkload(deployment.Labels) {
+		return ctrl.Result{}, nil
+	}
+
+	// Create or update AgentCard with targetRef
+	gvk := appsv1.SchemeGroupVersion.WithKind("Deployment")
+	return r.ensureAgentCard(ctx, deployment, gvk)
+}]]></code>
+        </function>
+        <function name="ReconcileStatefulSet" kind="function">
+          <source line="82"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="18"/>
+          <code><![CDATA[func (r *AgentCardSyncReconciler) ReconcileStatefulSet(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	syncLogger.V(1).Info("Reconciling StatefulSet for auto-sync", "namespacedName", req.NamespacedName)
+
+	statefulset := &appsv1.StatefulSet{}
+	if err := r.Get(ctx, req.NamespacedName, statefulset); err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !r.shouldSyncWorkload(statefulset.Labels) {
+		return ctrl.Result{}, nil
+	}
+
+	gvk := appsv1.SchemeGroupVersion.WithKind("StatefulSet")
+	return r.ensureAgentCard(ctx, statefulset, gvk)
+}]]></code>
+        </function>
+        <function name="ReconcileSandbox" kind="function">
+          <source line="101"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="4" lines="18"/>
+          <code><![CDATA[func (r *AgentCardSyncReconciler) ReconcileSandbox(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	syncLogger.V(1).Info("Reconciling Sandbox for auto-sync", "namespacedName", req.NamespacedName)
+
+	sbx := &unstructured.Unstructured{}
+	sbx.SetGroupVersionKind(sandboxGVK)
+	if err := r.Get(ctx, req.NamespacedName, sbx); err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !r.shouldSyncWorkload(sbx.GetLabels()) {
+		return ctrl.Result{}, nil
+	}
+
+	return r.ensureAgentCard(ctx, sbx, sandboxGVK)
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="443"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (a *deploymentReconcilerAdapter) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return a.ReconcileDeployment(ctx, req)
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="451"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (a *statefulSetReconcilerAdapter) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return a.ReconcileStatefulSet(ctx, req)
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="459"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (a *sandboxReconcilerAdapter) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return a.ReconcileSandbox(ctx, req)
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/agentruntime_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="148"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="31" lines="186"/>
+          <code><![CDATA[func (r *AgentRuntimeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling AgentRuntime", "namespacedName", req.NamespacedName)
+
+	// 1. Fetch the AgentRuntime CR
+	rt := &agentv1alpha1.AgentRuntime{}
+	if err := r.Get(ctx, req.NamespacedName, rt); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	rt.Status.ObservedGeneration = rt.Generation
+
+	// 2. Handle deletion
+	if !rt.DeletionTimestamp.IsZero() {
+		return r.handleDeletion(ctx, rt)
+	}
+
+	// 3. Ensure finalizer
+	if !controllerutil.ContainsFinalizer(rt, AgentRuntimeFinalizer) {
+		controllerutil.AddFinalizer(rt, AgentRuntimeFinalizer)
+		if err := r.Update(ctx, rt); err != nil {
+			logger.Error(err, "Failed to add finalizer")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// 4. Resolve targetRef (existence check)
+	if err := r.resolveTargetRef(ctx, rt); err != nil {
+		logger.Error(err, "Failed to resolve targetRef")
+		r.updateErrorStatus(ctx, req.NamespacedName, ConditionTypeTargetResolved, "TargetNotFound", err.Error())
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "TargetNotFound",
+				"ResolveTarget", err.Error())
+		}
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	r.setCondition(rt, ConditionTypeTargetResolved, metav1.ConditionTrue, "TargetFound",
+		fmt.Sprintf("%s %s resolved", rt.Spec.TargetRef.Kind, rt.Spec.TargetRef.Name))
+
+	// 4.1. Complete two-phase Sandbox restart if pending.
+	if rt.Spec.TargetRef.Kind == KindSandbox {
+		if result, done, err := r.completeSandboxRestart(ctx, rt); done {
+			return result, err
+		}
+	}
+
+	// 4.5. Ensure required authbridge ConfigMaps exist in the namespace.
+	// Copies templates from kagenti-system if missing, matching the backend's
+	// _ensure_authbridge_configmaps() semantics (create-if-not-exists).
+	if err := r.ensureNamespaceConfigMaps(ctx, rt.Namespace); err != nil {
+		logger.Error(err, "Failed to ensure namespace ConfigMaps")
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "ConfigMapEnsureError",
+				"EnsureConfigMaps", err.Error())
+		}
+	}
+
+	// 4.5b. Ensure spiffe-helper-config CM is derived from PlatformConfig.
+	// Unlike template CMs above, this always overwrites to keep PlatformConfig
+	// as the single source of truth.
+	if err := r.ensureSpiffeHelperConfigMap(ctx, rt.Namespace); err != nil {
+		logger.Error(err, "Failed to ensure spiffe-helper-config")
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "ConfigMapEnsureError",
+				"EnsureSpiffeHelperConfig", err.Error())
+		}
+		r.updateErrorStatus(ctx, req.NamespacedName, ConditionTypeReady, "SpiffeHelperConfigError", err.Error())
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	// 4.6. Ensure namespace has Istio ambient mesh labels for ztunnel mTLS.
+	istioLabeled, istioErr := r.ensureIstioMeshLabels(ctx, rt.Namespace)
+	switch {
+	case istioErr != nil:
+		logger.Error(istioErr, "Failed to ensure Istio mesh labels")
+		r.setCondition(rt, ConditionTypeIstioMeshEnrolled, metav1.ConditionFalse, "PatchFailed", istioErr.Error())
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "IstioMeshLabelError",
+				"EnsureIstioMesh", istioErr.Error())
+		}
+	case istioLabeled:
+		r.setCondition(rt, ConditionTypeIstioMeshEnrolled, metav1.ConditionTrue, "NamespaceLabeled",
+			fmt.Sprintf("Namespace %s enrolled in Istio ambient mesh", rt.Namespace))
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeNormal, "IstioMeshEnrolled",
+				"EnsureIstioMesh", "Namespace %s labeled for Istio ambient mesh", rt.Namespace)
+		}
+	default:
+		r.setCondition(rt, ConditionTypeIstioMeshEnrolled, metav1.ConditionFalse, "OptedOut",
+			fmt.Sprintf("Namespace %s opted out of Istio mesh enrollment", rt.Namespace))
+	}
+
+	// 4.7. Evaluate MTLSReady condition based on resolved mTLSMode and SPIRE availability.
+	r.evaluateMTLSReady(ctx, rt)
+
+	// 4.8. Ensure SCC RoleBinding exists in the namespace.
+	// Creates a RoleBinding granting all ServiceAccounts in the namespace
+	// access to the kagenti-authbridge SCC. No-op on non-OpenShift clusters.
+	// On OpenShift, a transient failure is retried via requeue to prevent
+	// agent pods from failing with SCC violations at runtime.
+	if err := r.ensureNamespaceSCCBinding(ctx, rt.Namespace); err != nil {
+		logger.Error(err, "Failed to ensure SCC RoleBinding")
+		if r.Recorder != nil {
+			r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "SCCBindingError",
+				"EnsureSCCBinding", err.Error())
+		}
+		r.updateErrorStatus(ctx, req.NamespacedName, ConditionTypeReady, "SCCBindingError", err.Error())
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	// 5. Compute config hash from merged configuration (cluster → namespace)
+	configResult, err := ComputeConfigHash(ctx, r.uncachedReader(), rt.Namespace)
+	if err != nil {
+		logger.Error(err, "Failed to compute config hash")
+		r.updateErrorStatus(ctx, req.NamespacedName, ConditionTypeReady, "ConfigHashError", err.Error())
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	// Surface config resolution warnings (e.g., multiple namespace defaults ConfigMaps)
+	if len(configResult.Warnings) > 0 {
+		r.setCondition(rt, ConditionTypeConfigResolved, metav1.ConditionTrue, "ConfigWarning",
+			strings.Join(configResult.Warnings, "; "))
+		if r.Recorder != nil {
+			for _, w := range configResult.Warnings {
+				r.Recorder.Eventf(rt, nil, corev1.EventTypeWarning, "ConfigWarning",
+					"ResolveConfig", w)
+			}
+		}
+	} else {
+		r.setCondition(rt, ConditionTypeConfigResolved, metav1.ConditionTrue, "ConfigResolved",
+			"Configuration resolved successfully")
+	}
+
+	// 5.5. Card discovery phase: fetch agent card from Service endpoint
+	r.fetchAndUpdateCard(ctx, rt)
+
+	// 6. Apply labels and annotations to the target workload
+	if err := r.applyWorkloadConfig(ctx, rt, configResult.Hash); err != nil {
+		logger.Error(err, "Failed to apply workload config")
+		r.updateErrorStatus(ctx, req.NamespacedName, ConditionTypeReady, "ConfigApplyError", err.Error())
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	// 6.5. Discover linked skills from workload annotation (set by kagenti backend or user)
+	fg := r.getFeatureGates()
+	var linkedSkills []string
+	if fg.SkillDiscovery {
+		linkedSkills = r.readLinkedSkills(ctx, rt)
+	}
+
+	// 7. Count configured pods
+	configuredPods, err := r.countConfiguredPods(ctx, rt)
+	if err != nil {
+		logger.V(1).Info("Failed to count configured pods", "error", err)
+	}
+
+	// 8. Update status (retry on conflict to preserve all conditions computed above)
+	rt.Status.ConfiguredPods = configuredPods
+	r.setCondition(rt, ConditionTypeReady, metav1.ConditionTrue, "Configured",
+		fmt.Sprintf("Workload %s configured with config-hash %s", rt.Spec.TargetRef.Name, configResult.Hash[:12]))
+	if fg.SkillDiscovery {
+		rt.Status.LinkedSkills = linkedSkills
+	} else {
+		rt.Status.LinkedSkills = nil
+	}
+	desired := rt.Status.DeepCopy()
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if err := r.Get(ctx, req.NamespacedName, rt); err != nil {
+			return err
+		}
+		rt.Status = *desired // safe: this controller is the sole status owner
+		return r.Status().Update(ctx, rt)
+	}); err != nil {
+		logger.Error(err, "Failed to update status")
+		return ctrl.Result{}, err
+	}
+
+	if r.Recorder != nil {
+		r.Recorder.Eventf(rt, nil, corev1.EventTypeNormal, "Configured",
+			"ApplyConfig", "Applied config to %s %s", rt.Spec.TargetRef.Kind, rt.Spec.TargetRef.Name)
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/authbridgeconfig_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="15" lines="79"/>
+          <code><![CDATA[func (r *AuthbridgeConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+
+	ns := &corev1.Namespace{}
+	if err := r.Get(ctx, req.NamespacedName, ns); err != nil {
+		if apierrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if ns.Labels[labelKagentiEnabled] != "true" {
+		return ctrl.Result{}, nil
+	}
+
+	if ns.DeletionTimestamp != nil {
+		return ctrl.Result{}, nil
+	}
+
+	desired := r.buildConfigMapData()
+
+	cm := &corev1.ConfigMap{}
+	err := r.Get(ctx, client.ObjectKey{Namespace: ns.Name, Name: authbridgeConfigCM}, cm)
+	if apierrors.IsNotFound(err) {
+		cm = &corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      authbridgeConfigCM,
+				Namespace: ns.Name,
+				Labels: map[string]string{
+					"app.kubernetes.io/managed-by": "kagenti-operator",
+					LabelNamespaceDefaults:         "true",
+				},
+			},
+			Data: desired,
+		}
+		if createErr := r.Create(ctx, cm); createErr != nil {
+			if apierrors.IsAlreadyExists(createErr) {
+				// Race: cache was stale. Re-fetch and fall through to update.
+				if getErr := r.Get(ctx, client.ObjectKey{Namespace: ns.Name, Name: authbridgeConfigCM}, cm); getErr != nil {
+					return ctrl.Result{}, getErr
+				}
+			} else {
+				logger.Error(createErr, "Failed to create authbridge-config", "namespace", ns.Name)
+				return ctrl.Result{}, createErr
+			}
+		} else {
+			logger.Info("Created authbridge-config", "namespace", ns.Name)
+			return ctrl.Result{}, nil
+		}
+	} else if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Update existing ConfigMap
+	if cm.Labels == nil {
+		cm.Labels = make(map[string]string)
+	}
+	cm.Labels["app.kubernetes.io/managed-by"] = "kagenti-operator"
+	cm.Labels[LabelNamespaceDefaults] = "true"
+	if cm.Data == nil {
+		cm.Data = make(map[string]string)
+	}
+	// Fill in defaults only for keys that are missing or empty; preserve any
+	// explicitly-set per-namespace value (e.g. KEYCLOAK_REALM). This ConfigMap
+	// is a namespace-defaults source (kagenti.io/defaults=true), so defaults
+	// must not clobber a value provided by an operator/admin/CI. See issue #433.
+	for k, v := range desired {
+		if existing, ok := cm.Data[k]; ok && existing != "" {
+			continue
+		}
+		cm.Data[k] = v
+	}
+	if updateErr := r.Update(ctx, cm); updateErr != nil {
+		logger.Error(updateErr, "Failed to update authbridge-config", "namespace", ns.Name)
+		return ctrl.Result{}, updateErr
+	}
+	logger.Info("Updated authbridge-config", "namespace", ns.Name)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/authbridgeconfig_controller_test.go" language="go">
+        <function name="TestAuthbridgeConfigReconciler_Reconcile" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="16" lines="156"/>
+          <code><![CDATA[func TestAuthbridgeConfigReconciler_Reconcile(t *testing.T) {
+	ctx := context.Background()
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Name: authbridgeConfigTestNamespace}}
+
+	getCM := func(t *testing.T, c client.Client) *corev1.ConfigMap {
+		t.Helper()
+		cm := &corev1.ConfigMap{}
+		if err := c.Get(ctx, client.ObjectKey{Namespace: authbridgeConfigTestNamespace, Name: authbridgeConfigCM}, cm); err != nil {
+			t.Fatalf("get authbridge-config: %v", err)
+		}
+		return cm
+	}
+
+	cases := []struct {
+		name  string
+		objs  []client.Object
+		check func(t *testing.T, c client.Client)
+	}{
+		{
+			// Regression for #433: an explicitly-set per-namespace realm must
+			// survive reconciliation rather than being reset to the platform default.
+			name: "preserves explicitly-set KEYCLOAK_REALM on existing ConfigMap",
+			objs: []client.Object{
+				kagentiEnabledNamespace(authbridgeConfigTestNamespace),
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      authbridgeConfigCM,
+						Namespace: authbridgeConfigTestNamespace,
+					},
+					Data: map[string]string{
+						"KEYCLOAK_REALM":   "tx-e2e",
+						"KEYCLOAK_URL":     "https://keycloak.example",
+						"CLIENT_AUTH_TYPE": "client-secret",
+					},
+				},
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := getCM(t, c)
+				if got := cm.Data["KEYCLOAK_REALM"]; got != "tx-e2e" {
+					t.Fatalf("KEYCLOAK_REALM = %q, want %q (explicit per-namespace value must be preserved)", got, "tx-e2e")
+				}
+			},
+		},
+		{
+			name: "creates ConfigMap with platform defaults when none exists",
+			objs: []client.Object{
+				kagentiEnabledNamespace(authbridgeConfigTestNamespace),
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := getCM(t, c)
+				if got := cm.Data["KEYCLOAK_REALM"]; got != "kagenti" {
+					t.Fatalf("KEYCLOAK_REALM = %q, want platform default %q", got, "kagenti")
+				}
+				if got := cm.Data["KEYCLOAK_URL"]; got == "" {
+					t.Fatalf("KEYCLOAK_URL should be populated from platform defaults, got empty")
+				}
+				if cm.Labels["app.kubernetes.io/managed-by"] != "kagenti-operator" {
+					t.Fatalf("missing managed-by label, got %v", cm.Labels)
+				}
+				if cm.Labels[LabelNamespaceDefaults] != "true" {
+					t.Fatalf("missing %s label, got %v", LabelNamespaceDefaults, cm.Labels)
+				}
+			},
+		},
+		{
+			name: "fills missing/empty keys without overwriting present ones",
+			objs: []client.Object{
+				kagentiEnabledNamespace(authbridgeConfigTestNamespace),
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      authbridgeConfigCM,
+						Namespace: authbridgeConfigTestNamespace,
+					},
+					Data: map[string]string{
+						"KEYCLOAK_REALM":   "tx-e2e", // explicit, non-empty -> keep
+						"CLIENT_AUTH_TYPE": "",       // empty -> should be filled
+					},
+				},
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := getCM(t, c)
+				if got := cm.Data["KEYCLOAK_REALM"]; got != "tx-e2e" {
+					t.Fatalf("KEYCLOAK_REALM = %q, want %q (preserved)", got, "tx-e2e")
+				}
+				if got := cm.Data["KEYCLOAK_URL"]; got == "" {
+					t.Fatalf("KEYCLOAK_URL (missing key) should be filled with default, got empty")
+				}
+				if got := cm.Data["CLIENT_AUTH_TYPE"]; got != "client-secret" {
+					t.Fatalf("CLIENT_AUTH_TYPE = %q, want empty value filled with default %q", got, "client-secret")
+				}
+			},
+		},
+		{
+			name: "stamps ownership labels on an externally-created ConfigMap",
+			objs: []client.Object{
+				kagentiEnabledNamespace(authbridgeConfigTestNamespace),
+				&corev1.ConfigMap{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      authbridgeConfigCM,
+						Namespace: authbridgeConfigTestNamespace,
+					},
+					Data: map[string]string{"KEYCLOAK_REALM": "tx-e2e"},
+				},
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := getCM(t, c)
+				if cm.Labels["app.kubernetes.io/managed-by"] != "kagenti-operator" {
+					t.Fatalf("missing managed-by label, got %v", cm.Labels)
+				}
+				if cm.Labels[LabelNamespaceDefaults] != "true" {
+					t.Fatalf("missing %s label, got %v", LabelNamespaceDefaults, cm.Labels)
+				}
+			},
+		},
+		{
+			name: "created ConfigMap has no SPIRE_ENABLED key",
+			objs: []client.Object{
+				kagentiEnabledNamespace(authbridgeConfigTestNamespace),
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := getCM(t, c)
+				if _, ok := cm.Data["SPIRE_ENABLED"]; ok {
+					t.Fatalf("SPIRE_ENABLED should not be present in authbridge-config, got %v", cm.Data)
+				}
+			},
+		},
+		{
+			name: "skips namespace without kagenti-enabled label",
+			objs: []client.Object{
+				&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: authbridgeConfigTestNamespace}},
+			},
+			check: func(t *testing.T, c client.Client) {
+				cm := &corev1.ConfigMap{}
+				err := c.Get(ctx, client.ObjectKey{Namespace: authbridgeConfigTestNamespace, Name: authbridgeConfigCM}, cm)
+				if err == nil {
+					t.Fatalf("expected no authbridge-config to be created for non-kagenti-enabled namespace")
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			scheme := clientRegistrationTestScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(tc.objs...).Build()
+			r := &AuthbridgeConfigReconciler{
+				Client:   c,
+				Platform: authbridgeTestPlatform(),
+			}
+			if _, err := r.Reconcile(ctx, req); err != nil {
+				t.Fatalf("Reconcile: %v", err)
+			}
+			tc.check(t, c)
+		})
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/clientregistration_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="123"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="16" lines="92"/>
+          <code><![CDATA[func (r *ClientRegistrationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+
+	globalOn, clientRegGate, injectTools, err := readClusterFeatureGates(ctx, r.Client)
+	if err != nil {
+		logger.Error(err, "read cluster feature gates")
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+	if !globalOn || !clientRegGate {
+		logger.V(1).Info("skipping operator client registration: cluster feature gates disabled injection")
+		return ctrl.Result{}, nil
+	}
+
+	dep := &appsv1.Deployment{}
+	err = r.Get(ctx, req.NamespacedName, dep)
+	if err == nil {
+		return r.reconcileOne(ctx, dep, injectTools, dep.Name, &dep.Spec.Template,
+			func(ctx context.Context) error {
+				return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+					d := &appsv1.Deployment{}
+					if err := r.Get(ctx, req.NamespacedName, d); err != nil {
+						return err
+					}
+					if !injectKeycloakClientCredentialsAnnotation(&d.Spec.Template, keycloakClientCredentialsSecretName(d.Namespace, d.Name)) {
+						return nil
+					}
+					return r.Update(ctx, d)
+				})
+			})
+	} else if !apierrors.IsNotFound(err) {
+		return ctrl.Result{}, err
+	}
+
+	sts := &appsv1.StatefulSet{}
+	err = r.Get(ctx, req.NamespacedName, sts)
+	if err == nil {
+		return r.reconcileOne(ctx, sts, injectTools, sts.Name, &sts.Spec.Template,
+			func(ctx context.Context) error {
+				return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+					s := &appsv1.StatefulSet{}
+					if err := r.Get(ctx, req.NamespacedName, s); err != nil {
+						return err
+					}
+					if !injectKeycloakClientCredentialsAnnotation(&s.Spec.Template, keycloakClientCredentialsSecretName(s.Namespace, s.Name)) {
+						return nil
+					}
+					return r.Update(ctx, s)
+				})
+			})
+	} else if !apierrors.IsNotFound(err) {
+		return ctrl.Result{}, err
+	}
+
+	sbx := &unstructured.Unstructured{}
+	sbx.SetGroupVersionKind(sandboxGVK)
+	if err = r.Get(ctx, req.NamespacedName, sbx); err != nil {
+		if apierrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+	podLabels, _, _ := unstructured.NestedStringMap(sbx.Object, "spec", "podTemplate", "metadata", "labels")
+	podAnnotations, _, _ := unstructured.NestedStringMap(sbx.Object, "spec", "podTemplate", "metadata", "annotations")
+	saName, _, _ := unstructured.NestedString(sbx.Object, "spec", "podTemplate", "spec", "serviceAccountName")
+	syntheticTemplate := &corev1.PodTemplateSpec{
+		ObjectMeta: metav1.ObjectMeta{Labels: podLabels, Annotations: podAnnotations},
+		Spec:       corev1.PodSpec{ServiceAccountName: saName},
+	}
+	return r.reconcileOne(ctx, sbx, injectTools, sbx.GetName(), syntheticTemplate,
+		func(ctx context.Context) error {
+			return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+				fresh := &unstructured.Unstructured{}
+				fresh.SetGroupVersionKind(sandboxGVK)
+				if err := r.Get(ctx, req.NamespacedName, fresh); err != nil {
+					return err
+				}
+				secretName := keycloakClientCredentialsSecretName(fresh.GetNamespace(), fresh.GetName())
+				annotations, _, _ := unstructured.NestedStringMap(fresh.Object, "spec", "podTemplate", "metadata", "annotations")
+				if annotations != nil && annotations[AnnotationKeycloakClientSecretName] == secretName {
+					return nil
+				}
+				if annotations == nil {
+					annotations = map[string]string{}
+				}
+				annotations[AnnotationKeycloakClientSecretName] = secretName
+				if err := unstructured.SetNestedStringMap(fresh.Object, annotations, "spec", "podTemplate", "metadata", "annotations"); err != nil {
+					return fmt.Errorf("setting podTemplate annotations: %w", err)
+				}
+				return r.Update(ctx, fresh)
+			})
+		})
+}]]></code>
+        </function>
+        <function name="reconcileOne" kind="function">
+          <source line="216"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="owner" type="client.Object"/>
+            <param name="injectTools" type="bool"/>
+            <param name="workloadName" type="string"/>
+            <param name="template" type="*corev1.PodTemplateSpec"/>
+            <param name="patchTemplate" type="func(context.Context) error"/>
+          </params>
+          <metrics complexity="27" lines="173"/>
+          <code><![CDATA[func (r *ClientRegistrationReconciler) reconcileOne(
+	ctx context.Context,
+	owner client.Object,
+	injectTools bool,
+	workloadName string,
+	template *corev1.PodTemplateSpec,
+	patchTemplate func(context.Context) error,
+) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	labels := template.Labels
+	if reason := keycloakClientCredentialsSkipReason(labels, injectTools); reason != "" {
+		logger.Info("skipping operator client registration for workload",
+			"namespace", owner.GetNamespace(),
+			"workload", workloadName,
+			"reason", reason)
+		return ctrl.Result{}, nil
+	}
+
+	ns := owner.GetNamespace()
+
+	ab, err := readAuthbridgeConfigMap(ctx, r.uncachedReader(), ns)
+	if err != nil {
+		logger.Error(err, "read authbridge-config")
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+	if ab.KeycloakURL == "" || ab.KeycloakRealm == "" {
+		logger.Info("waiting for KEYCLOAK_URL/KEYCLOAK_REALM in authbridge-config", "namespace", ns)
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	spireEnabled := r.SpireTrustDomain != ""
+	clientName := ns + "/" + workloadName
+	clientID, err := resolveKeycloakClientID(ns, workloadName, template.Spec.ServiceAccountName, spireEnabled, r.SpireTrustDomain)
+	if err != nil {
+		logger.Info("cannot resolve Keycloak client id yet", "reason", err.Error())
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	authType := strings.TrimSpace(ab.ClientAuthType)
+	if authType == "" {
+		authType = "client-secret"
+	}
+	tokenExch := strings.TrimSpace(ab.KeycloakTokenExchangeEnabled) != "false"
+	audienceScopeOn := strings.TrimSpace(ab.KeycloakAudienceScopeEnabled) != "false"
+
+	kc := keycloak.Admin{BaseURL: ab.KeycloakURL, HTTPClient: keycloak.DefaultHTTPClient()}
+	var token string
+
+	// Authenticate to Keycloak: use JWT-SVID if enabled, otherwise admin credentials
+	if r.UseSpiffeAuth {
+		// SPIFFE authentication path
+		// Validate OperatorClientID before file I/O to fail fast on misconfiguration
+		if r.OperatorClientID == "" {
+			err := fmt.Errorf("OperatorClientID not configured")
+			logger.Error(err, "SPIFFE auth requires OperatorClientID")
+			if r.Recorder != nil {
+				r.Recorder.Event(owner, corev1.EventTypeWarning, "OperatorClientIDMissing",
+					"UseSpiffeAuth=true but OperatorClientID is empty. Check operator configuration.")
+			}
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+
+		jwtSVIDPath := r.JWTSVIDPath
+		if jwtSVIDPath == "" {
+			jwtSVIDPath = "/opt/jwt_svid.token"
+		}
+
+		// Path traversal protection: only allow reading from designated directories
+		cleanPath := filepath.Clean(jwtSVIDPath)
+		if !strings.HasPrefix(cleanPath, "/opt/") && !strings.HasPrefix(cleanPath, "/var/run/secrets/") {
+			err := fmt.Errorf("JWT-SVID path %q outside allowed directories (/opt/, /var/run/secrets/)", jwtSVIDPath)
+			logger.Error(err, "invalid JWT-SVID path")
+			if r.Recorder != nil {
+				r.Recorder.Eventf(owner, corev1.EventTypeWarning, "InvalidJWTSVIDPath",
+					"JWT-SVID path %q rejected: must be under /opt/ or /var/run/secrets/", jwtSVIDPath)
+			}
+			return ctrl.Result{}, err // fail permanently on config error
+		}
+
+		jwtSVID, err := os.ReadFile(cleanPath)
+		if err != nil {
+			logger.Error(err, "read JWT-SVID failed", "path", cleanPath)
+			if r.Recorder != nil {
+				r.Recorder.Eventf(owner, corev1.EventTypeWarning, "JWTSVIDReadFailed",
+					"Failed to read JWT-SVID from %s: %v. Check spiffe-helper sidecar configuration.", cleanPath, err)
+			}
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+
+		// WARNING: JWT-SVID is a bearer token - must never appear in logs or error messages
+		// to prevent token exposure. All code paths must handle jwtSVID as sensitive data.
+		token, err = kc.JWTSVIDGrantToken(ctx, ab.KeycloakRealm, r.OperatorClientID, string(jwtSVID))
+		if err != nil {
+			logger.Error(err, "Keycloak JWT-SVID authentication failed")
+			if r.Recorder != nil {
+				r.Recorder.Event(owner, corev1.EventTypeWarning, "KeycloakAuthFailed",
+					"Failed to authenticate to Keycloak with JWT-SVID. Check SPIFFE IdP configuration in Keycloak.")
+			}
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+		logger.V(1).Info("authenticated with JWT-SVID", "clientId", r.OperatorClientID)
+	} else {
+		// Admin credentials path (legacy)
+		adminUser, adminPass, err := r.resolveKeycloakAdminCredentials(ctx)
+		if err != nil {
+			if apierrors.IsNotFound(err) {
+				logger.Info("waiting for Keycloak admin secret")
+				return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+			}
+			return ctrl.Result{}, err
+		}
+		if adminUser == "" || adminPass == "" {
+			logger.Info("Keycloak admin secret missing credentials")
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+		if r.KeycloakAdminTokenCache != nil {
+			token, err = r.KeycloakAdminTokenCache.Token(ctx, &kc, adminUser, adminPass)
+		} else {
+			token, err = kc.PasswordGrantToken(ctx, adminUser, adminPass)
+		}
+		if err != nil {
+			logger.Error(err, "Keycloak admin token failed")
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+		logger.V(1).Info("authenticated with admin credentials")
+	}
+	agentClientUUID, clientSecret, err := kc.RegisterOrFetchClientWithToken(ctx, token, keycloak.ClientRegistrationParams{
+		Realm:               ab.KeycloakRealm,
+		ClientID:            clientID,
+		ClientName:          clientName,
+		ClientAuthType:      authType,
+		SpiffeIDPAlias:      ab.SpiffeIDPAlias,
+		TokenExchangeEnable: tokenExch,
+	})
+	if err != nil {
+		logger.Error(err, "Keycloak client registration failed", "clientId", clientID)
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	if err := kc.EnsureAudienceScope(ctx, token, keycloak.AudienceParams{
+		Realm:                ab.KeycloakRealm,
+		ClientName:           clientName,
+		AudienceClientID:     clientID,
+		PlatformClientIDs:    parsePlatformClientIDs(ab.PlatformClientIDs),
+		AudienceScopeEnabled: audienceScopeOn,
+		AgentClientUUID:      agentClientUUID,
+	}); err != nil {
+		logger.Error(err, "Keycloak audience scope management failed (credentials will still be written)",
+			"clientId", clientID)
+	}
+
+	// In federated-jwt mode pass an empty clientSecret so ensureClientCredentialsSecret
+	// writes only client-id.txt (not client-secret.txt). The inbound jwt-validation
+	// plugin in AuthBridge reads client-id.txt to determine the expected audience; without
+	// it, all inbound requests to the agent are rejected with 503 indefinitely.
+	secretName := keycloakClientCredentialsSecretName(ns, workloadName)
+	credSecret := clientSecret
+	if authType == "federated-jwt" {
+		credSecret = ""
+	}
+	if err := r.ensureClientCredentialsSecret(ctx, owner, secretName, clientID, credSecret); err != nil {
+		logger.Error(err, "ensure client credentials secret")
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+	if err := patchTemplate(ctx); err != nil {
+		logger.Error(err, "patch workload pod template")
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	logger.Info("operator client registration applied",
+		"workload", workloadName, "namespace", ns, "secret", secretName)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/clientregistration_controller_test.go" language="go">
+        <function name="TestClientRegistrationReconciler_Reconcile" kind="function">
+          <source line="235"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="24" lines="185"/>
+          <code><![CDATA[func TestClientRegistrationReconciler_Reconcile(t *testing.T) {
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: clientRegistrationTestNamespace, Name: clientRegistrationTestDeploymentName}}
+	requeue := 30 * time.Second
+	ctx := context.Background()
+
+	globalOffGates := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: ClusterDefaultsNamespace,
+			Name:      ClusterFeatureGatesConfigMapName,
+		},
+		Data: map[string]string{
+			"gates.yaml": "globalEnabled: false\nclientRegistration: true\ninjectTools: false\n",
+		},
+	}
+
+	reconcileCases := []struct {
+		name        string
+		objs        []client.Object
+		wantRequeue time.Duration
+		check       func(t *testing.T, c client.Client)
+	}{
+		{
+			name: "feature gates disable client registration",
+			objs: []client.Object{
+				clusterFeatureGatesConfigMap(false),
+				testDeploymentForClientReg(),
+			},
+			check: func(t *testing.T, c client.Client) {
+				dep := &appsv1.Deployment{}
+				if err := c.Get(ctx, req.NamespacedName, dep); err != nil {
+					t.Fatal(err)
+				}
+				if dep.Spec.Template.Annotations != nil && dep.Spec.Template.Annotations[AnnotationKeycloakClientSecretName] != "" {
+					t.Fatalf("expected no credentials annotation when gates off, got %v", dep.Spec.Template.Annotations)
+				}
+			},
+		},
+		{
+			name: "global feature gate disabled skips before workload fetch",
+			objs: []client.Object{globalOffGates},
+		},
+		{
+			name: "deployment and statefulset not found",
+			objs: []client.Object{clusterFeatureGatesConfigMap(true)},
+		},
+		{
+			name: "missing authbridge config waits with requeue",
+			objs: []client.Object{
+				clusterFeatureGatesConfigMap(true),
+				testDeploymentForClientReg(),
+			},
+			wantRequeue: requeue,
+		},
+		{
+			name: "missing keycloak-initial-admin secret waits with requeue",
+			objs: []client.Object{
+				clusterFeatureGatesConfigMap(true),
+				testDeploymentForClientReg(),
+				authbridgeConfigMapForTest(clientRegistrationTestNamespace, "https://keycloak.example"),
+			},
+			wantRequeue: requeue,
+		},
+	}
+
+	for _, tc := range reconcileCases {
+		t.Run(tc.name, func(t *testing.T) {
+			scheme := clientRegistrationTestScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(tc.objs...).Build()
+			r := &ClientRegistrationReconciler{
+				Client:                       c,
+				Scheme:                       scheme,
+				OperatorNamespace:            clientRegistrationTestOperatorNS,
+				KeycloakAdminSecretNamespace: clientRegistrationTestKeycloakNS,
+			}
+			res, err := r.Reconcile(ctx, req)
+			if err != nil {
+				t.Fatalf("Reconcile: %v", err)
+			}
+			if tc.wantRequeue != 0 {
+				if res.RequeueAfter != tc.wantRequeue {
+					t.Fatalf("got RequeueAfter=%v, want %v", res.RequeueAfter, tc.wantRequeue)
+				}
+			} else if res != (ctrl.Result{}) {
+				t.Fatalf("got %#v, want zero ctrl.Result", res)
+			}
+			if tc.check != nil {
+				tc.check(t, c)
+			}
+		})
+	}
+
+	t.Run("spireEnabled derived from SpireTrustDomain not from CM", func(t *testing.T) {
+		srv := startTestKeycloakServer(t)
+		defer srv.Close()
+
+		scheme := clientRegistrationTestScheme(t)
+		dep := testDeploymentForClientReg()
+		dep.Spec.Template.Spec.ServiceAccountName = "mysa"
+		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+			clusterFeatureGatesConfigMap(true),
+			dep,
+			authbridgeConfigMapForTest(clientRegistrationTestNamespace, srv.URL),
+			keycloakAdminSecretForTest(clientRegistrationTestKeycloakNS),
+		).Build()
+		r := &ClientRegistrationReconciler{
+			Client:                       c,
+			Scheme:                       scheme,
+			OperatorNamespace:            clientRegistrationTestOperatorNS,
+			KeycloakAdminSecretNamespace: clientRegistrationTestKeycloakNS,
+			SpireTrustDomain:             "example.org",
+		}
+		res, err := r.Reconcile(ctx, req)
+		if err != nil || res != (ctrl.Result{}) {
+			t.Fatalf("got (%v, %v), want (zero Result, nil)", res, err)
+		}
+
+		secretName := keycloakClientCredentialsSecretName(clientRegistrationTestNamespace, clientRegistrationTestDeploymentName)
+		sec := &corev1.Secret{}
+		if err := c.Get(ctx, types.NamespacedName{Namespace: clientRegistrationTestNamespace, Name: secretName}, sec); err != nil {
+			t.Fatal(err)
+		}
+		clientID := string(sec.Data["client-id.txt"])
+		if clientID == "" && sec.StringData != nil {
+			clientID = sec.StringData["client-id.txt"]
+		}
+		want := "spiffe://example.org/ns/" + clientRegistrationTestNamespace + "/sa/mysa"
+		if clientID != want {
+			t.Fatalf("client-id=%q, want SPIFFE URI %q", clientID, want)
+		}
+	})
+
+	t.Run("happy path registers client patches deployment and creates secret", func(t *testing.T) {
+		srv := startTestKeycloakServer(t)
+		defer srv.Close()
+
+		scheme := clientRegistrationTestScheme(t)
+		dep := testDeploymentForClientReg()
+		c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+			clusterFeatureGatesConfigMap(true),
+			dep,
+			authbridgeConfigMapForTest(clientRegistrationTestNamespace, srv.URL),
+			keycloakAdminSecretForTest(clientRegistrationTestKeycloakNS),
+		).Build()
+		r := &ClientRegistrationReconciler{
+			Client:                       c,
+			Scheme:                       scheme,
+			OperatorNamespace:            clientRegistrationTestOperatorNS,
+			KeycloakAdminSecretNamespace: clientRegistrationTestKeycloakNS,
+		}
+		res, err := r.Reconcile(ctx, req)
+		if err != nil || res != (ctrl.Result{}) {
+			t.Fatalf("got (%v, %v), want (zero Result, nil)", res, err)
+		}
+
+		secretName := keycloakClientCredentialsSecretName(clientRegistrationTestNamespace, clientRegistrationTestDeploymentName)
+		got := &appsv1.Deployment{}
+		if err := c.Get(ctx, req.NamespacedName, got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Spec.Template.Annotations == nil || got.Spec.Template.Annotations[AnnotationKeycloakClientSecretName] != secretName {
+			t.Fatalf("pod template annotation: %#v", got.Spec.Template.Annotations)
+		}
+
+		sec := &corev1.Secret{}
+		secKey := types.NamespacedName{Namespace: clientRegistrationTestNamespace, Name: secretName}
+		if err := c.Get(ctx, secKey, sec); err != nil {
+			t.Fatal(err)
+		}
+		// Fake client may leave credential keys in StringData (like an apiserver write path) instead of Data.
+		clientID := string(sec.Data["client-id.txt"])
+		if clientID == "" && sec.StringData != nil {
+			clientID = sec.StringData["client-id.txt"]
+		}
+		clientSecret := string(sec.Data["client-secret.txt"])
+		if clientSecret == "" && sec.StringData != nil {
+			clientSecret = sec.StringData["client-secret.txt"]
+		}
+		if clientID != clientRegistrationTestNamespace+"/"+clientRegistrationTestDeploymentName {
+			t.Fatalf("client-id: %q (secret %#v)", clientID, sec)
+		}
+		if clientSecret != "client-secret-value" {
+			t.Fatalf("client-secret: %q", clientSecret)
+		}
+	})
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/kuadrant_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="12" lines="72"/>
+          <code><![CDATA[func (r *KuadrantReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling Kuadrant", "name", req.Name, "namespace", req.Namespace)
+
+	// Ensure kuadrant-system namespace exists.
+	ns := &corev1.Namespace{}
+	if err := r.Get(ctx, types.NamespacedName{Name: kuadrantNamespace}, ns); err != nil {
+		if !apierrors.IsNotFound(err) {
+			return ctrl.Result{}, err
+		}
+		ns = &corev1.Namespace{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: kuadrantNamespace,
+			},
+		}
+		if err := r.Create(ctx, ns); err != nil && !apierrors.IsAlreadyExists(err) {
+			logger.Error(err, "Failed to create kuadrant-system namespace")
+			return ctrl.Result{}, err
+		}
+		logger.Info("Created kuadrant-system namespace")
+	}
+
+	// Get or create the Kuadrant CR.
+	kq := &kuadrant.Kuadrant{}
+	err := r.Get(ctx, types.NamespacedName{Name: kuadrantCRName, Namespace: kuadrantNamespace}, kq)
+	if err != nil {
+		if !apierrors.IsNotFound(err) {
+			return ctrl.Result{}, err
+		}
+
+		kq = &kuadrant.Kuadrant{
+			TypeMeta: metav1.TypeMeta{
+				APIVersion: "kuadrant.io/v1beta1",
+				Kind:       "Kuadrant",
+			},
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      kuadrantCRName,
+				Namespace: kuadrantNamespace,
+				Labels: map[string]string{
+					LabelManagedBy: LabelManagedByValue,
+				},
+			},
+		}
+		if err := r.Create(ctx, kq); err != nil {
+			if apierrors.IsAlreadyExists(err) {
+				logger.V(1).Info("Kuadrant CR already exists (concurrent create)")
+				return ctrl.Result{}, nil
+			}
+			logger.Error(err, "Failed to create Kuadrant CR")
+			return ctrl.Result{}, err
+		}
+		logger.Info("Created Kuadrant CR", "namespace", kuadrantNamespace, "name", kuadrantCRName)
+		return ctrl.Result{}, nil
+	}
+
+	// CR exists — ensure our managed-by label is present for drift detection.
+	if kq.Labels == nil || kq.Labels[LabelManagedBy] != LabelManagedByValue {
+		patch := kq.DeepCopy()
+		if patch.Labels == nil {
+			patch.Labels = make(map[string]string)
+		}
+		patch.Labels[LabelManagedBy] = LabelManagedByValue
+		if err := r.Patch(ctx, patch, client.MergeFrom(kq)); err != nil {
+			logger.Error(err, "Failed to patch Kuadrant CR labels")
+			return ctrl.Result{}, err
+		}
+		logger.Info("Patched Kuadrant CR with managed-by label")
+	}
+
+	logger.V(1).Info("Kuadrant CR is present and correct")
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/mlflow_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="92"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="15" lines="72"/>
+          <code><![CDATA[func (r *MLflowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling MLflow for Deployment", "namespacedName", req.NamespacedName)
+
+	dep := &appsv1.Deployment{}
+	if err := r.Get(ctx, req.NamespacedName, dep); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	labels := dep.GetLabels()
+	if labels == nil || labels[LabelAgentType] != LabelValueAgent {
+		return ctrl.Result{}, nil
+	}
+
+	if !dep.DeletionTimestamp.IsZero() {
+		return ctrl.Result{}, nil
+	}
+
+	trackingURI := r.trackingURI(ctx)
+	if trackingURI == "" {
+		logger.V(1).Info("MLflow not available, skipping")
+		return ctrl.Result{}, nil
+	}
+
+	experimentName := dep.Name
+
+	annotations := dep.Spec.Template.Annotations
+	if annotations != nil &&
+		annotations[AnnotationMLflowExperimentID] != "" &&
+		annotations[AnnotationMLflowExperimentName] == experimentName &&
+		annotations[AnnotationMLflowTrackingURI] == trackingURI {
+		logger.V(1).Info("MLflow already configured, no-op")
+		return ctrl.Result{}, nil
+	}
+
+	mlflowClient := r.mlflowClient(trackingURI)
+	experimentID, err := mlflowClient.CreateExperiment(ctx, experimentName, dep.Namespace)
+	if err != nil {
+		logger.Error(err, "Failed to create/get MLflow experiment", "name", experimentName)
+		if r.Recorder != nil {
+			r.Recorder.Eventf(dep, nil, corev1.EventTypeWarning, "MLflowExperimentFailed",
+				"CreateExperiment", "Failed to create MLflow experiment %q: %v", experimentName, err)
+		}
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+	}
+
+	logger.Info("MLflow experiment ready", "name", experimentName, "id", experimentID)
+
+	saName := dep.Spec.Template.Spec.ServiceAccountName
+	if saName == "" {
+		saName = "default"
+		logger.Info("deployment has no explicit serviceAccountName, falling back to 'default'", "deployment", dep.Name)
+	}
+
+	if err := r.ensureScopedRBAC(ctx, dep, saName, experimentName); err != nil {
+		logger.Error(err, "Failed to ensure scoped MLflow RBAC")
+		return ctrl.Result{}, err
+	}
+
+	if err := r.configureDeployment(ctx, dep, trackingURI, experimentID, experimentName); err != nil {
+		logger.Error(err, "Failed to configure Deployment with MLflow")
+		return ctrl.Result{}, err
+	}
+
+	if r.Recorder != nil {
+		r.Recorder.Eventf(dep, nil, corev1.EventTypeNormal, "MLflowConfigured",
+			"ConfigureMLflow", "Experiment %q (ID: %s) provisioned, RoleBinding created for SA %s",
+			experimentName, experimentID, saName)
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/mlflow_operand_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="101"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="7" lines="34"/>
+          <code><![CDATA[func (r *MLflowOperandReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling MLflow operand", "name", req.Name)
+
+	dsc := &mlflow.DataScienceCluster{}
+	if err := r.Get(ctx, req.NamespacedName, dsc); err != nil {
+		if errors.IsNotFound(err) {
+			logger.V(1).Info("DataScienceCluster not found, nothing to do")
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	if dsc.Spec.Components.MLflowOperator.ManagementState != "Managed" {
+		logger.V(1).Info("DSC mlflowoperator is not Managed, skipping",
+			"state", dsc.Spec.Components.MLflowOperator.ManagementState)
+		return ctrl.Result{}, nil
+	}
+
+	if result, err := r.ensureMLflowCR(ctx); err != nil || result.RequeueAfter > 0 {
+		return result, err
+	}
+
+	if result, err := r.waitForMLflowReady(ctx); err != nil || result.RequeueAfter > 0 {
+		return result, err
+	}
+
+	if err := r.ensureOTELRoleBindings(ctx); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	logger.Info("MLflow operand reconciliation complete")
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/mlflow_operand_controller_test.go" language="go">
+        <function name="newOperandReconciler" kind="function">
+          <source line="91"/>
+          <params>
+            <param name="cl" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func newOperandReconciler(cl client.Client, scheme *runtime.Scheme) *MLflowOperandReconciler {
+	return &MLflowOperandReconciler{
+		Client:            cl,
+		Scheme:            scheme,
+		OperatorNamespace: "kagenti-system",
+		ResolveMLflowClusterRole: func(_ context.Context) string {
+			return MLflowClusterRoleIntegration
+		},
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/proactive_restart_test.go" language="go">
+        <function name="reconcileTwice" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="reconciler" type="*AgentCardReconciler"/>
+            <param name="name" type="string"/>
+            <param name="ns" type="string"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func reconcileTwice(reconciler *AgentCardReconciler, name, ns string) {
+	nn := types.NamespacedName{Name: name, Namespace: ns}
+	_, err := reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+	ExpectWithOffset(1, err).NotTo(HaveOccurred())
+	_, err = reconciler.Reconcile(ctx, reconcile.Request{NamespacedName: nn})
+	ExpectWithOffset(1, err).NotTo(HaveOccurred())
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/sharedtrust_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="109"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="_" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="26"/>
+          <code><![CDATA[func (r *SharedTrustReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling SharedTrust")
+
+	if result, err := r.checkCertificates(ctx); err != nil || result.RequeueAfter > 0 {
+		return result, err
+	}
+
+	if result, err := r.verifyFingerprints(ctx); err != nil || result.RequeueAfter > 0 {
+		return result, err
+	}
+
+	needsRestart, err := r.reconcileCacertsSecrets(ctx)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	if needsRestart {
+		if err := r.restartWorkloads(ctx); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	logger.Info("SharedTrust reconciliation complete", "restarted", needsRestart)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileCacertsSecrets" kind="function">
+          <source line="207"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="10" lines="47"/>
+          <code><![CDATA[func (r *SharedTrustReconciler) reconcileCacertsSecrets(ctx context.Context) (bool, error) {
+	anyChanged := false
+
+	for _, ic := range intermediateConfigs {
+		intSecret := &corev1.Secret{}
+		nn := types.NamespacedName{Name: ic.SecretName, Namespace: ic.Namespace}
+		if err := r.Get(ctx, nn, intSecret); err != nil {
+			return false, fmt.Errorf("getting intermediate secret %s: %w", nn, err)
+		}
+
+		desired := buildCacertsData(intSecret.Data["tls.crt"], intSecret.Data["tls.key"], intSecret.Data["ca.crt"])
+
+		cacertsNN := types.NamespacedName{Name: CacertsSecretName, Namespace: ic.Namespace}
+		existing := &corev1.Secret{}
+		err := r.Get(ctx, cacertsNN, existing)
+
+		switch {
+		case apierrors.IsNotFound(err):
+			secret := &corev1.Secret{}
+			secret.Name = CacertsSecretName
+			secret.Namespace = ic.Namespace
+			secret.Type = corev1.SecretTypeOpaque
+			secret.Data = desired
+			if err := controllerutil.SetOwnerReference(intSecret, secret, r.Scheme); err != nil {
+				return false, fmt.Errorf("setting owner reference for cacerts secret in %s: %w", ic.Namespace, err)
+			}
+			if err := r.Create(ctx, secret); err != nil {
+				return false, fmt.Errorf("creating cacerts secret in %s: %w", ic.Namespace, err)
+			}
+			anyChanged = true
+
+		case err != nil:
+			return false, fmt.Errorf("getting cacerts secret in %s: %w", ic.Namespace, err)
+
+		default:
+			if !secretDataEqual(existing.Data, desired) {
+				existing.Data = desired
+				if err := r.Update(ctx, existing); err != nil {
+					return false, fmt.Errorf("updating cacerts secret in %s: %w", ic.Namespace, err)
+				}
+				anyChanged = true
+			}
+		}
+	}
+
+	return anyChanged, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/sharedtrust_controller_test.go" language="go">
+        <function name="newReconciler" kind="function">
+          <source line="181"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="13"/>
+          <code><![CDATA[func newReconciler(t *testing.T, objs ...runtime.Object) *SharedTrustReconciler {
+	t.Helper()
+	scheme := newTestScheme(t)
+	clientObjs := make([]runtime.Object, 0, len(objs))
+	clientObjs = append(clientObjs, objs...)
+
+	cb := fake.NewClientBuilder().WithScheme(scheme).WithRuntimeObjects(clientObjs...)
+	return &SharedTrustReconciler{
+		Client:   cb.Build(),
+		Scheme:   scheme,
+		Recorder: record.NewFakeRecorder(10),
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/spire_operand_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="81"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="9" lines="39"/>
+          <code><![CDATA[func (r *SpireOperandReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling SPIRE operand", "name", req.Name)
+
+	existing := &unstructured.Unstructured{}
+	existing.SetGroupVersionKind(kd.ZTWIMGVK)
+	if err := r.Get(ctx, types.NamespacedName{Name: spireOperandName}, existing); err != nil {
+		if errors.IsNotFound(err) {
+			logger.V(1).Info("ZTWIM CR not found, bootstrap pending")
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	// trustDomain and clusterName are immutable on the ZTWIM CR — once set
+	// by the initial creator (bootstrap or Helm), they cannot be changed.
+	// Read existing values and use them for spec builders so we never
+	// trigger a rejected update. Fall back to configured values only for
+	// new CRs.
+	effectiveTD := r.TrustDomain
+	if td, found, _ := unstructured.NestedString(existing.Object, "spec", "trustDomain"); found && td != "" {
+		effectiveTD = td
+	}
+	effectiveCN := r.ClusterName
+	if cn, found, _ := unstructured.NestedString(existing.Object, "spec", "clusterName"); found && cn != "" {
+		effectiveCN = cn
+	}
+
+	if err := r.ensureUnstructuredCR(ctx, kd.ZTWIMGVK, spireOperandName, r.ztwimSpec(effectiveTD, effectiveCN)); err != nil {
+		return ctrl.Result{}, fmt.Errorf("ensuring ZTWIM CR: %w", err)
+	}
+
+	if err := r.ensureChildren(ctx, effectiveTD); err != nil {
+		return ctrl.Result{}, fmt.Errorf("ensuring SPIRE children: %w", err)
+	}
+
+	logger.Info("SPIRE operand reconciliation complete")
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/spire_operand_controller_test.go" language="go">
+        <function name="newSpireReconciler" kind="function">
+          <source line="42"/>
+          <metrics complexity="2" lines="12"/>
+          <code><![CDATA[func newSpireReconciler(objs ...runtime.Object) (*SpireOperandReconciler, *fake.ClientBuilder) {
+	s := newSpireTestScheme()
+	builder := fake.NewClientBuilder().WithScheme(s)
+	if len(objs) > 0 {
+		clientObjs := make([]runtime.Object, len(objs))
+		copy(clientObjs, objs)
+	}
+	return &SpireOperandReconciler{
+		Scheme:      s,
+		TrustDomain: testTrustDomain,
+	}, builder
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/tektonconfig_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="42"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="7" lines="46"/>
+          <code><![CDATA[func (r *TektonConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	logger.V(1).Info("Reconciling TektonConfig", "name", req.Name)
+
+	tc := &tekton.TektonConfig{}
+	if err := r.Get(ctx, req.NamespacedName, tc); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	needsPatch := false
+	patch := tc.DeepCopy()
+
+	if tc.Spec.Pipeline.SetSecurityContext == nil || !*tc.Spec.Pipeline.SetSecurityContext {
+		patch.Spec.Pipeline.SetSecurityContext = ptr.To(true)
+		needsPatch = true
+	}
+
+	if tc.Spec.Platforms.OpenShift.SCC.Default == "" {
+		patch.Spec.Platforms.OpenShift.SCC.Default = "pipelines-scc"
+		needsPatch = true
+	}
+
+	// Ensure spec.pruner.resources is populated. Newer Tekton versions require this field;
+	// without it the webhook rejects TektonConfig with "missing field(s): spec.pruner.resources".
+	if len(tc.Spec.Pruner.Resources) == 0 {
+		patch.Spec.Pruner = tekton.TektonPruner{
+			Resources: []string{"taskrun", "pipelinerun"},
+			Keep:      ptr.To(100),
+			Schedule:  "0 8 * * *",
+		}
+		needsPatch = true
+	}
+
+	if !needsPatch {
+		logger.V(1).Info("TektonConfig already configured correctly", "name", req.Name)
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.Patch(ctx, patch, client.MergeFrom(tc)); err != nil {
+		logger.Error(err, "Failed to patch TektonConfig")
+		return ctrl.Result{}, err
+	}
+
+	logger.Info("Successfully patched TektonConfig", "name", req.Name)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/tlsbridge_ca_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="52"/>
+          <code><![CDATA[func (r *TLSBridgeCAReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ar := &agentv1alpha1.AgentRuntime{}
+	if err := r.Get(ctx, req.NamespacedName, ar); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	if ar.Spec.TLSBridgeMode != agentv1alpha1.TLSBridgeModeEnabled {
+		// Disabled (or unset). The Secret, if any, is garbage-collected via the
+		// owner reference when the agent's mode flips or the AgentRuntime is deleted.
+		return ctrl.Result{}, nil
+	}
+
+	// 1) Namespace SelfSigned Issuer (shared, idempotent).
+	issuer := &cmv1.Issuer{ObjectMeta: metav1.ObjectMeta{Name: tlsBridgeSelfSignedIssuer, Namespace: ar.Namespace}}
+	if _, err := controllerutil.CreateOrUpdate(ctx, r.Client, issuer, func() error {
+		issuer.Spec = cmv1.IssuerSpec{IssuerConfig: cmv1.IssuerConfig{SelfSigned: &cmv1.SelfSignedIssuer{}}}
+		return nil
+	}); err != nil {
+		return ctrl.Result{}, fmt.Errorf("ensure selfsigned issuer: %w", err)
+	}
+
+	// 2) Per-agent CA Certificate (isCA + cert-sign; NO nameConstraints). Must
+	//    satisfy authbridge FileSource's load-time validation (IsCA +
+	//    KeyUsageCertSign + cert/key match), or the sidecar refuses to start.
+	//    Future hardening (deferred): cert-manager nameConstraints could scope
+	//    this CA to the agent's egress hosts so an exfiltrated sidecar key can't
+	//    mint a leaf for arbitrary hosts. Left out for now to avoid the
+	//    cert-manager NameConstraints feature-gate dependency; containment today
+	//    is per-agent isolation + sidecar-only 0o444 key + rotation.
+	// Name the Secret after the TARGET WORKLOAD, not the AgentRuntime CR: the
+	// injecting webhook keys every per-agent resource (incl. this mount) off the
+	// workload name (resourceName == spec.targetRef.name), which can differ from
+	// the CR's metadata.name. Mismatch here => the webhook mounts a Secret that
+	// never exists => pod stuck Pending.
+	secretName := ar.Spec.TargetRef.Name + agentv1alpha1.TLSBridgeCASecretSuffix
+	cert := &cmv1.Certificate{ObjectMeta: metav1.ObjectMeta{Name: secretName, Namespace: ar.Namespace}}
+	if _, err := controllerutil.CreateOrUpdate(ctx, r.Client, cert, func() error {
+		cert.Spec = cmv1.CertificateSpec{
+			IsCA:        true,
+			CommonName:  "authbridge-tls-bridge-ca-" + ar.Name,
+			SecretName:  secretName,
+			Duration:    &metav1.Duration{Duration: 90 * 24 * time.Hour},
+			RenewBefore: &metav1.Duration{Duration: 15 * 24 * time.Hour},
+			PrivateKey:  &cmv1.CertificatePrivateKey{Algorithm: cmv1.ECDSAKeyAlgorithm, Size: 256},
+			Usages:      []cmv1.KeyUsage{cmv1.UsageCertSign, cmv1.UsageDigitalSignature},
+			IssuerRef:   cmmeta.IssuerReference{Name: tlsBridgeSelfSignedIssuer, Kind: "Issuer", Group: "cert-manager.io"},
+		}
+		return controllerutil.SetControllerReference(ar, cert, r.Scheme)
+	}); err != nil {
+		return ctrl.Result{}, fmt.Errorf("ensure CA certificate: %w", err)
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/controller/tlsbridge_ca_controller_test.go" language="go">
+        <function name="TestTLSBridgeCAReconciler_CreatesIssuerAndCert" kind="function">
+          <source line="29"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="11" lines="51"/>
+          <code><![CDATA[func TestTLSBridgeCAReconciler_CreatesIssuerAndCert(t *testing.T) {
+	scheme := tlsBridgeScheme(t)
+	// CR name differs from the target workload name on purpose: the Secret must
+	// be keyed on the workload (TargetRef.Name), which is what the webhook mounts.
+	ar := &agentv1alpha1.AgentRuntime{
+		ObjectMeta: metav1.ObjectMeta{Name: "myagent-runtime", Namespace: "team1"},
+		Spec: agentv1alpha1.AgentRuntimeSpec{
+			TLSBridgeMode: agentv1alpha1.TLSBridgeModeEnabled,
+			TargetRef:     agentv1alpha1.TargetRef{APIVersion: "apps/v1", Kind: "Deployment", Name: "myworkload"},
+		},
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(ar).Build()
+	r := &TLSBridgeCAReconciler{Client: c, Scheme: scheme}
+
+	if _, err := r.Reconcile(context.Background(), ctrl.Request{
+		NamespacedName: types.NamespacedName{Name: "myagent-runtime", Namespace: "team1"},
+	}); err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+
+	iss := &cmv1.Issuer{}
+	if err := c.Get(context.Background(), types.NamespacedName{Name: tlsBridgeSelfSignedIssuer, Namespace: "team1"}, iss); err != nil {
+		t.Fatalf("self-signed issuer not created: %v", err)
+	}
+	if iss.Spec.SelfSigned == nil {
+		t.Error("issuer is not self-signed")
+	}
+
+	cert := &cmv1.Certificate{}
+	if err := c.Get(context.Background(), types.NamespacedName{Name: "myworkload-tls-bridge-ca", Namespace: "team1"}, cert); err != nil {
+		t.Fatalf("CA certificate not created (keyed on workload name): %v", err)
+	}
+	if !cert.Spec.IsCA {
+		t.Error("certificate is not isCA (authbridge FileSource would reject the Secret)")
+	}
+	if cert.Spec.SecretName != "myworkload-tls-bridge-ca" {
+		t.Errorf("secretName = %q, want myworkload-tls-bridge-ca (workload-keyed)", cert.Spec.SecretName)
+	}
+	hasCertSign := false
+	for _, u := range cert.Spec.Usages {
+		if u == cmv1.UsageCertSign {
+			hasCertSign = true
+		}
+	}
+	if !hasCertSign {
+		t.Error("certificate lacks cert-sign usage (FileSource validation would reject it)")
+	}
+	if cert.Spec.NameConstraints != nil {
+		t.Error("CA must be unconstrained (no nameConstraints) per decision Q2")
+	}
+}]]></code>
+        </function>
+        <function name="TestTLSBridgeCAReconciler_Disabled" kind="function">
+          <source line="81"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="18"/>
+          <code><![CDATA[func TestTLSBridgeCAReconciler_Disabled(t *testing.T) {
+	scheme := tlsBridgeScheme(t)
+	certName := types.NamespacedName{Name: "off-tls-bridge-ca", Namespace: "team1"}
+
+	// tlsBridgeMode disabled (the default) → no Certificate provisioned.
+	off := &agentv1alpha1.AgentRuntime{
+		ObjectMeta: metav1.ObjectMeta{Name: "off", Namespace: "team1"},
+		Spec:       agentv1alpha1.AgentRuntimeSpec{TLSBridgeMode: agentv1alpha1.TLSBridgeModeDisabled},
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(off).Build()
+	r := &TLSBridgeCAReconciler{Client: c, Scheme: scheme}
+	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "off", Namespace: "team1"}}); err != nil {
+		t.Fatalf("reconcile (disabled): %v", err)
+	}
+	if err := c.Get(context.Background(), certName, &cmv1.Certificate{}); err == nil {
+		t.Error("disabled agent must not get a Certificate")
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="kagenti-operator/internal/keycloak/admin.go" language="go">
+        <function name="reconcileExistingClient" kind="function">
+          <source line="318"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="token" type="string"/>
+            <param name="realm" type="string"/>
+            <param name="internalUUID" type="string"/>
+            <param name="desired" type="*keycloakClientRep"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func (a *Admin) reconcileExistingClient(ctx context.Context, token, realm, internalUUID string, desired *keycloakClientRep) error {
+	current, err := a.getClientRepresentationMap(ctx, token, realm, internalUUID)
+	if err != nil {
+		return err
+	}
+	if !clientRepDrifted(current, desired) {
+		return nil
+	}
+	mergeDesiredClientIntoMap(current, desired)
+	return a.updateClient(ctx, token, realm, internalUUID, current)
+}]]></code>
+        </function>
+      </file>
+      <resource kind="Service" name="bundle-service">
+        <source file="kagenti-operator/config/bundleservice/service.yaml" line="0"/>
+        <summary>targets bundle-service, ports: http/8080</summary>
+      </resource>
+      <resource kind="Service" name="webhook-service">
+        <source file="kagenti-operator/config/webhook/service.yaml" line="0"/>
+        <summary>targets controller-manager, ports: /443</summary>
+      </resource>
+      <resource kind="Deployment" name="bundle-service">
+        <source file="kagenti-operator/config/bundleservice/deployment.yaml" line="0"/>
+        <summary>containers: bundle-service, sa=bundle-service</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="kagenti-operator/config/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="kagenti-operator/config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=controller-manager</summary>
+      </resource>
+      <resource kind="Webhook" name="inject.kagenti.io">
+        <source file="kagenti-operator/config/default/webhook_namespace_selector_patch.yaml" line="0"/>
+        <summary>mutating</summary>
+      </resource>
+      <resource kind="Webhook" name="inject.kagenti.io">
+        <source file="kagenti-operator/config/default/webhook_selector_patch.yaml" line="0"/>
+        <summary>mutating</summary>
+      </resource>
+      <resource kind="Webhook" name="vagentcard.kb.io">
+        <source file="kagenti-operator/internal/webhook/v1alpha1/agentcard_webhook.go" line="0"/>
+        <summary>validating path=/validate-agent-kagenti-dev-v1alpha1-agentcard</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="AgentCardNetworkPolicyReconciler" file="kagenti-operator/internal/controller/agentcard_networkpolicy_controller.go:372"/>
+        <to resource="api/v1alpha1/AgentCard"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="AgentCardReconciler" file="kagenti-operator/internal/controller/agentcard_controller.go:1653"/>
+        <to resource="api/v1alpha1/AgentCard"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="AgentCardSyncReconciler" file="kagenti-operator/internal/controller/agentcardsync_controller.go:418"/>
+        <to resource="apps/v1/StatefulSet"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="AgentCardSyncReconciler" file="kagenti-operator/internal/controller/agentcardsync_controller.go:410"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="AgentRuntimeReconciler" file="kagenti-operator/internal/controller/agentruntime_controller.go:1382"/>
+        <to resource="api/v1alpha1/AgentRuntime"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="AuthbridgeConfigReconciler" file="kagenti-operator/internal/controller/authbridgeconfig_controller.go:186"/>
+        <to resource="/v1/Namespace"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="ClientRegistrationReconciler" file="kagenti-operator/internal/controller/clientregistration_controller.go:602"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="KuadrantReconciler" file="kagenti-operator/internal/controller/kuadrant_controller.go:128"/>
+        <to resource="github.com/kagenti/operator/internal/kuadrant/Kuadrant"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="MLflowOperandReconciler" file="kagenti-operator/internal/controller/mlflow_operand_controller.go:427"/>
+        <to resource="github.com/kagenti/operator/internal/mlflow/DataScienceCluster"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:353"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="TLSBridgeCAReconciler" file="kagenti-operator/internal/controller/tlsbridge_ca_controller.go:99"/>
+        <to resource="api/v1alpha1/AgentRuntime"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="TektonConfigReconciler" file="kagenti-operator/internal/controller/tektonconfig_controller.go:91"/>
+        <to resource="github.com/kagenti/operator/internal/tekton/TektonConfig"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AgentCardNetworkPolicyReconciler" file="kagenti-operator/internal/controller/agentcard_networkpolicy_controller.go:373"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AuthbridgeConfigReconciler" file="kagenti-operator/internal/controller/authbridgeconfig_controller.go:201"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:354"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="MLflowReconciler" file="kagenti-operator/internal/controller/mlflow_controller.go:355"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="TLSBridgeCAReconciler" file="kagenti-operator/internal/controller/tlsbridge_ca_controller.go:100"/>
+        <to resource="certmanager/v1/Certificate"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="MLflowOperandReconciler" file="kagenti-operator/internal/controller/mlflow_operand_controller.go:430"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="SharedTrustReconciler" file="kagenti-operator/internal/controller/sharedtrust_controller.go:389"/>
+        <to resource="certmanager/v1/Certificate"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="SharedTrustReconciler" file="kagenti-operator/internal/controller/sharedtrust_controller.go:390"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="external-api">
+        <from function="get" file="authbridge/demos/finance-sparc/scripts/show-verdicts.py:17"/>
+        <to resource="urllib"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
