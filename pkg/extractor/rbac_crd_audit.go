@@ -384,8 +384,14 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 			}
 			relativeResource = filepath.ToSlash(relativeResource)
 			constant := embeddedResourceConstant(contents[reference.Source], relativeResource)
+			directiveIsString := isEmbedStringVariableSource(contents[reference.Source], reference.Variable)
 			for _, source := range filesByPackage[packageDir] {
-				if goFileUsesEmbeddedResource(source, contents[source], reference.Variable, constant, relativeResource) {
+				file, err := parser.ParseFile(token.NewFileSet(), source, contents[source], 0)
+				if err != nil {
+					continue
+				}
+				fallbackAllowed := constant == "" && directiveIsString
+				if goFileUsesEmbeddedResourceWithDirectiveType(file, reference.Variable, constant, relativeResource, fallbackAllowed) {
 					used[resourcePath] = true
 					break
 				}
@@ -540,8 +546,15 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 	if err != nil {
 		return false
 	}
-	// Only allow fallback for string/[]byte embeds; embed.FS must match via FS/path.
+	// Fallback only for string/[]byte embeds where directive is in same file; cross-file uses explicit type.
 	fallbackAllowed := resourceConstant == "" && isEmbedStringVariable(file, embedVariable)
+	return goFileUsesEmbeddedResourceWithDirectiveType(file, embedVariable, resourceConstant, resourcePath, fallbackAllowed)
+}
+
+func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, resourceConstant, resourcePath string, fallbackAllowed bool) bool {
+	if file == nil {
+		return false
+	}
 	found := false
 	for _, declaration := range file.Decls {
 		ast.Inspect(declaration, func(node ast.Node) bool {
@@ -596,6 +609,14 @@ func isEmbedStringVariable(file *ast.File, name string) bool {
 		}
 	}
 	return false
+}
+
+func isEmbedStringVariableSource(source, name string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, 0)
+	if err != nil {
+		return false
+	}
+	return isEmbedStringVariable(file, name)
 }
 
 func goCompositeRegistersEmbeddedTemplate(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
@@ -664,7 +685,8 @@ func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, 
 }
 
 func goCallConsumesEmbeddedValue(call *ast.CallExpr, embedVariable string) bool {
-	if isRBACTemplateDiagnosticCall(goCallName(call)) {
+	name := goCallName(call)
+	if isRBACTemplateDiagnosticCall(name) || name == "len" || name == "cap" {
 		return false
 	}
 	return goNodeReferencesIdentifier(call, embedVariable)
@@ -1401,6 +1423,12 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	if lower == "" {
 		return ""
+	}
+	// Uncountables preserved by flect / controller-gen v0.17.3.
+	if _, ok := map[string]struct{}{
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {},
+	}[lower]; ok {
+		return lower
 	}
 	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
 	// Keep in sync with controller-gen v0.17.3 expectations.
