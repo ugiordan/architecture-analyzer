@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="red-hat-data-services/vllm-gaudi">
       <commit sha="0c9988209bbe33717ac8a37f8a7b23dfc86112e0"/>
     </repository>
     <component>vllm-gaudi</component>
-    <extracted>2026-12-21T05:03:38Z</extracted>
+    <extracted>2026-12-21T13:12:08Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="python"/>
@@ -121,11 +121,19 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="310" resolved="false"/>
-        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+        <from function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_vl_moe.py" line="14" resolved="false"/>
+        <to function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_moe.py" line="57"/>
       </relationship>
       <relationship kind="calls">
         <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="397" resolved="false"/>
+        <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="884" resolved="false"/>
+        <to function="_convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="825"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="310" resolved="false"/>
         <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
       </relationship>
       <relationship kind="calls">
@@ -139,14 +147,6 @@
       <relationship kind="calls">
         <from function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="311" resolved="false"/>
         <to function="convert_cl_aligned_tensor" file="vllm_gaudi/extension/unified.py" line="166"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self._convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="884" resolved="false"/>
-        <to function="_convert_all_scale_to_nn_param" file="vllm_gaudi/ops/hpu_compressed_tensors.py" line="825"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_vl_moe.py" line="14" resolved="false"/>
-        <to function="upgrade_qwen3_moe_blocks_inplace" file="vllm_gaudi/models/qwen3_moe.py" line="57"/>
       </relationship>
     </layer>
   </body>

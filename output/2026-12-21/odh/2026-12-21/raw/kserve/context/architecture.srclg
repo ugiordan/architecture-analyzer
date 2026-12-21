@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/kserve">
       <commit sha="671e867f8f399c40dfc2ea1219036ba32b5f8103"/>
     </repository>
     <component>kserve</component>
-    <extracted>2026-12-21T05:06:45Z</extracted>
+    <extracted>2026-12-21T13:15:31Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -16187,24 +16187,12 @@
         <to resource="/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceGraphReconciler" file="pkg/controller/v1alpha1/inferencegraph/controller.go:394"/>
-        <to resource="serving/v1/Service"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="InferenceGraphReconciler" file="pkg/controller/v1alpha1/inferencegraph/controller.go:386"/>
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:746"/>
-        <to resource="networking.k8s.io/v1/Ingress"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:722"/>
-        <to resource="apis/v1beta1/OpenTelemetryCollector"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:695"/>
-        <to resource="apps/v1/Deployment"/>
+        <from function="InferenceGraphReconciler" file="pkg/controller/v1alpha1/inferencegraph/controller.go:394"/>
+        <to resource="serving/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:728"/>
@@ -16215,10 +16203,6 @@
         <to resource="serving/v1/Service"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:705"/>
-        <to resource="keda/v1alpha1/ScaledObject"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:696"/>
         <to resource="/v1/Service"/>
       </relationship>
@@ -16227,16 +16211,28 @@
         <to resource="apis/v1/HTTPRoute"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:199"/>
-        <to resource="/v1/Service"/>
+        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:722"/>
+        <to resource="apis/v1beta1/OpenTelemetryCollector"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:201"/>
-        <to resource="/v1/PersistentVolume"/>
+        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:695"/>
+        <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:208"/>
-        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:705"/>
+        <to resource="keda/v1alpha1/ScaledObject"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:746"/>
+        <to resource="networking.k8s.io/v1/Ingress"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:202"/>
+        <to resource="/v1/PersistentVolumeClaim"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:207"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:205"/>
@@ -16263,68 +16259,36 @@
         <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:206"/>
-        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:199"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:208"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
       </relationship>
       <relationship kind="Owns">
         <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:198"/>
         <to resource="/v1/Secret"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:209"/>
-        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:202"/>
-        <to resource="/v1/PersistentVolumeClaim"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:207"/>
-        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:201"/>
+        <to resource="/v1/PersistentVolume"/>
       </relationship>
       <relationship kind="Owns">
         <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:197"/>
         <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:209"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:257"/>
         <to resource="security/v1/SecurityContextConstraints"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:515"/>
-        <to resource="networking.k8s.io/v1/Ingress"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:568"/>
-        <to resource="leaderworkerset/v1/LeaderWorkerSet"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:522"/>
-        <to resource="autoscaling/v2/HorizontalPodAutoscaler"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:564"/>
-        <to resource="keda/v1alpha1/ScaledObject"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:520"/>
-        <to resource="/v1/Secret"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:584"/>
-        <to resource="resource/v1/ResourceClaimTemplate"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:559"/>
-        <to resource="gie/v1alpha2pool/InferencePool"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:521"/>
-        <to resource="/v1/Service"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:554"/>
-        <to resource="api/v1/InferencePool"/>
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:206"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:546"/>
@@ -16335,8 +16299,44 @@
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:515"/>
+        <to resource="networking.k8s.io/v1/Ingress"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:568"/>
+        <to resource="leaderworkerset/v1/LeaderWorkerSet"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:564"/>
+        <to resource="keda/v1alpha1/ScaledObject"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:520"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:521"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:584"/>
+        <to resource="resource/v1/ResourceClaimTemplate"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:559"/>
+        <to resource="gie/v1alpha2pool/InferencePool"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:573"/>
         <to resource="disaggregatedset/v1/DisaggregatedSet"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:554"/>
+        <to resource="api/v1/InferencePool"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:522"/>
+        <to resource="autoscaling/v2/HorizontalPodAutoscaler"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:429"/>
@@ -16351,12 +16351,16 @@
         <to resource="batch/v1/Job"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="LocalModelReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go:324"/>
+        <to resource="/v1/PersistentVolume"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="LocalModelReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go:325"/>
         <to resource="/v1/PersistentVolumeClaim"/>
       </relationship>
-      <relationship kind="Owns">
-        <from function="LocalModelReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go:324"/>
-        <to resource="/v1/PersistentVolume"/>
+      <relationship kind="Watches">
+        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:749"/>
+        <to resource="serving/v1alpha1/ServingRuntime"/>
       </relationship>
       <relationship kind="Watches">
         <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:757"/>
@@ -16367,16 +16371,8 @@
         <to resource="/v1/Pod"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="InferenceServiceReconciler" file="pkg/controller/v1beta1/inferenceservice/controller.go:749"/>
-        <to resource="serving/v1alpha1/ServingRuntime"/>
-      </relationship>
-      <relationship kind="Watches">
         <from function="KernelCacheCaptureControllerReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go:582"/>
         <to resource="serving/v1alpha2/LLMInferenceService"/>
-      </relationship>
-      <relationship kind="Watches">
-        <from function="KernelCacheCaptureControllerReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go:563"/>
-        <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Watches">
         <from function="KernelCacheCaptureControllerReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go:564"/>
@@ -16385,6 +16381,10 @@
       <relationship kind="Watches">
         <from function="KernelCacheCaptureControllerReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go:574"/>
         <to resource="/v1/Pod"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="KernelCacheCaptureControllerReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go:563"/>
+        <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Watches">
         <from function="KernelCacheCaptureReconciler" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_reconciler.go:309"/>
@@ -16403,24 +16403,28 @@
         <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:234"/>
-        <to resource="node/v1/RuntimeClass"/>
-      </relationship>
-      <relationship kind="Watches">
         <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:227"/>
         <to resource="/v1/Node"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="KserveModuleReconciler" file="kserve-module/pkg/kservemodule/setup.go:234"/>
+        <to resource="node/v1/RuntimeClass"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LLMISVCConfigReconciler" file="pkg/controller/v1alpha2/llmisvc/llmisvcconfig_controller.go:242"/>
         <to resource="serving/v1alpha2/LLMInferenceService"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:578"/>
-        <to resource="disaggregatedset/v1/DisaggregatedSetRoleScaler"/>
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:547"/>
+        <to resource="apis/v1/HTTPRoute"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:531"/>
         <to resource="/v1/Pod"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:513"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:523"/>
@@ -16443,10 +16447,6 @@
         <to resource="serving/v1alpha2/LLMInferenceServiceConfig"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:513"/>
-        <to resource="serving/v1alpha2/LLMInferenceService"/>
-      </relationship>
-      <relationship kind="Watches">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:599"/>
         <to resource="serving/v1alpha1/ServingRuntime"/>
       </relationship>
@@ -16459,12 +16459,12 @@
         <to resource="gie/v1alpha2pool/InferencePool"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:517"/>
-        <to resource="apps/v1/Deployment"/>
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:578"/>
+        <to resource="disaggregatedset/v1/DisaggregatedSetRoleScaler"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:547"/>
-        <to resource="apis/v1/HTTPRoute"/>
+        <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:517"/>
+        <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LLMISVCReconciler" file="pkg/controller/v1alpha2/llmisvc/controller.go:550"/>
@@ -16487,20 +16487,20 @@
         <to resource="serving/v1beta1/InferenceService"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:468"/>
-        <to resource="/v1/Node"/>
-      </relationship>
-      <relationship kind="Watches">
-        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:467"/>
-        <to resource="serving/v1alpha1/LocalModelNamespaceCache"/>
+        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:453"/>
+        <to resource="serving/v1alpha2/LLMInferenceService"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:469"/>
         <to resource="serving/v1alpha1/LocalModelNode"/>
       </relationship>
       <relationship kind="Watches">
-        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:453"/>
-        <to resource="serving/v1alpha2/LLMInferenceService"/>
+        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:467"/>
+        <to resource="serving/v1alpha1/LocalModelNamespaceCache"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="LocalModelNamespaceCacheReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go:468"/>
+        <to resource="/v1/Node"/>
       </relationship>
       <relationship kind="Watches">
         <from function="LocalModelReconciler" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelcache_reconciler.go:361"/>

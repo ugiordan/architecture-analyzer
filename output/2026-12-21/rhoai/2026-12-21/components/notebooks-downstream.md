@@ -14,8 +14,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/notebooks-downstream](https://github.com/red-hat-data-services/notebooks-downstream) |
 | Commit | [8f013d48f20dfa211aeba1255bf38fdb07487d1a](https://github.com/red-hat-data-services/notebooks-downstream/commit/8f013d48f20dfa211aeba1255bf38fdb07487d1a) |
-| Extracted | 2026-12-21T05:02:32Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:14Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

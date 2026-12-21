@@ -10,8 +10,8 @@ vllm-rocm is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/vllm-rocm](https://github.com/red-hat-data-services/vllm-rocm) |
 | Commit | [56ce83cec2eed9d4be68afb9c2861c4dbb1aaea8](https://github.com/red-hat-data-services/vllm-rocm/commit/56ce83cec2eed9d4be68afb9c2861c4dbb1aaea8) |
-| Extracted | 2026-12-21T05:03:34Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:12:13Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

@@ -26,8 +26,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/kueue](https://github.com/red-hat-data-services/kueue) |
 | Commit | [391102cc9acd8e34b595654124e655be9b651e62](https://github.com/red-hat-data-services/kueue/commit/391102cc9acd8e34b595654124e655be9b651e62) |
-| Extracted | 2026-12-21T05:00:54Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:09:46Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -47,18 +47,18 @@
 | AppWrapper-webhook | mutating |  |  |  |  |  |
 | ClusterQueueWebhook-webhook | validating |  |  |  |  |  |
 | ClusterQueueWebhook-webhook | mutating |  |  |  |  |  |
-| JobControl-webhook | validating |  |  |  |  |  |
-| JobControl-webhook | validating |  |  |  |  |  |
-| JobControl-webhook | validating |  |  |  |  |  |
-| JobControl-webhook | mutating |  |  |  |  |  |
 | JobControl-webhook | mutating |  |  |  |  |  |
 | JobControl-webhook | validating |  |  |  |  |  |
 | JobControl-webhook | mutating |  |  |  |  |  |
+| JobControl-webhook | validating |  |  |  |  |  |
+| JobControl-webhook | validating |  |  |  |  |  |
 | JobControl-webhook | mutating |  |  |  |  |  |
-| JobSetWebhook-webhook | validating |  |  |  |  |  |
+| JobControl-webhook | validating |  |  |  |  |  |
+| JobControl-webhook | mutating |  |  |  |  |  |
 | JobSetWebhook-webhook | mutating |  |  |  |  |  |
-| JobWebhook-webhook | mutating |  |  |  |  |  |
+| JobSetWebhook-webhook | validating |  |  |  |  |  |
 | JobWebhook-webhook | validating |  |  |  |  |  |
+| JobWebhook-webhook | mutating |  |  |  |  |  |
 | MpiJobWebhook-webhook | validating |  |  |  |  |  |
 | MpiJobWebhook-webhook | mutating |  |  |  |  |  |
 | Pod-webhook | mutating |  |  |  |  |  |
@@ -69,11 +69,11 @@
 | RayJobWebhook-webhook | mutating |  |  |  |  |  |
 | ResourceFlavorWebhook-webhook | validating |  |  |  |  |  |
 | ResourceFlavorWebhook-webhook | mutating |  |  |  |  |  |
-| Webhook-webhook | validating |  |  |  |  |  |
-| Webhook-webhook | validating |  |  |  |  |  |
 | Webhook-webhook | mutating |  |  |  |  |  |
 | Webhook-webhook | validating |  |  |  |  |  |
 | Webhook-webhook | mutating |  |  |  |  |  |
+| Webhook-webhook | validating |  |  |  |  |  |
+| Webhook-webhook | validating |  |  |  |  |  |
 | Webhook-webhook | mutating |  |  |  |  |  |
 | WorkloadWebhook-webhook | mutating |  |  |  |  |  |
 | WorkloadWebhook-webhook | validating |  |  |  |  |  |

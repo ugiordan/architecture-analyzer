@@ -13,9 +13,9 @@
 | Field | Value |
 |-------|-------|
 | Repository | [IBM/ai4rag](https://github.com/IBM/ai4rag) |
-| Commit | [da36743476ec32dee1a40e9efcde374d0fc9d157](https://github.com/IBM/ai4rag/commit/da36743476ec32dee1a40e9efcde374d0fc9d157) |
-| Extracted | 2026-12-21T05:02:41Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Commit | [ecde8b544d6cc46b13afd4358538c4d366f2d92a](https://github.com/IBM/ai4rag/commit/ecde8b544d6cc46b13afd4358538c4d366f2d92a) |
+| Extracted | 2026-12-21T13:11:12Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -68,20 +68,20 @@
 
 | Operation | Resource Kind | Source |
 |-----------|-------------|--------|
-| create |  | [`ai4rag/rag/vector_store/milvus.py:184`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/milvus.py#L184) |
-| create |  | [`ai4rag/rag/vector_store/milvus.py:108`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/milvus.py#L108) |
-| create |  | [`ai4rag/core/experiment/experiment.py:616`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/core/experiment/experiment.py#L616) |
-| create |  | [`ai4rag/rag/vector_store/pgvector.py:395`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/pgvector.py#L395) |
-| create |  | [`ai4rag/utils/data/documents_discovery.py:153`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/utils/data/documents_discovery.py#L153) |
-| create |  | [`ai4rag/rag/vector_store/milvus.py:159`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/milvus.py#L159) |
-| get |  | [`ai4rag/utils/data/text_extraction.py:733`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/utils/data/text_extraction.py#L733) |
-| get |  | [`dev_utils/run_experiment.py:69`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/dev_utils/run_experiment.py#L69) |
-| get |  | [`ai4rag/rag/vector_store/milvus.py:140`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/milvus.py#L140) |
-| get |  | [`ai4rag/core/experiment/experiment.py:993`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/core/experiment/experiment.py#L993) |
-| get |  | [`ai4rag/core/experiment/experiment.py:770`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/core/experiment/experiment.py#L770) |
-| get |  | [`ai4rag/utils/data/documents_discovery.py:267`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/utils/data/documents_discovery.py#L267) |
-| get |  | [`ai4rag/core/experiment/experiment.py:394`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/core/experiment/experiment.py#L394) |
-| get |  | [`ai4rag/rag/vector_store/neo4j.py:631`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/rag/vector_store/neo4j.py#L631) |
-| get |  | [`ai4rag/evaluator/ragas_adapters.py:103`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/evaluator/ragas_adapters.py#L103) |
-| get |  | [`ai4rag/core/experiment/experiment.py:56`](https://github.com/IBM/ai4rag/blob/da36743476ec32dee1a40e9efcde374d0fc9d157/ai4rag/core/experiment/experiment.py#L56) |
+| create |  | [`ai4rag/rag/vector_store/milvus.py:184`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/milvus.py#L184) |
+| create |  | [`ai4rag/rag/vector_store/milvus.py:108`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/milvus.py#L108) |
+| create |  | [`ai4rag/core/experiment/experiment.py:616`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/core/experiment/experiment.py#L616) |
+| create |  | [`ai4rag/rag/vector_store/pgvector.py:395`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/pgvector.py#L395) |
+| create |  | [`ai4rag/utils/data/documents_discovery.py:153`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/utils/data/documents_discovery.py#L153) |
+| create |  | [`ai4rag/rag/vector_store/milvus.py:159`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/milvus.py#L159) |
+| get |  | [`ai4rag/utils/data/text_extraction.py:733`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/utils/data/text_extraction.py#L733) |
+| get |  | [`dev_utils/run_experiment.py:69`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/dev_utils/run_experiment.py#L69) |
+| get |  | [`ai4rag/rag/vector_store/milvus.py:140`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/milvus.py#L140) |
+| get |  | [`ai4rag/core/experiment/experiment.py:993`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/core/experiment/experiment.py#L993) |
+| get |  | [`ai4rag/core/experiment/experiment.py:770`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/core/experiment/experiment.py#L770) |
+| get |  | [`ai4rag/utils/data/documents_discovery.py:267`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/utils/data/documents_discovery.py#L267) |
+| get |  | [`ai4rag/core/experiment/experiment.py:394`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/core/experiment/experiment.py#L394) |
+| get |  | [`ai4rag/rag/vector_store/neo4j.py:631`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/rag/vector_store/neo4j.py#L631) |
+| get |  | [`ai4rag/evaluator/ragas_adapters.py:103`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/evaluator/ragas_adapters.py#L103) |
+| get |  | [`ai4rag/core/experiment/experiment.py:56`](https://github.com/IBM/ai4rag/blob/ecde8b544d6cc46b13afd4358538c4d366f2d92a/ai4rag/core/experiment/experiment.py#L56) |
 

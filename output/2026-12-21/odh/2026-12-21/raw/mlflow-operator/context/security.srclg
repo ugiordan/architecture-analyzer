@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/mlflow-operator">
       <commit sha="281da4f1bb0be9f3922a3ebb3e05901d399da54f"/>
     </repository>
     <component>mlflow-operator</component>
-    <extracted>2026-12-21T04:58:15Z</extracted>
+    <extracted>2026-12-21T13:06:32Z</extracted>
     <layer name="security"/>
     <languages>
       <language name="go"/>
@@ -57,13 +57,13 @@
       </finding>
       <finding id="SEC-CRD-001-001" domain="security" severity="high" rule="SEC-CRD-001">
         <source file="config/crd/bases/mlflow.opendatahub.io_mlflows.yaml"/>
-        <title>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
-        <description>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
+        <title>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
+        <description>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
       </finding>
       <finding id="SEC-CRD-002-001" domain="security" severity="high" rule="SEC-CRD-002">
         <source file="config/crd/bases/mlflow.opendatahub.io_mlflows.yaml"/>
-        <title>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
-        <description>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
+        <title>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
+        <description>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
       </finding>
       <finding id="SEC-EVAL-001-001" domain="security" severity="high" rule="SEC-EVAL-001">
         <source file=".github/workflows/build-and-push-test-image.yml"/>
@@ -142,13 +142,13 @@
       </finding>
       <finding id="ext-CRD_CONFUSED_DEPUTY-001" domain="extraction" severity="high" rule="CRD_CONFUSED_DEPUTY">
         <source file="config/crd/bases/mlflow.opendatahub.io_mlflows.yaml"/>
-        <title>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
-        <description>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
+        <title>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
+        <description>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
       </finding>
       <finding id="ext-CRD_CONFUSED_DEPUTY-002" domain="extraction" severity="high" rule="CRD_CONFUSED_DEPUTY">
         <source file="config/crd/bases/mlflow.opendatahub.io_mlflows.yaml"/>
-        <title>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
-        <description>CRD MLflow has user-settable image field "spec.image.image". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
+        <title>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</title>
+        <description>CRD MLflow has user-settable image field "spec.image.imagePullPolicy". The operator deploys containers using this value with its own ServiceAccount. A user-controlled image runs with the operator's permissions.</description>
       </finding>
       <finding id="ext-GHA_MISSING_PERMISSIONS-001" domain="extraction" severity="high" rule="GHA_MISSING_PERMISSIONS">
         <source file=".github/workflows/build-and-push-test-image.yml"/>
@@ -2084,447 +2084,11 @@
         <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
       </resource>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflow_controller.go" line="360" resolved="false"/>
+        <from function="e.reader.Get" file="internal/controller/effective_env.go" line="135" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflow_controller.go" line="360" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="382" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="382" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="450" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="450" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="779" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="779" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="791" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="791" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="628" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="628" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="851" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="851" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="controller.NewRoleBindingWatchCache" file="cmd/main.go" line="441" resolved="false"/>
-        <to function="NewRoleBindingWatchCache" file="internal/controller/namespace_rbac_controller.go" line="364"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.quiesceTraceRollups" file="internal/controller/trace_rollups_migration_test.go" line="100" resolved="false"/>
-        <to function="quiesceTraceRollups" file="internal/controller/trace_rollups_migration.go" line="35"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Get" file="internal/controller/secret_references_test.go" line="157" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Get" file="internal/controller/secret_references_test.go" line="157" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="889" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="889" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="330" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="330" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="211" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="211" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="248" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="248" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="344" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="344" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="145" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="145" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="129" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="129" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="319" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="319" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="336" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="336" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="190" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="190" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="372" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="372" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="754" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="754" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="277" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="277" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="277" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="277" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="501" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="501" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="207" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="207" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="570" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="570" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Client.Get" file="internal/controller/mlflow_controller_test.go" line="62" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.Client.Get" file="internal/controller/mlflow_controller_test.go" line="62" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.rbReader(rb.Name).Get" file="internal/controller/namespace_rbac_controller.go" line="257" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.rbReader(rb.Name).Get" file="internal/controller/namespace_rbac_controller.go" line="257" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="592" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="592" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="903" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="903" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="684" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="684" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="390" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="390" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="521" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="521" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.quiesceTraceRollups" file="internal/controller/trace_rollups_migration_test.go" line="196" resolved="false"/>
-        <to function="quiesceTraceRollups" file="internal/controller/trace_rollups_migration.go" line="35"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="155" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="155" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="228" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="228" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="757" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="757" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="822" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="822" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="83" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="83" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="711" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="711" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="168" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="168" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="562" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="562" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="259" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="259" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="426" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="426" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="280" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="280" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflow_controller.go" line="871" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflow_controller.go" line="871" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/namespace_rbac_controller.go" line="139" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/namespace_rbac_controller.go" line="139" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="242" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="242" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="279" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="279" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflowoperator_controller.go" line="269" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/mlflowoperator_controller.go" line="269" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="291" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="291" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="245" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="245" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.APIReader.Get" file="internal/controller/artifacts_server_validation.go" line="80" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.APIReader.Get" file="internal/controller/artifacts_server_validation.go" line="80" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="150" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="150" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="115" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="115" resolved="false"/>
-        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="667" resolved="false"/>
-        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="667" resolved="false"/>
+        <from function="e.reader.Get" file="internal/controller/effective_env.go" line="135" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
@@ -2536,51 +2100,51 @@
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="314" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="343" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="314" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="343" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="176" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="144" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="176" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="144" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="254" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="816" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="254" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="816" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="790" resolved="false"/>
+        <from function="cs.AdmissionregistrationV1().ValidatingAdmissionPolicies().Get" file="internal/controller/trace_rollups_policy_test.go" line="125" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="790" resolved="false"/>
+        <from function="cs.AdmissionregistrationV1().ValidatingAdmissionPolicies().Get" file="internal/controller/trace_rollups_policy_test.go" line="125" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="323" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="335" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="323" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="335" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="454" resolved="false"/>
+        <from function="r.APIReader.Get" file="internal/controller/artifacts_server_validation.go" line="80" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="454" resolved="false"/>
+        <from function="r.APIReader.Get" file="internal/controller/artifacts_server_validation.go" line="80" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
@@ -2592,11 +2156,11 @@
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="627" resolved="false"/>
+        <from function="fakeClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="65" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="627" resolved="false"/>
+        <from function="fakeClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="65" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
@@ -2608,51 +2172,295 @@
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="533" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="851" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="533" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="851" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="794" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="592" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="794" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="592" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/trace_rollups.go" line="81" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="319" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/trace_rollups.go" line="81" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="319" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="689" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="677" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="689" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="677" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="187" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="627" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="187" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="627" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="466" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="277" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="466" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="277" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="324" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="324" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controller.NewGCRBACWatchCache" file="cmd/main.go" line="402" resolved="false"/>
+        <to function="NewGCRBACWatchCache" file="internal/controller/mlflow_controller.go" line="929"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="431" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="431" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.quiesceTraceRollups" file="internal/controller/migration.go" line="920" resolved="false"/>
+        <to function="quiesceTraceRollups" file="internal/controller/trace_rollups_migration.go" line="35"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="245" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="245" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="121" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="121" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/migration.go" line="739" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/migration.go" line="739" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="322" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="322" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Reader.Get" file="internal/controller/artifacts_server_validation_test.go" line="42" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Reader.Get" file="internal/controller/artifacts_server_validation_test.go" line="42" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="412" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="412" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="398" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="398" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="114" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="114" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/secret_references.go" line="78" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/secret_references.go" line="78" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="279" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="279" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Client.Get" file="internal/controller/mlflow_controller_test.go" line="62" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Client.Get" file="internal/controller/mlflow_controller_test.go" line="62" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.jobFailureDetails" file="internal/controller/migration_test.go" line="692" resolved="false"/>
+        <to function="jobFailureDetails" file="internal/controller/migration.go" line="470"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="380" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="380" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="450" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="450" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="336" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="336" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="889" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="889" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="e.reader.Get" file="internal/controller/effective_env.go" line="120" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="e.reader.Get" file="internal/controller/effective_env.go" line="120" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="592" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="592" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="667" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="667" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="228" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="228" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/trace_rollups_status.go" line="59" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/trace_rollups_status.go" line="59" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="342" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="342" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="388" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="388" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="821" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="821" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="158" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="158" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="190" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="190" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="790" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="790" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="344" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="344" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
@@ -2660,27 +2468,219 @@
         <to function="NewRoleBindingWatchCache" file="internal/controller/namespace_rbac_controller.go" line="364"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="545" resolved="false"/>
+        <from function="r.Get" file="internal/controller/migration.go" line="568" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/mlflowoperator_controller_test.go" line="545" resolved="false"/>
+        <from function="r.Get" file="internal/controller/migration.go" line="568" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/secret_references.go" line="159" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="348" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Get" file="internal/controller/secret_references.go" line="159" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="348" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="402" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="521" resolved="false"/>
         <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="402" resolved="false"/>
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="521" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.reader.Get" file="internal/controller/namespace_rbac_controller_test.go" line="31" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="f.reader.Get" file="internal/controller/namespace_rbac_controller_test.go" line="31" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cl.Get" file="internal/controller/trace_rollups_status_test.go" line="73" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cl.Get" file="internal/controller/trace_rollups_status_test.go" line="73" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/namespace_rbac_controller.go" line="152" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/namespace_rbac_controller.go" line="152" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="501" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="501" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="293" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="293" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="791" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="791" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="97" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="97" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="330" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="330" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/migration.go" line="278" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Get" file="internal/controller/migration.go" line="278" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="632" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="632" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="248" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="248" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="259" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="259" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="577" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="577" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.quiesceTraceRollups" file="internal/controller/trace_rollups_migration_test.go" line="196" resolved="false"/>
+        <to function="quiesceTraceRollups" file="internal/controller/trace_rollups_migration.go" line="35"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="464" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="464" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="892" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="892" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="111" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="111" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="187" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="187" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="338" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="338" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="842" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/migration_controller_test.go" line="842" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reader.Get" file="internal/controller/trace_rollups_migration.go" line="42" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reader.Get" file="internal/controller/trace_rollups_migration.go" line="42" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="628" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="k8sClient.Get" file="internal/controller/mlflow_controller_test.go" line="628" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewGCRBACWatchCache" file="internal/controller/suite_test.go" line="56" resolved="false"/>
+        <to function="NewGCRBACWatchCache" file="internal/controller/mlflow_controller.go" line="929"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.Get" file="internal/controller/secret_references_test.go" line="157" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.Get" file="internal/controller/secret_references_test.go" line="157" resolved="false"/>
+        <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="129" resolved="false"/>
+        <to function="Get" file="internal/controller/mlflow_controller_test.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="kubeClient.Get" file="internal/controller/trace_rollups_migration_test.go" line="129" resolved="false"/>
         <to function="Get" file="internal/controller/secret_references_test.go" line="245"/>
       </relationship>
     </layer>

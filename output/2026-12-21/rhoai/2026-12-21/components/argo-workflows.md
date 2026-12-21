@@ -16,8 +16,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/argo-workflows](https://github.com/red-hat-data-services/argo-workflows) |
 | Commit | [251807b2e677dfdf9bb9ed85b89b32dfdcdfa664](https://github.com/red-hat-data-services/argo-workflows/commit/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664) |
-| Extracted | 2026-12-21T05:02:02Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:10:49Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -111,17 +111,17 @@
 | * | /oauth2/callback |  | [`server/apiserver/argoserver.go:408`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/server/apiserver/argoserver.go#L408) |
 | * | /oauth2/redirect |  | [`server/apiserver/argoserver.go:407`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/server/apiserver/argoserver.go#L407) |
 | POST | /template.execute |  | [`pkg/plugins/executor/swagger.yml`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/plugins/executor/swagger.yml) |
-| * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:619`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L619) |
-| * | DELETE |  | [`pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go:480`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go#L480) |
-| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:639`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/sensor/sensor.pb.gw.go#L639) |
-| * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:748`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/eventsource/eventsource.pb.gw.go#L748) |
 | * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1456`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflow/workflow.pb.gw.go#L1456) |
-| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1841`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflow/workflow.pb.gw.go#L1841) |
+| * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:748`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/eventsource/eventsource.pb.gw.go#L748) |
 | * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:1043`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L1043) |
 | * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:452`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L452) |
-| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:826`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/sensor/sensor.pb.gw.go#L826) |
-| * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:833`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L833) |
+| * | DELETE |  | [`pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go:480`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go#L480) |
+| * | DELETE |  | [`pkg/apiclient/workflow/workflow.pb.gw.go:1841`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflow/workflow.pb.gw.go#L1841) |
 | * | DELETE |  | [`pkg/apiclient/eventsource/eventsource.pb.gw.go:584`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/eventsource/eventsource.pb.gw.go#L584) |
+| * | DELETE |  | [`pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go:619`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/clusterworkflowtemplate/cluster-workflow-template.pb.gw.go#L619) |
+| * | DELETE |  | [`pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go:833`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/cronworkflow/cron-workflow.pb.gw.go#L833) |
+| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:826`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/sensor/sensor.pb.gw.go#L826) |
+| * | DELETE |  | [`pkg/apiclient/sensor/sensor.pb.gw.go:639`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/sensor/sensor.pb.gw.go#L639) |
 | * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:793`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L793) |
 | * | DELETE |  | [`pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go:626`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflowtemplate/workflow-template.pb.gw.go#L626) |
 | * | DELETE |  | [`pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go:676`](https://github.com/red-hat-data-services/argo-workflows/blob/251807b2e677dfdf9bb9ed85b89b32dfdcdfa664/pkg/apiclient/workflowarchive/workflow-archive.pb.gw.go#L676) |

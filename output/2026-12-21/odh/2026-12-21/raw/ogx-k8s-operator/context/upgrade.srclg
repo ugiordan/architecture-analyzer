@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/ogx-k8s-operator">
       <commit sha="e2e94610d6d884caae50b8615b3b67d3df9f6518"/>
     </repository>
     <component>ogx-k8s-operator</component>
-    <extracted>2026-12-21T05:00:12Z</extracted>
+    <extracted>2026-12-21T13:09:23Z</extracted>
     <layer name="upgrade"/>
     <languages>
       <language name="go"/>
@@ -728,8 +728,20 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="main.go" line="81" resolved="false"/>
-        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="618"/>
+        <from function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="319" resolved="false"/>
+        <to function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="336"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="90" resolved="false"/>
+        <to function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="97"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.resolveEffectivePVCName" file="controllers/ogxserver_controller.go" line="965" resolved="false"/>
+        <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="setupWebhook" file="main.go" line="196" resolved="false"/>
+        <to function="setupWebhook" file="main.go" line="68"/>
       </relationship>
       <relationship kind="calls">
         <from function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="94" resolved="false"/>
@@ -740,28 +752,16 @@
         <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
       </relationship>
       <relationship kind="calls">
-        <from function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="319" resolved="false"/>
-        <to function="buildFieldMappings" file="pkg/deploy/kustomizer.go" line="336"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="setupWebhook" file="main.go" line="196" resolved="false"/>
-        <to function="setupWebhook" file="main.go" line="68"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.resolveEffectivePVCName" file="controllers/ogxserver_controller.go" line="965" resolved="false"/>
-        <to function="resolveEffectivePVCName" file="controllers/legacy_adoption.go" line="579"/>
-      </relationship>
-      <relationship kind="calls">
         <from function="cluster.PerformUpgradeCleanup" file="main.go" line="191" resolved="false"/>
         <to function="PerformUpgradeCleanup" file="pkg/cluster/cluster.go" line="40"/>
       </relationship>
       <relationship kind="calls">
-        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="387" resolved="false"/>
-        <to function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="613"/>
+        <from function="reconciler.SetupWithManager" file="main.go" line="81" resolved="false"/>
+        <to function="SetupWithManager" file="controllers/ogxserver_controller.go" line="618"/>
       </relationship>
       <relationship kind="calls">
-        <from function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="90" resolved="false"/>
-        <to function="validateAdoptionSource" file="controllers/legacy_adoption.go" line="97"/>
+        <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="387" resolved="false"/>
+        <to function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="613"/>
       </relationship>
       <relationship kind="calls">
         <from function="isExpectedLegacyOwnerRef" file="controllers/legacy_adoption.go" line="210" resolved="false"/>

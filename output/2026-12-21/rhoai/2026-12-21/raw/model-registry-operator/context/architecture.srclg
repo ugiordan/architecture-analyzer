@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="red-hat-data-services/model-registry-operator">
       <commit sha="71c55d621eb1a15ddd73bfed75007356435f4dd1"/>
     </repository>
     <component>model-registry-operator</component>
-    <extracted>2026-12-21T04:59:00Z</extracted>
+    <extracted>2026-12-21T13:08:45Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -1801,40 +1801,40 @@
         <to resource="api/v1beta1/ModelRegistry"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:806"/>
-        <to resource="apps/v1/Deployment"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:816"/>
-        <to resource="admissionregistration.k8s.io/v1/MutatingWebhookConfiguration"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:815"/>
         <to resource="admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:808"/>
-        <to resource="/v1/ServiceAccount"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:817"/>
-        <to resource="catalog/v1alpha1/Catalog"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:810"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:813"/>
-        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:806"/>
+        <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
         <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:814"/>
         <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:813"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:810"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:817"/>
+        <to resource="catalog/v1alpha1/Catalog"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:811"/>
         <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:816"/>
+        <to resource="admissionregistration.k8s.io/v1/MutatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:808"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
         <from function="AIHubReconciler" file="internal/controller/aihub_controller.go:812"/>
@@ -1849,16 +1849,32 @@
         <to resource="/v1/ConfigMap"/>
       </relationship>
       <relationship kind="Owns">
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1730"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1731"/>
+        <to resource="/v1/Secret"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1728"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
         <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1743"/>
         <to resource="route/v1/Route"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1733"/>
-        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1729"/>
+        <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
         <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1734"/>
         <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1733"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
       </relationship>
       <relationship kind="Owns">
         <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1732"/>
@@ -1869,20 +1885,16 @@
         <to resource="apps/v1/Deployment"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1729"/>
-        <to resource="/v1/ServiceAccount"/>
+        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:301"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1728"/>
-        <to resource="/v1/Service"/>
+        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:300"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1730"/>
-        <to resource="/v1/ConfigMap"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1731"/>
-        <to resource="/v1/Secret"/>
+        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:307"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
       </relationship>
       <relationship kind="Owns">
         <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:297"/>
@@ -1893,24 +1905,8 @@
         <to resource="/v1/ServiceAccount"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:307"/>
-        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:300"/>
-        <to resource="rbac.authorization.k8s.io/v1/Role"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:299"/>
         <to resource="apps/v1/Deployment"/>
-      </relationship>
-      <relationship kind="Owns">
-        <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:301"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Watches">
-        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1736"/>
-        <to resource="config/v1/APIServer"/>
       </relationship>
       <relationship kind="Watches">
         <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1739"/>
@@ -1919,6 +1915,10 @@
       <relationship kind="Watches">
         <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1744"/>
         <to resource="image/v1/ImageStream"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="CatalogReconciler" file="internal/controller/catalog_controller.go:1736"/>
+        <to resource="config/v1/APIServer"/>
       </relationship>
       <relationship kind="Watches">
         <from function="ModelRegistryReconciler" file="internal/controller/modelregistry_controller.go:303"/>

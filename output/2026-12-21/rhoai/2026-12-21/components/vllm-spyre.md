@@ -10,8 +10,8 @@ vllm-spyre is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/vllm-spyre](https://github.com/red-hat-data-services/vllm-spyre) |
 | Commit | [68f7f31a79ce19a46fa518e0b589cc38ed38430f](https://github.com/red-hat-data-services/vllm-spyre/commit/68f7f31a79ce19a46fa518e0b589cc38ed38430f) |
-| Extracted | 2026-12-21T05:03:40Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:12:45Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

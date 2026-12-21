@@ -2,8 +2,8 @@
   "component": "kueue",
   "repo": "red-hat-data-services/kueue",
   "commit_sha": "391102cc9acd8e34b595654124e655be9b651e62",
-  "extracted_at": "2026-12-21T05:00:54Z",
-  "analyzer_version": "ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886",
+  "extracted_at": "2026-12-21T13:09:46Z",
+  "analyzer_version": "06e01884ef04c6d9209f6f51ae18417de9e5fd7b",
   "schema_version": "2",
   "crds": [
     {
@@ -1265,44 +1265,20 @@
     },
     {
       "name": "JobControl-webhook",
+      "type": "mutating",
+      "path": "/mutate-kubeflow-org-v1-tfjob",
+      "sources": [
+        {
+          "type": "go_ast",
+          "file": ""
+        }
+      ],
+      "target_type": "JobControl"
+    },
+    {
+      "name": "JobControl-webhook",
       "type": "validating",
       "path": "/validate-kubeflow-org-v1-paddlejob",
-      "sources": [
-        {
-          "type": "go_ast",
-          "file": ""
-        }
-      ],
-      "target_type": "JobControl"
-    },
-    {
-      "name": "JobControl-webhook",
-      "type": "validating",
-      "path": "/validate-kubeflow-org-v1-tfjob",
-      "sources": [
-        {
-          "type": "go_ast",
-          "file": ""
-        }
-      ],
-      "target_type": "JobControl"
-    },
-    {
-      "name": "JobControl-webhook",
-      "type": "validating",
-      "path": "/validate-kubeflow-org-v1-xgboostjob",
-      "sources": [
-        {
-          "type": "go_ast",
-          "file": ""
-        }
-      ],
-      "target_type": "JobControl"
-    },
-    {
-      "name": "JobControl-webhook",
-      "type": "mutating",
-      "path": "/mutate-kubeflow-org-v1-pytorchjob",
       "sources": [
         {
           "type": "go_ast",
@@ -1337,8 +1313,8 @@
     },
     {
       "name": "JobControl-webhook",
-      "type": "mutating",
-      "path": "/mutate-kubeflow-org-v1-paddlejob",
+      "type": "validating",
+      "path": "/validate-kubeflow-org-v1-xgboostjob",
       "sources": [
         {
           "type": "go_ast",
@@ -1350,7 +1326,7 @@
     {
       "name": "JobControl-webhook",
       "type": "mutating",
-      "path": "/mutate-kubeflow-org-v1-tfjob",
+      "path": "/mutate-kubeflow-org-v1-pytorchjob",
       "sources": [
         {
           "type": "go_ast",
@@ -1360,16 +1336,28 @@
       "target_type": "JobControl"
     },
     {
-      "name": "JobSetWebhook-webhook",
+      "name": "JobControl-webhook",
       "type": "validating",
-      "path": "/validate-jobset-x-k8s-io-v1alpha2-jobset",
+      "path": "/validate-kubeflow-org-v1-tfjob",
       "sources": [
         {
           "type": "go_ast",
           "file": ""
         }
       ],
-      "target_type": "JobSetWebhook"
+      "target_type": "JobControl"
+    },
+    {
+      "name": "JobControl-webhook",
+      "type": "mutating",
+      "path": "/mutate-kubeflow-org-v1-paddlejob",
+      "sources": [
+        {
+          "type": "go_ast",
+          "file": ""
+        }
+      ],
+      "target_type": "JobControl"
     },
     {
       "name": "JobSetWebhook-webhook",
@@ -1384,16 +1372,16 @@
       "target_type": "JobSetWebhook"
     },
     {
-      "name": "JobWebhook-webhook",
-      "type": "mutating",
-      "path": "/mutate-batch-v1-job",
+      "name": "JobSetWebhook-webhook",
+      "type": "validating",
+      "path": "/validate-jobset-x-k8s-io-v1alpha2-jobset",
       "sources": [
         {
           "type": "go_ast",
           "file": ""
         }
       ],
-      "target_type": "JobWebhook"
+      "target_type": "JobSetWebhook"
     },
     {
       "name": "JobWebhook-webhook",
@@ -1414,6 +1402,18 @@
             "file": "/home/runner/work/_temp/arch-analyzer-repos/kueue/pkg/controller/jobs/job/job_webhook.go",
             "line": 137
           }
+        }
+      ],
+      "target_type": "JobWebhook"
+    },
+    {
+      "name": "JobWebhook-webhook",
+      "type": "mutating",
+      "path": "/mutate-batch-v1-job",
+      "sources": [
+        {
+          "type": "go_ast",
+          "file": ""
         }
       ],
       "target_type": "JobWebhook"
@@ -1598,30 +1598,6 @@
     },
     {
       "name": "Webhook-webhook",
-      "type": "validating",
-      "path": "/validate-apps-v1-deployment",
-      "sources": [
-        {
-          "type": "go_ast",
-          "file": ""
-        }
-      ],
-      "target_type": "Webhook"
-    },
-    {
-      "name": "Webhook-webhook",
-      "type": "validating",
-      "path": "/validate-apps-v1-statefulset",
-      "sources": [
-        {
-          "type": "go_ast",
-          "file": ""
-        }
-      ],
-      "target_type": "Webhook"
-    },
-    {
-      "name": "Webhook-webhook",
       "type": "mutating",
       "path": "/mutate-leaderworkerset-x-k8s-io-v1-leaderworkerset",
       "sources": [
@@ -1657,7 +1633,7 @@
     {
       "name": "Webhook-webhook",
       "type": "validating",
-      "path": "/validate-leaderworkerset-x-k8s-io-v1-leaderworkerset",
+      "path": "/validate-apps-v1-deployment",
       "sources": [
         {
           "type": "go_ast",
@@ -1696,6 +1672,30 @@
             "file": "/home/runner/work/_temp/arch-analyzer-repos/kueue/pkg/controller/jobs/statefulset/statefulset_webhook.go",
             "line": 85
           }
+        }
+      ],
+      "target_type": "Webhook"
+    },
+    {
+      "name": "Webhook-webhook",
+      "type": "validating",
+      "path": "/validate-apps-v1-statefulset",
+      "sources": [
+        {
+          "type": "go_ast",
+          "file": ""
+        }
+      ],
+      "target_type": "Webhook"
+    },
+    {
+      "name": "Webhook-webhook",
+      "type": "validating",
+      "path": "/validate-leaderworkerset-x-k8s-io-v1-leaderworkerset",
+      "sources": [
+        {
+          "type": "go_ast",
+          "file": ""
         }
       ],
       "target_type": "Webhook"

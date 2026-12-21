@@ -23,8 +23,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/feast](https://github.com/red-hat-data-services/feast) |
 | Commit | [564c394a14627fee33b2a3369314e680ccfc31ab](https://github.com/red-hat-data-services/feast/commit/564c394a14627fee33b2a3369314e680ccfc31ab) |
-| Extracted | 2026-12-21T05:04:03Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:12:23Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

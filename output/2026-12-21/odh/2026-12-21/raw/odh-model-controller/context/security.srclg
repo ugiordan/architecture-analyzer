@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/odh-model-controller">
       <commit sha="b2801b8e25cc49f2d6358d42e3e0ef14d8183003"/>
     </repository>
     <component>odh-model-controller</component>
-    <extracted>2026-12-21T04:59:03Z</extracted>
+    <extracted>2026-12-21T13:08:53Z</extracted>
     <layer name="security"/>
     <languages>
       <language name="go"/>
@@ -3390,199 +3390,55 @@
         <egress-rule to="any" ports="[]"/>
       </resource>
       <relationship kind="calls">
-        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="888" resolved="false"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="85" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go" line="79" resolved="false"/>
-        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+        <from function="r.reconcileDefaultRayServerCertSecretInUserNS" file="internal/controller/serving/servingruntime_controller.go" line="293" resolved="false"/>
+        <to function="reconcileDefaultRayServerCertSecretInUserNS" file="internal/controller/serving/servingruntime_controller.go" line="301"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="230" resolved="false"/>
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="142" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/controller/nim/handlers/suite_test.go" line="79" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/account_controller.go" line="259" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="138" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller_test.go" line="921" resolved="false"/>
-        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="130" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mux.Handle" file="server/server.go" line="27" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mux.Handle" file="server/observability/observability.go" line="92" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="70" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="accountReconciler.Reconcile" file="internal/controller/nim/account_controller_test.go" line="318" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/nim/account_controller.go" line="181"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="NewServer" file="server/main.go" line="103" resolved="false"/>
-        <to function="NewServer" file="server/server.go" line="16"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="390" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="333" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/gateway_controller.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="333" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="388" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go" line="110" resolved="false"/>
-        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="200" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/controller/testing/config.go" line="177" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="225" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="188" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="316" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="httptest.NewServer" file="internal/controller/serving/reconcilers/model_registry_reconciler_test.go" line="413" resolved="false"/>
-        <to function="NewServer" file="server/server.go" line="16"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="500" resolved="false"/>
-        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="208" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.httpRouteAuthPolicyProcessDelta" file="internal/controller/serving/llm/reconcilers/kserve_authpolicy_reconciler.go" line="109" resolved="false"/>
-        <to function="httpRouteAuthPolicyProcessDelta" file="internal/controller/serving/llm/reconcilers/kserve_authpolicy_reconciler.go" line="197"/>
       </relationship>
       <relationship kind="calls">
         <from function="d.applyHardwareProfile" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="202" resolved="false"/>
         <to function="applyHardwareProfile" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="391"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="761" resolved="false"/>
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="165" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="customTemplateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="78" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="981" resolved="false"/>
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="684" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="458" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="760" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/gateway_controller.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="760" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.reconcileGatewayPodMonitor" file="internal/controller/serving/llm/gateway_controller.go" line="146" resolved="false"/>
-        <to function="reconcileGatewayPodMonitor" file="internal/controller/serving/llm/gateway_controller.go" line="354"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/webhook/core/v1/webhook_suite_test.go" line="95" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/webhook/nim/v1/webhook_suite_test.go" line="103" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.ReconcileServing" file="internal/controller/serving/inferenceservice_finalizer_test.go" line="114" resolved="false"/>
-        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="d.handleHWPRemovalLLMISVC" file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="402" resolved="false"/>
-        <to function="handleHWPRemovalLLMISVC" file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="578"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="webhook.NewServer" file="internal/webhook/nim/v1/webhook_suite_test.go" line="123" resolved="false"/>
+        <from function="httptest.NewServer" file="internal/controller/serving/reconcilers/model_registry_reconciler_test.go" line="413" resolved="false"/>
         <to function="NewServer" file="server/server.go" line="16"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.metricsPorts" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="85" resolved="false"/>
-        <to function="metricsPorts" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="499"/>
+        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="388" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="149" resolved="false"/>
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testEnv.Start" file="internal/controller/serving/suite_test.go" line="108" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="761" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
@@ -3590,32 +3446,92 @@
         <to function="generateCertificate" file="internal/controller/utils/cert.go" line="169"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="684" resolved="false"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="281" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="406" resolved="false"/>
+        <from function="mgr.Start" file="cmd/main.go" line="183" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="envTest.Start" file="internal/controller/testing/config.go" line="120" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testEnv.Start" file="internal/controller/nim/suite_test.go" line="78" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="593" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="68" resolved="false"/>
-        <to function="getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="114"/>
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/account_controller.go" line="269" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="333" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/serving/llm/gateway_controller.go" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="333" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go" line="80" resolved="false"/>
+        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="429" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller_test.go" line="921" resolved="false"/>
+        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="configMapHandler.Handle" file="internal/controller/nim/account_controller.go" line="249" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go" line="110" resolved="false"/>
+        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="173" resolved="false"/>
+        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.enqueueGatewaysFromNamespace" file="internal/controller/serving/llm/gateway_controller.go" line="1079" resolved="false"/>
+        <to function="enqueueGatewaysFromNamespace" file="internal/controller/serving/llm/gateway_controller.go" line="737"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.reconcileDefaultRayServerCertSecretInUserNS" file="internal/controller/serving/servingruntime_controller.go" line="293" resolved="false"/>
-        <to function="reconcileDefaultRayServerCertSecretInUserNS" file="internal/controller/serving/servingruntime_controller.go" line="301"/>
+        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go" line="75" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="webhook.NewServer" file="internal/webhook/core/v1/webhook_suite_test.go" line="107" resolved="false"/>
-        <to function="NewServer" file="server/server.go" line="16"/>
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.cleanupExcept" file="internal/controller/serving/llm/grid_controller.go" line="190" resolved="false"/>
+        <to function="cleanupExcept" file="internal/controller/serving/llm/grid_controller.go" line="672"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.metricsPorts" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="85" resolved="false"/>
+        <to function="metricsPorts" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="499"/>
       </relationship>
       <relationship kind="calls">
         <from function="reconciler.Reconcile" file="internal/controller/serving/llm/grid_controller_test.go" line="772" resolved="false"/>
@@ -3626,15 +3542,171 @@
         <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
       </relationship>
       <relationship kind="calls">
-        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go" line="80" resolved="false"/>
-        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="webhook.NewServer" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="119" resolved="false"/>
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.ReconcileServing" file="internal/controller/serving/inferenceservice_finalizer_test.go" line="87" resolved="false"/>
+        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewServer" file="server/main.go" line="103" resolved="false"/>
         <to function="NewServer" file="server/server.go" line="16"/>
       </relationship>
       <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="585" resolved="false"/>
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="267" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="webhook.NewServer" file="cmd/main.go" line="191" resolved="false"/>
+        <to function="NewServer" file="server/server.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validationHandler.Handle" file="internal/controller/nim/account_controller.go" line="239" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.reconcileEnvoyFilter" file="internal/controller/serving/llm/gateway_controller.go" line="122" resolved="false"/>
+        <to function="reconcileEnvoyFilter" file="internal/controller/serving/llm/gateway_controller.go" line="161"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="62" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.graphIngressRules" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="90" resolved="false"/>
+        <to function="graphIngressRules" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="341"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="webhook.NewServer" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="113" resolved="false"/>
+        <to function="NewServer" file="server/server.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mgr.Start" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="130" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="97" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="510" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.shouldReconcile" file="internal/controller/nim/handlers/configmap_handler.go" line="92" resolved="false"/>
+        <to function="shouldReconcile" file="internal/controller/nim/handlers/configmap_handler.go" line="210"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="subReconciler.Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="262" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/serving/llm/gateway_controller.go" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="subReconciler.Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="262" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mux.Handle" file="server/server.go" line="27" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="webhook.NewServer" file="internal/webhook/core/v1/webhook_suite_test.go" line="107" resolved="false"/>
+        <to function="NewServer" file="server/server.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="68" resolved="false"/>
+        <to function="getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="114"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="192" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="524" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mux.Handle" file="server/server.go" line="23" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="981" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="333" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="347" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="500" resolved="false"/>
+        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="70" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="webhook.NewServer" file="internal/controller/testing/config.go" line="159" resolved="false"/>
+        <to function="NewServer" file="server/server.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="269" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_clusterrolebinding_reconciler.go" line="53" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="835" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.reconcileRoleBinding" file="internal/controller/serving/servingruntime_controller.go" line="257" resolved="false"/>
+        <to function="reconcileRoleBinding" file="internal/controller/serving/servingruntime_controller.go" line="148"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="138" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="createManager" file="cmd/main.go" line="131" resolved="false"/>
+        <to function="createManager" file="cmd/main.go" line="189"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="888" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
@@ -3642,148 +3714,120 @@
         <to function="getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="114"/>
       </relationship>
       <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="333" resolved="false"/>
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="390" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/controller/nim/suite_test.go" line="78" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="c.shouldReconcile" file="internal/controller/nim/handlers/configmap_handler.go" line="92" resolved="false"/>
+        <from function="v.shouldReconcile" file="internal/controller/nim/handlers/validation_handler.go" line="74" resolved="false"/>
         <to function="shouldReconcile" file="internal/controller/nim/handlers/configmap_handler.go" line="210"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_clusterrolebinding_reconciler.go" line="53" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="136" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
       </relationship>
       <relationship kind="calls">
         <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="119" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="259" resolved="false"/>
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="132" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="281" resolved="false"/>
+        <from function="testEnv.Start" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="99" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mgr.Start" file="internal/controller/serving/suite_test.go" line="169" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.reconcileGatewayPodMonitor" file="internal/controller/serving/llm/gateway_controller.go" line="146" resolved="false"/>
+        <to function="reconcileGatewayPodMonitor" file="internal/controller/serving/llm/gateway_controller.go" line="354"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="225" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.graphIngressRules" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="90" resolved="false"/>
-        <to function="graphIngressRules" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="341"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="267" resolved="false"/>
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="208" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go" line="61" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+        <from function="testEnv.Start" file="internal/controller/core/suite_test.go" line="116" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
       </relationship>
       <relationship kind="calls">
-        <from function="performISVCInjection" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="276" resolved="false"/>
-        <to function="performISVCInjection" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="301"/>
+        <from function="testEnv.Start" file="internal/webhook/core/v1/webhook_suite_test.go" line="95" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.ReconcileServing" file="internal/controller/serving/inferenceservice_finalizer_test.go" line="87" resolved="false"/>
-        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
+        <from function="r.reconcileSecret" file="internal/controller/core/secret_controller.go" line="190" resolved="false"/>
+        <to function="reconcileSecret" file="internal/controller/core/secret_controller.go" line="90"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="142" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.getApplyConfig" file="internal/controller/nim/handlers/pull_secret_handler.go" line="58" resolved="false"/>
-        <to function="getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="114"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="webhook.NewServer" file="internal/controller/testing/config.go" line="159" resolved="false"/>
-        <to function="NewServer" file="server/server.go" line="16"/>
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
       </relationship>
       <relationship kind="calls">
         <from function="generateCertificate" file="internal/controller/utils/cert_test.go" line="74" resolved="false"/>
         <to function="generateCertificate" file="internal/controller/utils/cert.go" line="169"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="165" resolved="false"/>
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="585" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.FindSupportingRuntimeForISvc" file="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go" line="79" resolved="false"/>
+        <to function="FindSupportingRuntimeForISvc" file="internal/controller/utils/utils.go" line="144"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mgr.Start" file="internal/controller/testing/config.go" line="177" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="406" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mux.Handle" file="server/observability/observability.go" line="92" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="performISVCInjection" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="276" resolved="false"/>
+        <to function="performISVCInjection" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="301"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="188" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="76" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="346" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/account_controller.go" line="239" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="307" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="120" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.enqueueGatewaysFromNamespace" file="internal/controller/serving/llm/gateway_controller.go" line="1079" resolved="false"/>
-        <to function="enqueueGatewaysFromNamespace" file="internal/controller/serving/llm/gateway_controller.go" line="737"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pullSecretHandler.Handle" file="internal/controller/nim/account_controller.go" line="269" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="192" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+        <from function="webhook.NewServer" file="internal/webhook/nim/v1/webhook_suite_test.go" line="123" resolved="false"/>
+        <to function="NewServer" file="server/server.go" line="16"/>
       </relationship>
       <relationship kind="calls">
         <from function="accountReconciler.Reconcile" file="internal/controller/nim/account_controller_test.go" line="85" resolved="false"/>
@@ -3794,23 +3838,55 @@
         <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="356" resolved="false"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="450" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler.go" line="61" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="173" resolved="false"/>
-        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
+        <from function="d.applyConnectionsAPI" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="198" resolved="false"/>
+        <to function="applyConnectionsAPI" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="214"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/controller/core/suite_test.go" line="116" resolved="false"/>
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="316" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mgr.Start" file="internal/webhook/nim/v1/webhook_suite_test.go" line="140" resolved="false"/>
         <to function="Start" file="internal/controller/testing/config.go" line="101"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_dashboard_reconciler.go" line="75" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="214" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="customTemplateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="78" resolved="false"/>
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="76" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.ReconcileServing" file="internal/controller/serving/inferenceservice_finalizer_test.go" line="114" resolved="false"/>
+        <to function="ReconcileServing" file="internal/controller/serving/inferenceservice_controller.go" line="102"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="259" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
@@ -3818,176 +3894,100 @@
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="mgr.Start" file="cmd/main.go" line="183" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="408" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="envTest.Start" file="internal/controller/testing/config.go" line="120" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="510" resolved="false"/>
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="307" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="mux.Handle" file="server/server.go" line="23" resolved="false"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="346" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="accountReconciler.Reconcile" file="internal/controller/nim/account_controller_test.go" line="208" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/nim/account_controller.go" line="181"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="347" resolved="false"/>
+        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="149" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
       </relationship>
       <relationship kind="calls">
-        <from function="mgr.Start" file="internal/controller/serving/suite_test.go" line="169" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_graph_mapping_test.go" line="80" resolved="false"/>
+        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.reconcileEnvoyFilter" file="internal/controller/serving/llm/gateway_controller.go" line="122" resolved="false"/>
-        <to function="reconcileEnvoyFilter" file="internal/controller/serving/llm/gateway_controller.go" line="161"/>
+        <from function="d.handleHWPRemovalLLMISVC" file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="402" resolved="false"/>
+        <to function="handleHWPRemovalLLMISVC" file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="578"/>
       </relationship>
       <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="99" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="269" resolved="false"/>
+        <from function="pullSecretHandler.Handle" file="internal/controller/nim/handlers/pull_secret_handler_test.go" line="458" resolved="false"/>
         <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="d.applyConnectionsAPI" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="198" resolved="false"/>
-        <to function="applyConnectionsAPI" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="214"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/webhook/nim/v1/webhook_suite_test.go" line="140" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.reconcileRoleBinding" file="internal/controller/serving/servingruntime_controller.go" line="257" resolved="false"/>
-        <to function="reconcileRoleBinding" file="internal/controller/serving/servingruntime_controller.go" line="148"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/controller/core/suite_test.go" line="173" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="524" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_service_reconciler.go" line="60" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="450" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="testEnv.Start" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="93" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="createManager" file="cmd/main.go" line="131" resolved="false"/>
-        <to function="createManager" file="cmd/main.go" line="189"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="85" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="cmHandler.Handle" file="internal/controller/nim/handlers/configmap_handler_test.go" line="429" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.cleanupExcept" file="internal/controller/serving/llm/grid_controller.go" line="190" resolved="false"/>
-        <to function="cleanupExcept" file="internal/controller/serving/llm/grid_controller.go" line="672"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="97" resolved="false"/>
-        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="webhook.NewServer" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="113" resolved="false"/>
-        <to function="NewServer" file="server/server.go" line="16"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="validationHandler.Handle" file="internal/controller/nim/handlers/validation_handler_test.go" line="214" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="configMapHandler.Handle" file="internal/controller/nim/account_controller.go" line="249" resolved="false"/>
-        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="mgr.Start" file="internal/webhook/core/v1/webhook_suite_test.go" line="124" resolved="false"/>
-        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
-        <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
       </relationship>
       <relationship kind="calls">
         <from function="httptest.NewServer" file="internal/controller/serving/reconcilers/model_registry_reconciler_test.go" line="418" resolved="false"/>
         <to function="NewServer" file="server/server.go" line="16"/>
       </relationship>
       <relationship kind="calls">
-        <from function="subReconciler.Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="262" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/gateway_controller.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="subReconciler.Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="262" resolved="false"/>
-        <to function="Reconcile" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="76"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="webhook.NewServer" file="cmd/main.go" line="191" resolved="false"/>
+        <from function="webhook.NewServer" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="119" resolved="false"/>
         <to function="NewServer" file="server/server.go" line="16"/>
       </relationship>
       <relationship kind="calls">
-        <from function="v.shouldReconcile" file="internal/controller/nim/handlers/validation_handler.go" line="74" resolved="false"/>
-        <to function="shouldReconcile" file="internal/controller/nim/handlers/configmap_handler.go" line="210"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/nim/account_controller.go" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
         <to function="SetupWithManager" file="internal/controller/serving/llm/gateway_controller.go" line="948"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="62" resolved="false"/>
+        <from function="templateHandler.Handle" file="internal/controller/nim/account_controller.go" line="259" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testEnv.Start" file="internal/controller/nim/handlers/suite_test.go" line="79" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="accountReconciler.Reconcile" file="internal/controller/nim/account_controller_test.go" line="318" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/nim/account_controller.go" line="181"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.createDesiredResource" file="internal/controller/serving/reconcilers/serviceaccount_reconciler.go" line="55" resolved="false"/>
         <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
       <relationship kind="calls">
-        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_graph_mapping_test.go" line="80" resolved="false"/>
-        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
+        <from function="mgr.Start" file="internal/controller/core/suite_test.go" line="173" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testEnv.Start" file="internal/webhook/nim/v1/webhook_suite_test.go" line="103" resolved="false"/>
+        <to function="Start" file="internal/controller/testing/config.go" line="101"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="accountReconciler.Reconcile" file="internal/controller/nim/account_controller_test.go" line="208" resolved="false"/>
+        <to function="Reconcile" file="internal/controller/nim/account_controller.go" line="181"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="120" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="356" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.httpRouteAuthPolicyProcessDelta" file="internal/controller/serving/llm/reconcilers/kserve_authpolicy_reconciler.go" line="109" resolved="false"/>
+        <to function="httpRouteAuthPolicyProcessDelta" file="internal/controller/serving/llm/reconcilers/kserve_authpolicy_reconciler.go" line="197"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="templateHandler.Handle" file="internal/controller/nim/handlers/template_handler_test.go" line="200" resolved="false"/>
+        <to function="Handle" file="internal/controller/nim/handlers/configmap_handler.go" line="51"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="408" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="p.getApplyConfig" file="internal/controller/nim/handlers/pull_secret_handler.go" line="58" resolved="false"/>
+        <to function="getApplyConfig" file="internal/controller/nim/handlers/template_handler.go" line="114"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="230" resolved="false"/>
+        <to function="createDesiredResource" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler.go" line="116"/>
       </relationship>
     </layer>
   </body>

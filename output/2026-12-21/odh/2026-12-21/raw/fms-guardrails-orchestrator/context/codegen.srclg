@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/fms-guardrails-orchestrator">
       <commit sha="3a521981678748640f9f4abd0578bad6bf3d86ad"/>
     </repository>
     <component>fms-guardrails-orchestrator</component>
-    <extracted>2026-12-21T04:59:45Z</extracted>
+    <extracted>2026-12-21T13:08:18Z</extracted>
     <layer name="codegen"/>
   </head>
   <body>
@@ -5720,467 +5720,203 @@ where
         </function>
       </file>
       <relationship kind="calls">
-        <from function="choice.message.has_content" file="src/orchestrator/handlers/chat_completions_detection/unary.rs" line="197" resolved="false"/>
-        <to function="has_content" file="src/clients/openai.rs" line="601"/>
+        <from function="input_detectors.iter" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="68" resolved="false"/>
+        <to function="iter" file="src/clients.rs" line="171"/>
       </relationship>
       <relationship kind="calls">
-        <from function="chunks[1].clone" file="src/orchestrator/types/detection_batcher/completion.rs" line="210" resolved="false"/>
+        <from function="detectors.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="161" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="SdkMeterProvider::builder()&#10;                .with_resource(resource(tracing_config))&#10;                .with_reader(reader)&#10;                .build" file="src/utils/trace.rs" line="118" resolved="false"/>
-        <to function="build" file="src/utils/tls.rs" line="139"/>
+        <from function="state.orchestrator.config" file="src/server/routes.rs" line="166" resolved="false"/>
+        <to function="config" file="src/orchestrator.rs" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="tracing_config.clone" file="src/utils/trace.rs" line="149" resolved="false"/>
+        <from function="detections.into_iter" file="src/orchestrator/handlers/context_docs_detection.rs" line="66" resolved="false"/>
+        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/chat_completions_detection.rs" line="38"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/chat_detection.rs" line="42"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/classification_with_gen.rs" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/completions_detection.rs" line="38"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/context_docs_detection.rs" line="42"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/detection_on_generation.rs" line="41"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/generation_with_detection.rs" line="45"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="60"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/streaming_content_detection.rs" line="48"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="322" resolved="false"/>
+        <to function="handle" file="src/orchestrator/handlers/text_content_detection.rs" line="41"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="390" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="390" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="response_tx.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="123" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="batcher.pop_batch" file="src/orchestrator/types/detection_batcher/completion.rs" line="249" resolved="false"/>
-        <to function="pop_batch" file="src/orchestrator/types/detection_batcher/completion.rs" line="69"/>
+        <from function="headers&#10;        .get" file="src/server/routes.rs" line="226" resolved="false"/>
+        <to function="get" file="src/clients/http.rs" line="164"/>
       </relationship>
       <relationship kind="calls">
-        <from function="batcher.pop_batch" file="src/orchestrator/types/detection_batcher/completion.rs" line="249" resolved="false"/>
-        <to function="pop_batch" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="65"/>
+        <from function="headers&#10;        .get" file="src/server/routes.rs" line="226" resolved="false"/>
+        <to function="get" file="src/clients.rs" line="153"/>
       </relationship>
       <relationship kind="calls">
-        <from function="prompt.clone" file="src/orchestrator/handlers/completions_detection/unary.rs" line="205" resolved="false"/>
+        <from function="ctx.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="92" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.ctx.clone" file="src/orchestrator/handlers/streaming_content_detection.rs" line="49" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
+        <from function="retry_function" file="src/clients/generation.rs" line="266" resolved="false"/>
+        <to function="retry_function" file="src/clients/generation.rs" line="42"/>
       </relationship>
       <relationship kind="calls">
-        <from function="chat_completion.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="604" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/clients.rs" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="function.arguments.is_empty" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="685" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="chunk_detectors.len" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="286" resolved="false"/>
+        <to function="len" file="src/clients.rs" line="189"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/clients.rs" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_detectors.is_empty" file="src/orchestrator/handlers/classification_with_gen.rs" line="88" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detector_params.insert" file="src/orchestrator/common/tasks.rs" line="809" resolved="false"/>
+        <to function="insert" file="src/clients.rs" line="147"/>
       </relationship>
       <relationship kind="calls">
         <from function="vs.into_iter" file="src/orchestrator/types/detection.rs" line="91" resolved="false"/>
         <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
       </relationship>
       <relationship kind="calls">
-        <from function="detectors.clone" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="241" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="handle_output_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="90" resolved="false"/>
-        <to function="handle_output_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="156"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="handle_output_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="90" resolved="false"/>
-        <to function="handle_output_detection" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="224"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="pii_detections_tx&#10;            .send" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="293" resolved="false"/>
-        <to function="send" file="src/clients/http.rs" line="182"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="value.input_tokens.into_iter" file="src/models.rs" line="854" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="results.into_iter" file="src/orchestrator/common/tasks.rs" line="359" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/chat_completions_detection.rs" line="38"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/chat_detection.rs" line="42"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/classification_with_gen.rs" line="47"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/completions_detection.rs" line="38"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/context_docs_detection.rs" line="42"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/detection_on_generation.rs" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/generation_with_detection.rs" line="45"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="60"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/streaming_content_detection.rs" line="48"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.handle" file="src/server/routes.rs" line="341" resolved="false"/>
-        <to function="handle" file="src/orchestrator/handlers/text_content_detection.rs" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="input_detectors.iter" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="59" resolved="false"/>
-        <to function="iter" file="src/clients.rs" line="171"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="vs.into_iter" file="src/orchestrator/types/detection.rs" line="157" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="input_rxs.insert" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="275" resolved="false"/>
-        <to function="insert" file="src/clients.rs" line="147"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="tracing_config.clone" file="src/utils/trace.rs" line="54" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/config.rs" line="322"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="124"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="382"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="913"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="998"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="1040"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="1121"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request.validate" file="src/models.rs" line="1365" resolved="false"/>
-        <to function="validate" file="src/models.rs" line="1204"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detector_id.clone" file="src/orchestrator/common/client.rs" line="158" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="task.request.prompt.clone" file="src/orchestrator/handlers/completions_detection/unary.rs" line="127" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="filter_headers" file="src/server/routes.rs" line="195" resolved="false"/>
-        <to function="filter_headers" file="src/server/routes.rs" line="452"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ctx.clone" file="src/orchestrator/handlers/completions_detection/unary.rs" line="109" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ctx.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="183" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client&#10;                    .generate_stream" file="src/clients/generation.rs" line="226" resolved="false"/>
-        <to function="generate_stream" file="src/clients/generation.rs" line="210"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="client&#10;                    .generate_stream" file="src/clients/generation.rs" line="226" resolved="false"/>
-        <to function="generate_stream" file="src/clients/tgis.rs" line="62"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.config" file="src/server/routes.rs" line="338" resolved="false"/>
-        <to function="config" file="src/orchestrator.rs" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="config&#10;            .passthrough_headers&#10;            .into_iter" file="src/config.rs" line="281" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="value.evidence.into_iter" file="src/orchestrator/types/detection.rs" line="167" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="url.as_uri" file="src/clients/http.rs" line="196" resolved="false"/>
-        <to function="as_uri" file="src/utils.rs" line="14"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.client.post" file="src/clients/detector.rs" line="85" resolved="false"/>
-        <to function="post" file="src/clients/detector.rs" line="73"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.client.post" file="src/clients/detector.rs" line="85" resolved="false"/>
-        <to function="post" file="src/clients/http.rs" line="173"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="output_detectors.iter" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="70" resolved="false"/>
-        <to function="iter" file="src/clients.rs" line="171"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="body.status.clone" file="src/clients/http.rs" line="256" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.0.iter" file="src/clients.rs" line="172" resolved="false"/>
-        <to function="iter" file="src/clients.rs" line="171"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="error.status_code" file="src/clients/generation.rs" line="63" resolved="false"/>
-        <to function="status_code" file="src/clients/errors.rs" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="response_tx.send" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="96" resolved="false"/>
-        <to function="send" file="src/clients/http.rs" line="182"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="response_tx.send" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="649" resolved="false"/>
-        <to function="send" file="src/clients/http.rs" line="182"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="otlp_endpoint.clone" file="src/args.rs" line="254" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.model.is_empty" file="src/clients/openai.rs" line="369" resolved="false"/>
-        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.model.is_empty" file="src/clients/openai.rs" line="369" resolved="false"/>
-        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="vs.into_iter" file="src/orchestrator/types/detection.rs" line="129" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="opentelemetry_sdk::trace::SdkTracerProvider::builder()&#10;                .with_resource(resource(tracing_config))&#10;                .with_sampler(Sampler::AlwaysOn)&#10;                .build" file="src/utils/trace.rs" line="81" resolved="false"/>
-        <to function="build" file="src/utils/tls.rs" line="139"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="invalid_detector_params.insert" file="src/models.rs" line="1393" resolved="false"/>
-        <to function="insert" file="src/clients.rs" line="147"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detector_id.clone" file="src/orchestrator/common/tasks.rs" line="272" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/clients.rs" line="195"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.is_empty" file="src/orchestrator/handlers/streaming_content_detection.rs" line="101" resolved="false"/>
-        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="choice.delta.content.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="419" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="choice.text.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="393" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="otlp_endpoint.clone" file="src/args.rs" line="255" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="codes.into_iter" file="src/clients.rs" line="475" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.orchestrator.config" file="src/server/routes.rs" line="196" resolved="false"/>
-        <to function="config" file="src/orchestrator.rs" line="69"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="completion_state.created" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="338" resolved="false"/>
-        <to function="created" file="src/orchestrator/types/completion_state.rs" line="58"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="clients.insert" file="src/orchestrator.rs" line="123" resolved="false"/>
-        <to function="insert" file="src/clients.rs" line="147"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="chunk_map.get(&amp;config.chunker_id).unwrap().clone" file="src/orchestrator/common/tasks.rs" line="200" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="generated_text.clone" file="src/orchestrator/common/tasks.rs" line="327" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
         <from function="detector_id.clone" file="src/orchestrator/common/client.rs" line="223" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="mock_grpc_response" file="src/clients.rs" line="445" resolved="false"/>
-        <to function="mock_grpc_response" file="src/clients.rs" line="408"/>
+        <from function="input_detectors.iter" file="src/orchestrator/handlers/chat_completions_detection/unary.rs" line="48" resolved="false"/>
+        <to function="iter" file="src/clients.rs" line="171"/>
       </relationship>
       <relationship kind="calls">
-        <from function="completion_state.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="302" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
+        <from function="self.batcher.pop_batch" file="src/orchestrator/types/detection_batch_stream.rs" line="159" resolved="false"/>
+        <to function="pop_batch" file="src/orchestrator/types/detection_batcher/completion.rs" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="response_tx.send" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="86" resolved="false"/>
-        <to function="send" file="src/clients/http.rs" line="182"/>
+        <from function="self.batcher.pop_batch" file="src/orchestrator/types/detection_batch_stream.rs" line="159" resolved="false"/>
+        <to function="pop_batch" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="65"/>
       </relationship>
       <relationship kind="calls">
-        <from function="generations.clone" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="249" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.clone" file="src/orchestrator/handlers/completions_detection/unary.rs" line="195" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="chunks[0].clone" file="src/orchestrator/types/detection_batcher/completion.rs" line="235" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="params.clone" file="src/orchestrator/common/tasks.rs" line="325" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="detectors.into_iter" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="256" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="generation.generated_text.clone" file="src/orchestrator/handlers/classification_with_gen.rs" line="163" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="request&#10;        .metadata_mut()&#10;        .insert" file="src/clients/nlp.rs" line="160" resolved="false"/>
+        <from function="valid_detector_params.insert" file="src/models.rs" line="1374" resolved="false"/>
         <to function="insert" file="src/clients.rs" line="147"/>
       </relationship>
       <relationship kind="calls">
-        <from function="completion_state.completions.get" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="754" resolved="false"/>
-        <to function="get" file="src/clients/http.rs" line="164"/>
+        <from function="Json(response).into_response" file="src/server/routes.rs" line="364" resolved="false"/>
+        <to function="into_response" file="src/server/errors.rs" line="56"/>
       </relationship>
       <relationship kind="calls">
-        <from function="completion_state.completions.get" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="754" resolved="false"/>
-        <to function="get" file="src/clients.rs" line="153"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="chat_completion&#10;                .warnings&#10;                .push" file="src/orchestrator/handlers/chat_completions_detection/unary.rs" line="255" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batch_stream.rs" line="190"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="chat_completion&#10;                .warnings&#10;                .push" file="src/orchestrator/handlers/chat_completions_detection/unary.rs" line="255" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="chat_completion&#10;                .warnings&#10;                .push" file="src/orchestrator/handlers/chat_completions_detection/unary.rs" line="255" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="handle_input_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="63" resolved="false"/>
-        <to function="handle_input_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="100"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="handle_input_detection" file="src/orchestrator/handlers/classification_with_gen.rs" line="63" resolved="false"/>
-        <to function="handle_input_detection" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="168"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.detectors&#10;            .get" file="src/config.rs" line="406" resolved="false"/>
-        <to function="get" file="src/clients.rs" line="153"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="state.insert_completion" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="396" resolved="false"/>
-        <to function="insert_completion" file="src/orchestrator/types/completion_state.rs" line="38"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/chunker.rs" line="100"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/detector.rs" line="152"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/generation.rs" line="290"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/http.rs" line="244"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/nlp.rs" line="131"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/openai.rs" line="218"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client.health" file="src/clients/detector.rs" line="156" resolved="false"/>
+        <from function="self.client.health" file="src/clients/openai.rs" line="222" resolved="false"/>
         <to function="health" file="src/clients/tgis.rs" line="98"/>
       </relationship>
       <relationship kind="calls">
-        <from function="ctx.config.detector" file="src/orchestrator/common/tasks.rs" line="336" resolved="false"/>
-        <to function="detector" file="src/config.rs" line="421"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="warnings.push" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="552" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batch_stream.rs" line="190"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="warnings.push" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="552" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="warnings.push" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="552" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="headers.clone" file="src/orchestrator.rs" line="104" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="response&#10;        .into_iter" file="src/orchestrator/common/client.rs" line="169" resolved="false"/>
-        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
-      </relationship>
-      <relationship kind="calls">
         <from function="ctx.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="137" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="text_contents_detection_streams" file="src/orchestrator/common/tasks.rs" line="939" resolved="false"/>
-        <to function="text_contents_detection_streams" file="src/orchestrator/common/tasks.rs" line="240"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="params.pop_threshold" file="src/orchestrator/common/tasks.rs" line="447" resolved="false"/>
-        <to function="pop_threshold" file="src/models.rs" line="61"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="headers.clone" file="src/orchestrator/common/tasks.rs" line="271" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
@@ -6188,36 +5924,160 @@ where
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.client_health" file="src/orchestrator.rs" line="77" resolved="false"/>
-        <to function="client_health" file="src/orchestrator.rs" line="93"/>
+        <from function="response_tx.send" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="66" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
       </relationship>
       <relationship kind="calls">
-        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="366" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
+        <from function="error.status_code" file="src/server/errors.rs" line="115" resolved="false"/>
+        <to function="status_code" file="src/clients/errors.rs" line="33"/>
       </relationship>
       <relationship kind="calls">
-        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="366" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/chunker.rs" line="100"/>
       </relationship>
       <relationship kind="calls">
-        <from function="process_completion_stream" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="123" resolved="false"/>
-        <to function="process_completion_stream" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="348"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/detector.rs" line="152"/>
       </relationship>
       <relationship kind="calls">
-        <from function="group_detectors_by_type" file="src/orchestrator/common/utils.rs" line="348" resolved="false"/>
-        <to function="group_detectors_by_type" file="src/orchestrator/common/utils.rs" line="160"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/generation.rs" line="290"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.inputs.len" file="src/models.rs" line="139" resolved="false"/>
-        <to function="len" file="src/clients.rs" line="189"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/http.rs" line="244"/>
       </relationship>
       <relationship kind="calls">
-        <from function="request.validate_for_text" file="src/server/routes.rs" line="334" resolved="false"/>
-        <to function="validate_for_text" file="src/models.rs" line="1053"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/nlp.rs" line="131"/>
       </relationship>
       <relationship kind="calls">
-        <from function="state.set_usage" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="402" resolved="false"/>
-        <to function="set_usage" file="src/orchestrator/types/completion_state.rs" line="33"/>
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/openai.rs" line="218"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.health" file="src/clients/generation.rs" line="292" resolved="false"/>
+        <to function="health" file="src/clients/tgis.rs" line="98"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/clients.rs" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="merged_logprobs.text_offset.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="607" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.insert_completion" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="422" resolved="false"/>
+        <to function="insert_completion" file="src/orchestrator/types/completion_state.rs" line="38"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="task.headers.clone" file="src/orchestrator/handlers/generation_with_detection.rs" line="61" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hap_detections_tx&#10;                .send" file="src/orchestrator/types/detection_batcher/completion.rs" line="489" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="filter_headers" file="src/server/routes.rs" line="127" resolved="false"/>
+        <to function="filter_headers" file="src/server/routes.rs" line="452"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/clients.rs" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="559" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="clients.insert" file="src/orchestrator.rs" line="150" resolved="false"/>
+        <to function="insert" file="src/clients.rs" line="147"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/clients.rs" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batch_stream.rs" line="212"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/completion.rs" line="89"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detections.is_empty" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="512" resolved="false"/>
+        <to function="is_empty" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="81"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="request_with_headers" file="src/clients/chunker.rs" line="73" resolved="false"/>
+        <to function="request_with_headers" file="src/clients/chunker.rs" line="127"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="request_with_headers" file="src/clients/chunker.rs" line="73" resolved="false"/>
+        <to function="request_with_headers" file="src/clients/nlp.rs" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="handle_output_detection" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="127" resolved="false"/>
+        <to function="handle_output_detection" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="214"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="handle_output_detection" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="127" resolved="false"/>
+        <to function="handle_output_detection" file="src/orchestrator/handlers/completions_detection/unary.rs" line="164"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ctx.clone" file="src/orchestrator/common/tasks.rs" line="825" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client&#10;        .generate" file="src/orchestrator/common/client.rs" line="391" resolved="false"/>
+        <to function="generate" file="src/orchestrator/common/client.rs" line="383"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="headers.clone" file="src/orchestrator/common/tasks.rs" line="254" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
         <from function="state.orchestrator.handle" file="src/server/routes.rs" line="363" resolved="false"/>
@@ -6260,64 +6120,204 @@ where
         <to function="handle" file="src/orchestrator/handlers/text_content_detection.rs" line="41"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.ctx.clone" file="src/orchestrator/handlers/text_content_detection.rs" line="42" resolved="false"/>
+        <from function="text.is_empty" file="src/clients/openai.rs" line="694" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="text.is_empty" file="src/clients/openai.rs" line="694" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ctx.clone" file="src/orchestrator/handlers/detection_on_generation.rs" line="42" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="input_masks.iter" file="src/models.rs" line="143" resolved="false"/>
-        <to function="iter" file="src/clients.rs" line="171"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="task.request.prompt.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="155" resolved="false"/>
+        <from function="detector_id.clone" file="src/orchestrator/common/client.rs" line="205" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="chunk_detectors.len" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="254" resolved="false"/>
-        <to function="len" file="src/clients.rs" line="189"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="layers.push" file="src/utils/trace.rs" line="176" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batch_stream.rs" line="190"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="layers.push" file="src/utils/trace.rs" line="176" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="layers.push" file="src/utils/trace.rs" line="176" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
+        <from function="state.orchestrator.config" file="src/server/routes.rs" line="130" resolved="false"/>
+        <to function="config" file="src/orchestrator.rs" line="69"/>
       </relationship>
       <relationship kind="calls">
         <from function="response.reason" file="src/health.rs" line="95" resolved="false"/>
         <to function="reason" file="src/health.rs" line="54"/>
       </relationship>
       <relationship kind="calls">
-        <from function="response_tx.send" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="789" resolved="false"/>
-        <to function="send" file="src/clients/http.rs" line="182"/>
+        <from function="get_chunker_ids" file="src/orchestrator/common/tasks.rs" line="191" resolved="false"/>
+        <to function="get_chunker_ids" file="src/orchestrator/common/utils.rs" line="52"/>
       </relationship>
       <relationship kind="calls">
-        <from function="self.0.is_empty" file="src/clients.rs" line="196" resolved="false"/>
+        <from function="self.detectors.input.is_empty" file="src/clients/openai.rs" line="308" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="620"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.detectors.input.is_empty" file="src/clients/openai.rs" line="308" resolved="false"/>
+        <to function="is_empty" file="src/clients/openai.rs" line="692"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.text_generation_task_predict" file="src/clients/generation.rs" line="201" resolved="false"/>
+        <to function="text_generation_task_predict" file="src/clients/nlp.rs" line="94"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="task.request.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="246" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="chunks" file="src/orchestrator/common/tasks.rs" line="732" resolved="false"/>
+        <to function="chunks" file="src/orchestrator/common/tasks.rs" line="38"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="text_contents_detections" file="src/orchestrator/common/tasks.rs" line="835" resolved="false"/>
+        <to function="text_contents_detections" file="src/orchestrator/common/tasks.rs" line="185"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="retry_function" file="src/clients/generation.rs" line="134" resolved="false"/>
+        <to function="retry_function" file="src/clients/generation.rs" line="42"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="generated_text.clone" file="src/orchestrator/handlers/generation_with_detection.rs" line="75" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.detectors.is_empty" file="src/models.rs" line="921" resolved="false"/>
         <to function="is_empty" file="src/clients.rs" line="195"/>
       </relationship>
       <relationship kind="calls">
-        <from function="state.orchestrator.config" file="src/server/routes.rs" line="198" resolved="false"/>
+        <from function="detector_params.insert" file="src/orchestrator/common/tasks.rs" line="822" resolved="false"/>
+        <to function="insert" file="src/clients.rs" line="147"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="client.model_info" file="src/clients/tgis.rs" line="87" resolved="false"/>
+        <to function="model_info" file="src/clients/tgis.rs" line="84"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detector_id.clone" file="src/orchestrator/common/tasks.rs" line="272" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tower_service.clone().call" file="src/server/tls.rs" line="123" resolved="false"/>
+        <to function="call" file="src/clients/otel_grpc.rs" line="128"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.ctx.clone" file="src/orchestrator/handlers/streaming_classification_with_gen.rs" line="64" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="when.post" file="src/orchestrator/common/tasks.rs" line="626" resolved="false"/>
+        <to function="post" file="src/clients/detector.rs" line="73"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="when.post" file="src/orchestrator/common/tasks.rs" line="626" resolved="false"/>
+        <to function="post" file="src/clients/http.rs" line="173"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.orchestrator.config" file="src/server/routes.rs" line="317" resolved="false"/>
         <to function="config" file="src/orchestrator.rs" line="69"/>
       </relationship>
       <relationship kind="calls">
-        <from function="WebPkiClientVerifier::builder(client_auth_certs.into())&#10;                .build" file="src/server/tls.rs" line="49" resolved="false"/>
+        <from function="input_txs.insert" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="274" resolved="false"/>
+        <to function="insert" file="src/clients.rs" line="147"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ctx.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="159" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="response_tx.send" file="src/orchestrator/types/detection_batch_stream.rs" line="161" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="streams.push" file="src/orchestrator/common/tasks.rs" line="305" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batch_stream.rs" line="190"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="streams.push" file="src/orchestrator/common/tasks.rs" line="305" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="streams.push" file="src/orchestrator/common/tasks.rs" line="305" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="354" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="batcher.push" file="src/orchestrator/types/detection_batcher/completion.rs" line="354" resolved="false"/>
+        <to function="push" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="52"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="state.set_usage" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="402" resolved="false"/>
+        <to function="set_usage" file="src/orchestrator/types/completion_state.rs" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="detectors&#10;        .keys" file="src/orchestrator/common/utils.rs" line="56" resolved="false"/>
+        <to function="keys" file="src/clients.rs" line="177"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_tx.send" file="src/server/routes.rs" line="278" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="value.tokens.into_iter" file="src/models.rs" line="878" resolved="false"/>
+        <to function="into_iter" file="src/orchestrator/types/chunk.rs" line="112"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="otlp_endpoint.clone" file="src/args.rs" line="254" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="params.pop_threshold" file="src/orchestrator/common/tasks.rs" line="447" resolved="false"/>
+        <to function="pop_threshold" file="src/models.rs" line="61"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.client.clone" file="src/clients/nlp.rs" line="114" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="response_tx.send" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="64" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ctx.clone" file="src/orchestrator/handlers/completions_detection/streaming.rs" line="128" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="[env!(&quot;CARGO_MANIFEST_DIR&quot;), &quot;tests&quot;, &quot;resources&quot;]&#10;            .iter" file="src/server.rs" line="163" resolved="false"/>
+        <to function="iter" file="src/clients.rs" line="171"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="tls_configs&#10;            .get" file="src/config.rs" line="448" resolved="false"/>
+        <to function="get" file="src/clients.rs" line="153"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="response_tx&#10;                        .send" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="388" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="chunker_id.clone" file="src/orchestrator/common/tasks.rs" line="59" resolved="false"/>
+        <to function="clone" file="src/utils/tls.rs" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="output_tx.send" file="src/orchestrator/common/tasks.rs" line="174" resolved="false"/>
+        <to function="send" file="src/clients/http.rs" line="182"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="TlsConfigBuilder::from_parts(&#10;        tls_config.cert_path.clone().unwrap(),&#10;        tls_config.key_path.clone(),&#10;        tls_config.client_ca_cert_path.clone(),&#10;        tls_config.insecure,&#10;    )&#10;    .build" file="src/utils/tls.rs" line="204" resolved="false"/>
         <to function="build" file="src/utils/tls.rs" line="139"/>
       </relationship>
       <relationship kind="calls">
-        <from function="chunks[1].clone" file="src/orchestrator/types/detection_batcher/max_processed_index.rs" line="201" resolved="false"/>
+        <from function="ctx.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="346" resolved="false"/>
         <to function="clone" file="src/utils/tls.rs" line="113"/>
       </relationship>
       <relationship kind="calls">
-        <from function="task.headers.clone" file="src/orchestrator/handlers/chat_completions_detection/streaming.rs" line="118" resolved="false"/>
-        <to function="clone" file="src/utils/tls.rs" line="113"/>
+        <from function="task.guardrails_config.input_masks" file="src/orchestrator/handlers/classification_with_gen.rs" line="106" resolved="false"/>
+        <to function="input_masks" file="src/models.rs" line="180"/>
       </relationship>
       <relationship kind="calls">
-        <from function="entry.get_mut().push" file="src/orchestrator/types/detection_batcher/completion.rs" line="64" resolved="false"/>
-        <to function="push" file="src/orchestrator/types/detection_batcher/completion.rs" line="56"/>
+        <from function="entry.insert" file="src/orchestrator/types/completion_state.rs" line="49" resolved="false"/>
+        <to function="insert" file="src/clients.rs" line="147"/>
       </relationship>
     </layer>
   </body>

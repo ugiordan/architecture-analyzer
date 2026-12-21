@@ -21,8 +21,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/model-registry](https://github.com/red-hat-data-services/model-registry) |
 | Commit | [236e10c89501153ee90bd61944aaa7e5c327361f](https://github.com/red-hat-data-services/model-registry/commit/236e10c89501153ee90bd61944aaa7e5c327361f) |
-| Extracted | 2026-12-21T04:58:17Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:07:30Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

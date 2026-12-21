@@ -26,8 +26,8 @@
 | Repository | [red-hat-data-services/odh-dashboard](https://github.com/red-hat-data-services/odh-dashboard) |
 | Aliases | ODH Dashboard |
 | Commit | [27547ebbb830e5bc83028622d3e44b7f6e860c5f](https://github.com/red-hat-data-services/odh-dashboard/commit/27547ebbb830e5bc83028622d3e44b7f6e860c5f) |
-| Extracted | 2026-12-21T04:58:40Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:07:24Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -92,9 +92,9 @@
 | DELETE | /api/v1alpha1/data/connections/ |  | [`packages/data-connect-hub/bff/internal/api/connection_delete_handler.go:56`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/data-connect-hub/bff/internal/api/connection_delete_handler.go#L56) |
 | POST | /api/v1alpha1/data/connections/ |  | [`packages/data-connect-hub/bff/internal/api/connection_readiness_handler.go:61`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/data-connect-hub/bff/internal/api/connection_readiness_handler.go#L61) |
 | POST | /api/v1alpha1/data/test/credentials |  | [`packages/data-connect-hub/bff/internal/api/test_credentials_handler.go:80`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/data-connect-hub/bff/internal/api/test_credentials_handler.go#L80) |
-| GET | /healthcheck |  | [`packages/model-registry/upstream/bff/openapi/swagger.yaml`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/model-registry/upstream/bff/openapi/swagger.yaml) |
 | GET | /healthcheck |  | [`packages/model-registry/upstream/bff/openapi/swagger.json`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/model-registry/upstream/bff/openapi/swagger.json) |
 | GET | /healthcheck |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
+| GET | /healthcheck |  | [`packages/model-registry/upstream/bff/openapi/swagger.yaml`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/model-registry/upstream/bff/openapi/swagger.yaml) |
 | GET | /healthcheck |  | [`packages/maas/bff/openapi.yaml`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/maas/bff/openapi.yaml) |
 | GET | /namespaces |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |
 | GET | /persistentvolumeclaims/{namespace} |  | [`packages/notebooks/upstream/workspaces/backend/openapi/swagger.json`](https://github.com/red-hat-data-services/odh-dashboard/blob/27547ebbb830e5bc83028622d3e44b7f6e860c5f/packages/notebooks/upstream/workspaces/backend/openapi/swagger.json) |

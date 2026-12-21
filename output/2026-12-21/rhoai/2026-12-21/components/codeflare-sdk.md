@@ -15,8 +15,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/codeflare-sdk](https://github.com/red-hat-data-services/codeflare-sdk) |
 | Commit | [13658b82a7fd1bb1ba656d7e3d9a27a608cd49e4](https://github.com/red-hat-data-services/codeflare-sdk/commit/13658b82a7fd1bb1ba656d7e3d9a27a608cd49e4) |
-| Extracted | 2026-12-21T05:02:39Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:24Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

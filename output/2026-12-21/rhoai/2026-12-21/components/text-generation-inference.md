@@ -14,8 +14,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/text-generation-inference](https://github.com/red-hat-data-services/text-generation-inference) |
 | Commit | [fded01861025fff09ba5f9a49cda710fcfd3ca93](https://github.com/red-hat-data-services/text-generation-inference/commit/fded01861025fff09ba5f9a49cda710fcfd3ca93) |
-| Extracted | 2026-12-21T05:03:14Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:52Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

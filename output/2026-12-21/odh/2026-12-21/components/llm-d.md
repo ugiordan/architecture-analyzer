@@ -21,8 +21,8 @@
 |-------|-------|
 | Repository | [llm-d/llm-d](https://github.com/llm-d/llm-d) |
 | Commit | [9081d86b063ad7e93b1b48f5824e5846171b447a](https://github.com/llm-d/llm-d/commit/9081d86b063ad7e93b1b48f5824e5846171b447a) |
-| Extracted | 2026-12-21T05:02:19Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:25Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -86,7 +86,7 @@
 
 - Args: `--config /etc/coordinator/coordinator.yaml`
 - Ports: 8080/TCP (http), 9090/TCP (metrics)
-- Env: `GOMEMLIMIT=28800MiB`, `GOMAXPROCS=16`
+- Env: `GOMAXPROCS=16`, `GOMEMLIMIT=28800MiB`
 
 **mooncake-master-store / mooncake-master-store**
 

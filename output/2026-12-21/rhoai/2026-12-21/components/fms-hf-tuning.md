@@ -14,8 +14,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/fms-hf-tuning](https://github.com/red-hat-data-services/fms-hf-tuning) |
 | Commit | [a7bca76112da7f30d9e3487d4b23058ce3fbb0d3](https://github.com/red-hat-data-services/fms-hf-tuning/commit/a7bca76112da7f30d9e3487d4b23058ce3fbb0d3) |
-| Extracted | 2026-12-21T05:02:50Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:36Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

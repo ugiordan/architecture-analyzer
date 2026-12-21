@@ -6,8 +6,8 @@
   ],
   "repo": "opendatahub-io/opendatahub-operator",
   "commit_sha": "fb533adf79cc3fc775a92497c1a471780e72e51a",
-  "extracted_at": "2026-12-21T04:56:14Z",
-  "analyzer_version": "ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886",
+  "extracted_at": "2026-12-21T13:04:42Z",
+  "analyzer_version": "06e01884ef04c6d9209f6f51ae18417de9e5fd7b",
   "schema_version": "2",
   "crds": [
     {
@@ -85,15 +85,15 @@
       ],
       "fields_count": 231,
       "validation_rules": [
-        "self == oldSelf",
         "!has(self.managementState) || self.managementState != 'Managed' || !has(oldSelf.managementState) || oldSelf.managementState != 'Managed' || !has(oldSelf.__namespace__) || oldSelf.__namespace__ == '' || (has(self.__namespace__) \u0026\u0026 self.__namespace__ == oldSelf.__namespace__)",
-        "self.trim() != ''",
-        "self.trim() != ''",
         "self.all(audience, audience.trim() != '')",
+        "self.trim() != ''",
+        "self.trim() != ''",
         "self.split('/').all(p, p != '.' \u0026\u0026 p != '..')",
         "self.managementState != 'Managed' || has(self.cacheSize)",
         "self.managementState != 'Managed' || (has(self.nodeNames) \u0026\u0026 size(self.nodeNames) \u003e 0) || (has(self.nodeSelector) \u0026\u0026 ((has(self.nodeSelector.matchLabels) \u0026\u0026 size(self.nodeSelector.matchLabels) \u003e 0) || (has(self.nodeSelector.matchExpressions) \u0026\u0026 size(self.nodeSelector.matchExpressions) \u003e 0)))",
         "!(has(self.nodeNames) \u0026\u0026 has(self.nodeSelector))",
+        "self == oldSelf",
         "(!has(self.managementState) || self.managementState != 'Managed') || (oldSelf.instancesNamespace == '') || (!has(oldSelf.managementState) || oldSelf.managementState != 'Managed') || (self.instancesNamespace == oldSelf.instancesNamespace)"
       ],
       "source": "config/crd/bases/datasciencecluster.opendatahub.io_datascienceclusters.yaml"
@@ -117,10 +117,12 @@
       ],
       "fields_count": 74,
       "validation_rules": [
-        "self == oldSelf",
         "has(self.alerting) ? has(self.metrics.storage)  : true",
         "!has(self.collectorReplicas) || (self.collectorReplicas \u003e 0 \u0026\u0026 ((has(self.metrics) \u0026\u0026 (has(self.metrics.storage) || (has(self.metrics.exporters) \u0026\u0026 size(self.metrics.exporters) \u003e 0))) || has(self.traces)))",
         "has(self.logs) ? has(self.logs.storage) : true",
+        "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
+        "self.backend != 'pv' ? (has(self.secret) \u0026\u0026 self.secret != \"\") : true",
+        "self.backend != 'pv' ? !has(self.size) : true",
         "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
         "!('otlphttp/loki' in self)",
         "size(self) \u003c= 10",
@@ -129,9 +131,7 @@
         "!('otlp/tempo' in self)",
         "size(self) \u003c= 10",
         "self == oldSelf",
-        "has(self.storage) || (has(self.exporters) \u0026\u0026 size(self.exporters) \u003e 0)",
-        "self.backend != 'pv' ? (has(self.secret) \u0026\u0026 self.secret != \"\") : true",
-        "self.backend != 'pv' ? !has(self.size) : true"
+        "self == oldSelf"
       ],
       "source": "config/crd/bases/dscinitialization.opendatahub.io_dscinitializations.yaml"
     },

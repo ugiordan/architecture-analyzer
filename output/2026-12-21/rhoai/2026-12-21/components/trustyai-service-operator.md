@@ -25,8 +25,8 @@
 | Repository | [red-hat-data-services/trustyai-service-operator](https://github.com/red-hat-data-services/trustyai-service-operator) |
 | Aliases | TrustyAI operator |
 | Commit | [9114b634f53e102b4bf71ab39717217b4b1343d2](https://github.com/red-hat-data-services/trustyai-service-operator/commit/9114b634f53e102b4bf71ab39717217b4b1343d2) |
-| Extracted | 2026-12-21T04:58:07Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:05:49Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -70,7 +70,7 @@
 **trustyai-service-operator-controller-manager / manager**
 
 - Ports: 9443/TCP (webhook-server), 8081/TCP (health)
-- Env: `RELATED_IMAGE_ODH_TRUSTYAI_GARAK_LLS_PROVIDER_DSP_IMAGE=quay.io/trustyai/trustyai-garak-lls-provider-dsp:latest`, `GOMEMLIMIT=630MiB`, `RELATED_IMAGE_ODH_EVAL_HUB_IMAGE=quay.io/evalhub/evalhub:latest`, `RELATED_IMAGE_ODH_EVAL_HUB_LIGHTEVAL_IMAGE=quay.io/evalhub/community-lighteval:v1.1.0`, `RELATED_IMAGE_ODH_TA_LMES_DRIVER_IMAGE=quay.io/opendatahub/ta-lmes-driver:odh-stable`, `RELATED_IMAGE_ODH_TA_LMES_JOB_IMAGE=quay.io/opendatahub/ta-lmes-job:odh-stable`, `RELATED_IMAGE_ODH_TRUSTYAI_NEMO_GUARDRAILS_SERVER_IMAGE=quay.io/trustyai/nemo-guardrails-server:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_SERVICE_PY_IMAGE=quay.io/trustyai/trustyai-service-python:latest`, `RELATED_IMAGE_ODH_EVAL_HUB_INSPECTAI_IMAGE=quay.io/evalhub/community-inspect:v1.1.0`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`
+- Env: `RELATED_IMAGE_ODH_EVAL_HUB_IMAGE=quay.io/evalhub/evalhub:latest`, `RELATED_IMAGE_ODH_TA_LMES_DRIVER_IMAGE=quay.io/opendatahub/ta-lmes-driver:odh-stable`, `RELATED_IMAGE_ODH_TA_LMES_JOB_IMAGE=quay.io/opendatahub/ta-lmes-job:odh-stable`, `RELATED_IMAGE_ODH_TRUSTYAI_GARAK_LLS_PROVIDER_DSP_IMAGE=quay.io/trustyai/trustyai-garak-lls-provider-dsp:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_NEMO_GUARDRAILS_SERVER_IMAGE=quay.io/trustyai/nemo-guardrails-server:latest`, `RELATED_IMAGE_ODH_TRUSTYAI_SERVICE_PY_IMAGE=quay.io/trustyai/trustyai-service-python:latest`, `GOMEMLIMIT=630MiB`, `RELATED_IMAGE_ODH_EVAL_HUB_INSPECTAI_IMAGE=quay.io/evalhub/community-inspect:v1.1.0`, `RELATED_IMAGE_ODH_EVAL_HUB_LIGHTEVAL_IMAGE=quay.io/evalhub/community-lighteval:v1.1.0`, `RELATED_IMAGE_ODH_KUBE_RBAC_PROXY_IMAGE=quay.io/opendatahub/odh-kube-rbac-proxy:odh-stable`
 
 
 

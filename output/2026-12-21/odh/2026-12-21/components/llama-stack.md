@@ -16,8 +16,8 @@
 |-------|-------|
 | Repository | [opendatahub-io/llama-stack](https://github.com/opendatahub-io/llama-stack) |
 | Commit | [659674429f46326be47a2311e5d39b629a240ce2](https://github.com/opendatahub-io/llama-stack/commit/659674429f46326be47a2311e5d39b629a240ce2) |
-| Extracted | 2026-12-21T05:00:59Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:09:30Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
@@ -249,7 +249,7 @@
 | Name | Type | Evidence |
 |------|------|----------|
 | Redis | cache | uri:redis:// |
-| PostgreSQL | database | uri:postgresql:// |
+| PostgreSQL | database | uri:postgres:// |
 | OpenTelemetry Collector | observability | env:OTEL_EXPORTER_OTLP_ENDPOINT |
 | kubernetes | service | dns:kubernetes.default.svc |
 

@@ -15,8 +15,8 @@
 |-------|-------|
 | Repository | [opendatahub-io/notebooks](https://github.com/opendatahub-io/notebooks) |
 | Commit | [c5c468c6309094a3476a12f2e8a3edaa3c842202](https://github.com/opendatahub-io/notebooks/commit/c5c468c6309094a3476a12f2e8a3edaa3c842202) |
-| Extracted | 2026-12-21T04:55:47Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:04:28Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

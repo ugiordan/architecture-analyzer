@@ -10,8 +10,8 @@ fms-guardrails-orchestrator is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/fms-guardrails-orchestrator](https://github.com/red-hat-data-services/fms-guardrails-orchestrator) |
 | Commit | [e9e8ef4e6e341044c54cde23b02f9d37bcb0d03f](https://github.com/red-hat-data-services/fms-guardrails-orchestrator/commit/e9e8ef4e6e341044c54cde23b02f9d37bcb0d03f) |
-| Extracted | 2026-12-21T05:00:44Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:09:45Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

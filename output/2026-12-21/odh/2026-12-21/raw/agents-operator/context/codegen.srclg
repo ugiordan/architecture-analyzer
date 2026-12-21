@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="opendatahub-io/agents-operator">
       <commit sha="f3227ee249b7edb9cd6988b4514e0b265e7174b0"/>
     </repository>
     <component>agents-operator</component>
-    <extracted>2026-12-21T04:55:48Z</extracted>
+    <extracted>2026-12-21T13:04:32Z</extracted>
     <layer name="codegen"/>
     <languages>
       <language name="python"/>
@@ -15,12 +15,12 @@
   <body>
     <layer name="codegen">
       <finding id="CGA-002-001" domain="" severity="critical" rule="CGA-002">
-        <source file="authbridge/authlib/listener/forwardproxy/server.go" line="201"/>
+        <source file="authbridge/authlib/listener/forwardproxy/server.go" line="213"/>
         <title>Taint path from user input to sink: handles_user_input-&gt;sec:calls_external</title>
         <description>Taint path from user input to sink: handles_user_input-&gt;sec:calls_external</description>
       </finding>
       <finding id="CGA-002-002" domain="" severity="critical" rule="CGA-002">
-        <source file="authbridge/authlib/listener/forwardproxy/server.go" line="213"/>
+        <source file="authbridge/authlib/listener/forwardproxy/server.go" line="201"/>
         <title>Taint path from user input to sink: handles_user_input-&gt;sec:calls_external</title>
         <description>Taint path from user input to sink: handles_user_input-&gt;sec:calls_external</description>
       </finding>
@@ -8458,444 +8458,236 @@
         </function>
       </file>
       <relationship kind="calls">
-        <from function="config.ApplyPreset" file="authbridge/cmd/authbridge-envoy/main.go" line="154" resolved="false"/>
-        <to function="ApplyPreset" file="authbridge/authlib/config/presets.go" line="7"/>
+        <from function="p.NotReadyPlugin" file="authbridge/authlib/pipeline/pipeline_test.go" line="454" resolved="false"/>
+        <to function="NotReadyPlugin" file="authbridge/authlib/pipeline/holder.go" line="95"/>
       </relationship>
       <relationship kind="calls">
-        <from function="w.Write" file="authbridge/authlib/listener/reverseproxy/server_test.go" line="207" resolved="false"/>
-        <to function="Write" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="166"/>
+        <from function="p.NotReadyPlugin" file="authbridge/authlib/pipeline/pipeline_test.go" line="454" resolved="false"/>
+        <to function="NotReadyPlugin" file="authbridge/authlib/pipeline/pipeline.go" line="353"/>
       </relationship>
       <relationship kind="calls">
-        <from function="h.logger.Warn" file="token-broker/internal/api/handlers.go" line="301" resolved="false"/>
-        <to function="Warn" file="authbridge/authlib/plugins/opa/plugin.go" line="123"/>
+        <from function="p.Run" file="authbridge/authlib/pipeline/pipeline_test.go" line="710" resolved="false"/>
+        <to function="Run" file="authbridge/authlib/pipeline/holder.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="New" file="authbridge/authlib/pipeline/streaming_test.go" line="111" resolved="false"/>
-        <to function="New" file="authbridge/authlib/pipeline/pipeline.go" line="64"/>
+        <from function="p.Run" file="authbridge/authlib/pipeline/pipeline_test.go" line="710" resolved="false"/>
+        <to function="Run" file="authbridge/authlib/pipeline/pipeline.go" line="103"/>
       </relationship>
       <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
+        <from function="generateECDSAKeyPairWithCurve" file="kagenti-operator/internal/signature/verifier_test.go" line="786" resolved="false"/>
+        <to function="generateECDSAKeyPairWithCurve" file="kagenti-operator/internal/signature/verifier_test.go" line="578"/>
       </relationship>
       <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="167"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="150"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/session/store.go" line="129"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/shared/store.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/spiffe/provider.go" line="281"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="42"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="53"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/cmd/abctl/cluster/portforward.go" line="165"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="127" resolved="false"/>
-        <to function="Close" file="authbridge/cmd/abctl/tui/picker_test.go" line="266"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="s.store.ListSessions" file="authbridge/authlib/sessionapi/server.go" line="246" resolved="false"/>
-        <to function="ListSessions" file="authbridge/authlib/session/store.go" line="308"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="s.store.ListSessions" file="authbridge/authlib/sessionapi/server.go" line="246" resolved="false"/>
-        <to function="ListSessions" file="authbridge/cmd/abctl/apiclient/client.go" line="53"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="selectorMatchesLabels" file="kagenti-operator/internal/controller/agentruntime_controller.go" line="630" resolved="false"/>
-        <to function="selectorMatchesLabels" file="kagenti-operator/internal/controller/agentruntime_controller.go" line="667"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="New" file="authbridge/authlib/pipeline/streaming_test.go" line="167" resolved="false"/>
-        <to function="New" file="authbridge/authlib/pipeline/pipeline.go" line="64"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/tui/edit_overlay_test.go" line="22" resolved="false"/>
-        <to function="Contains" file="authbridge/authlib/tlsbridge/decision.go" line="120"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/tui/edit_overlay_test.go" line="22" resolved="false"/>
-        <to function="Contains" file="token-broker/internal/auth/jwt.go" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="buildCount.Load" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="201" resolved="false"/>
-        <to function="Load" file="authbridge/authlib/config/config.go" line="461"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="buildCount.Load" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="201" resolved="false"/>
-        <to function="Load" file="authbridge/authlib/pipeline/holder.go" line="37"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="buildCount.Load" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="201" resolved="false"/>
-        <to function="Load" file="kagenti-operator/internal/webhook/config/feature_gate_loader.go" line="35"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="buildCount.Load" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="201" resolved="false"/>
-        <to function="Load" file="kagenti-operator/internal/webhook/config/loader.go" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="BuildResolvedVolumes" file="kagenti-operator/internal/webhook/injector/volume_builder_test.go" line="93" resolved="false"/>
-        <to function="BuildResolvedVolumes" file="kagenti-operator/internal/webhook/injector/volume_builder.go" line="257"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="167"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="150"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/session/store.go" line="129"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/shared/store.go" line="99"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/spiffe/provider.go" line="281"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="42"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="53"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/cmd/abctl/cluster/portforward.go" line="165"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="318" resolved="false"/>
-        <to function="Close" file="authbridge/cmd/abctl/tui/picker_test.go" line="266"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/listener/reverseproxy/server.go" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/opa/plugin.go" line="130"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenbroker/client/error.go" line="12"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenexchange/exchange/errors.go" line="13"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/reloader/reloader_test.go" line="264"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/tls/server_test.go" line="305"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/routing/router_test.go" line="38" resolved="false"/>
-        <to function="Error" file="kagenti-operator/internal/mlflow/client.go" line="124"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="DurationSince" file="authbridge/authlib/pipeline/snapshot_test.go" line="262" resolved="false"/>
-        <to function="DurationSince" file="authbridge/authlib/pipeline/snapshot.go" line="114"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="counter.Add" file="authbridge/authlib/plugins/tokenbroker/client/client_network_test.go" line="417" resolved="false"/>
-        <to function="Add" file="authbridge/authlib/tlsbridge/decision.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="time.Now().Add" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="61" resolved="false"/>
-        <to function="Add" file="authbridge/authlib/tlsbridge/decision.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="s.TLSBridge.Decision.Classify" file="authbridge/authlib/listener/forwardproxy/transparent.go" line="141" resolved="false"/>
-        <to function="Classify" file="authbridge/authlib/tlsbridge/decision.go" line="46"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="w.Write" file="authbridge/authlib/plugins/tokenbroker/client/client_security_test.go" line="140" resolved="false"/>
-        <to function="Write" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="166"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="agentLabelPredicate" file="kagenti-operator/internal/controller/mlflow_operand_controller.go" line="432" resolved="false"/>
-        <to function="agentLabelPredicate" file="kagenti-operator/internal/controller/agentcard_controller.go" line="1316"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="time.Now" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="308" resolved="false"/>
-        <to function="Now" file="token-broker/internal/cache/token_cache_test.go" line="15"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="time.Now" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="308" resolved="false"/>
-        <to function="Now" file="token-broker/internal/core/interfaces.go" line="169"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="time.Now" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="308" resolved="false"/>
-        <to function="Now" file="token-broker/internal/session/manager_test.go" line="19"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="NewA2AParser" file="authbridge/authlib/plugins/a2aparser/plugin_test.go" line="321" resolved="false"/>
-        <to function="NewA2AParser" file="authbridge/authlib/plugins/a2aparser/plugin.go" line="19"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="ApplyPreset" file="authbridge/authlib/config/config_test.go" line="29" resolved="false"/>
-        <to function="ApplyPreset" file="authbridge/authlib/config/presets.go" line="7"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="NewTokenBroker" file="authbridge/authlib/plugins/tokenbroker/plugin_edge_test.go" line="273" resolved="false"/>
-        <to function="NewTokenBroker" file="authbridge/authlib/plugins/tokenbroker/plugin.go" line="157"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="newOperandReconciler" file="kagenti-operator/internal/controller/mlflow_operand_controller_test.go" line="433" resolved="false"/>
-        <to function="newOperandReconciler" file="kagenti-operator/internal/controller/mlflow_operand_controller_test.go" line="91"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="49"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="authbridge/authlib/shared/store.go" line="45"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="kagenti-operator/cmd/main_test.go" line="127"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/bundle.go" line="44"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/etag.go" line="16"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/webhook/config/feature_gate_loader.go" line="90"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="k8sClient.Get" file="kagenti-operator/internal/controller/proactive_restart_test.go" line="176" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/webhook/config/loader.go" line="106"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="r.detectOpenShift" file="kagenti-operator/internal/bootstrap/otel.go" line="139" resolved="false"/>
-        <to function="detectOpenShift" file="kagenti-operator/internal/bootstrap/otel.go" line="167"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="splitField" file="authbridge/authlib/listener/internal/sseframe/reader.go" line="124" resolved="false"/>
-        <to function="splitField" file="authbridge/authlib/listener/internal/sseframe/reader.go" line="211"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.OnRequest" file="authbridge/authlib/plugins/inferenceparser/plugin_test.go" line="347" resolved="false"/>
-        <to function="OnRequest" file="authbridge/authlib/plugins/inferenceparser/plugin.go" line="34"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="newNPReconciler" file="kagenti-operator/internal/controller/agentcard_networkpolicy_controller_test.go" line="166" resolved="false"/>
-        <to function="newNPReconciler" file="kagenti-operator/internal/controller/agentcard_networkpolicy_controller_test.go" line="37"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.policyAt" file="authbridge/authlib/pipeline/pipeline.go" line="148" resolved="false"/>
-        <to function="policyAt" file="authbridge/authlib/pipeline/pipeline.go" line="244"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="clock.now.Add" file="token-broker/internal/cache/token_cache_test.go" line="114" resolved="false"/>
-        <to function="Add" file="authbridge/authlib/tlsbridge/decision.go" line="94"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="tb.tokenCache.GetToken" file="token-broker/internal/core/broker.go" line="56" resolved="false"/>
-        <to function="GetToken" file="token-broker/internal/cache/token_cache.go" line="36"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="New" file="authbridge/authlib/auth/auth_test.go" line="213" resolved="false"/>
-        <to function="New" file="authbridge/authlib/auth/auth.go" line="224"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="httptest.NewServer" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="108" resolved="false"/>
+        <from function="httptest.NewServer" file="authbridge/authlib/auth/auth_test.go" line="198" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/forwardproxy/server.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="httptest.NewServer" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="108" resolved="false"/>
+        <from function="httptest.NewServer" file="authbridge/authlib/auth/auth_test.go" line="198" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/reverseproxy/server.go" line="90"/>
       </relationship>
       <relationship kind="calls">
-        <from function="httptest.NewServer" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="108" resolved="false"/>
+        <from function="httptest.NewServer" file="authbridge/authlib/auth/auth_test.go" line="198" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/transparentproxy/server.go" line="36"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Configure" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="163" resolved="false"/>
-        <to function="Configure" file="authbridge/authlib/plugins/tokenbroker/plugin.go" line="173"/>
+        <from function="findVolume" file="kagenti-operator/internal/webhook/injector/pod_mutator_test.go" line="2163" resolved="false"/>
+        <to function="findVolume" file="kagenti-operator/internal/webhook/injector/pod_mutator_test.go" line="2126"/>
       </relationship>
       <relationship kind="calls">
-        <from function="h.Plugins" file="authbridge/authlib/sessionapi/server.go" line="221" resolved="false"/>
-        <to function="Plugins" file="authbridge/authlib/pipeline/holder.go" line="99"/>
+        <from function="UnregisterPlugin" file="authbridge/authlib/plugins/registry_test.go" line="65" resolved="false"/>
+        <to function="UnregisterPlugin" file="authbridge/authlib/plugins/registry_testing.go" line="22"/>
       </relationship>
       <relationship kind="calls">
-        <from function="h.Plugins" file="authbridge/authlib/sessionapi/server.go" line="221" resolved="false"/>
-        <to function="Plugins" file="authbridge/authlib/pipeline/pipeline.go" line="327"/>
+        <from function="r.resolveServiceForWorkload" file="kagenti-operator/internal/controller/agentruntime_controller_test.go" line="993" resolved="false"/>
+        <to function="resolveServiceForWorkload" file="kagenti-operator/internal/controller/agentruntime_controller.go" line="598"/>
       </relationship>
       <relationship kind="calls">
-        <from function="rawListener.Close" file="authbridge/authlib/listener/internal/tlssniff/listener_test.go" line="59" resolved="false"/>
+        <from function="params.Set" file="token-broker/internal/oauth/client.go" line="79" resolved="false"/>
+        <to function="Set" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="62"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="params.Set" file="token-broker/internal/oauth/client.go" line="79" resolved="false"/>
+        <to function="Set" file="kagenti-operator/internal/bundleservice/cache/bundle.go" line="60"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="params.Set" file="token-broker/internal/oauth/client.go" line="79" resolved="false"/>
+        <to function="Set" file="kagenti-operator/internal/bundleservice/cache/etag.go" line="23"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="outboundRequest" file="authbridge/authlib/listener/extproc/skiphost_test.go" line="86" resolved="false"/>
+        <to function="outboundRequest" file="authbridge/authlib/listener/extproc/server_test.go" line="118"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="49"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="authbridge/authlib/shared/store.go" line="45"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="kagenti-operator/cmd/main_test.go" line="127"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/bundle.go" line="44"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/etag.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="kagenti-operator/internal/webhook/config/feature_gate_loader.go" line="90"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="r.Header.Get" file="authbridge/authlib/llmclient/client_test.go" line="107" resolved="false"/>
+        <to function="Get" file="kagenti-operator/internal/webhook/config/loader.go" line="106"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="plugins.RegisterPlugin" file="authbridge/authlib/plugins/mcpparser/plugin.go" line="83" resolved="false"/>
+        <to function="RegisterPlugin" file="authbridge/authlib/plugins/registry.go" line="53"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="New" file="authbridge/authlib/session/store_test.go" line="38" resolved="false"/>
+        <to function="New" file="authbridge/authlib/session/store.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="updated.(*model).Update" file="authbridge/cmd/abctl/tui/picker_test.go" line="114" resolved="false"/>
+        <to function="Update" file="authbridge/cmd/abctl/tui/app.go" line="464"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="167"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
         <to function="Close" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="150"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/listener/reverseproxy/server.go" line="41"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/opa/plugin.go" line="130"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/session/store.go" line="129"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenbroker/client/error.go" line="12"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/shared/store.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenexchange/exchange/errors.go" line="13"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/spiffe/provider.go" line="281"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/reloader/reloader_test.go" line="264"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="42"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/tls/server_test.go" line="305"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="53"/>
       </relationship>
       <relationship kind="calls">
-        <from function="t.Error" file="authbridge/authlib/pipeline/snapshot_test.go" line="204" resolved="false"/>
-        <to function="Error" file="kagenti-operator/internal/mlflow/client.go" line="124"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/cluster/portforward.go" line="165"/>
       </relationship>
       <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/edit/configmap_test.go" line="345" resolved="false"/>
+        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="348" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/tui/picker_test.go" line="266"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Endpoint" file="authbridge/cmd/abctl/tui/app.go" line="296" resolved="false"/>
+        <to function="Endpoint" file="authbridge/cmd/abctl/tui/picker_test.go" line="264"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="matchInvocationRow" file="authbridge/cmd/abctl/tui/events_pane_test.go" line="223" resolved="false"/>
+        <to function="matchInvocationRow" file="authbridge/cmd/abctl/tui/events_pane.go" line="579"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="strings.Contains" file="authbridge/authlib/plugins/ibac/plugin_test.go" line="824" resolved="false"/>
         <to function="Contains" file="authbridge/authlib/tlsbridge/decision.go" line="120"/>
       </relationship>
       <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/edit/configmap_test.go" line="345" resolved="false"/>
+        <from function="strings.Contains" file="authbridge/authlib/plugins/ibac/plugin_test.go" line="824" resolved="false"/>
         <to function="Contains" file="token-broker/internal/auth/jwt.go" line="33"/>
       </relationship>
       <relationship kind="calls">
-        <from function="c.GetGlobal" file="kagenti-operator/internal/bundleservice/cache/policy_test.go" line="8" resolved="false"/>
-        <to function="GetGlobal" file="kagenti-operator/internal/bundleservice/cache/policy.go" line="27"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
       </relationship>
       <relationship kind="calls">
-        <from function="in.DeepCopyInto" file="kagenti-operator/internal/kuadrant/types.go" line="88" resolved="false"/>
-        <to function="DeepCopyInto" file="kagenti-operator/internal/kuadrant/types.go" line="73"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="167"/>
       </relationship>
       <relationship kind="calls">
-        <from function="in.DeepCopyInto" file="kagenti-operator/internal/kuadrant/types.go" line="88" resolved="false"/>
-        <to function="DeepCopyInto" file="kagenti-operator/internal/kuadrant/types.go" line="92"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="150"/>
       </relationship>
       <relationship kind="calls">
-        <from function="llmclient.New" file="authbridge/authlib/llmclient/client_test.go" line="175" resolved="false"/>
-        <to function="New" file="authbridge/authlib/llmclient/client.go" line="183"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
       </relationship>
       <relationship kind="calls">
-        <from function="configured" file="authbridge/authlib/plugins/sparc/plugin_test.go" line="196" resolved="false"/>
-        <to function="configured" file="authbridge/authlib/plugins/sparc/plugin_test.go" line="25"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/session/store.go" line="129"/>
       </relationship>
       <relationship kind="calls">
-        <from function="NewClient" file="authbridge/authlib/plugins/tokenbroker/client/client_network_test.go" line="226" resolved="false"/>
-        <to function="NewClient" file="authbridge/authlib/plugins/tokenbroker/client/client.go" line="20"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/shared/store.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="newTestOPA" file="authbridge/authlib/plugins/opa/plugin_test.go" line="1065" resolved="false"/>
-        <to function="newTestOPA" file="authbridge/authlib/plugins/opa/plugin_test.go" line="46"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/spiffe/provider.go" line="281"/>
       </relationship>
       <relationship kind="calls">
-        <from function="m.selectedPlugin" file="authbridge/cmd/abctl/tui/keys.go" line="214" resolved="false"/>
-        <to function="selectedPlugin" file="authbridge/cmd/abctl/tui/pipeline_pane.go" line="98"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="42"/>
       </relationship>
       <relationship kind="calls">
-        <from function="NewEphemeralSource" file="authbridge/authlib/tlsbridge/minter_test.go" line="69" resolved="false"/>
-        <to function="NewEphemeralSource" file="authbridge/authlib/tlsbridge/ca.go" line="36"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="53"/>
       </relationship>
       <relationship kind="calls">
-        <from function="a.log.Debug" file="authbridge/authlib/auth/auth.go" line="419" resolved="false"/>
-        <to function="Debug" file="authbridge/authlib/plugins/opa/plugin.go" line="109"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/cluster/portforward.go" line="165"/>
       </relationship>
       <relationship kind="calls">
-        <from function="fin.OnFinish" file="authbridge/authlib/pipeline/configured_test.go" line="180" resolved="false"/>
-        <to function="OnFinish" file="authbridge/authlib/pipeline/configured.go" line="93"/>
+        <from function="ts.Close" file="authbridge/authlib/sessionapi/server_test.go" line="685" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/tui/picker_test.go" line="266"/>
       </relationship>
       <relationship kind="calls">
-        <from function="fin.OnFinish" file="authbridge/authlib/pipeline/configured_test.go" line="180" resolved="false"/>
-        <to function="OnFinish" file="authbridge/authlib/pipeline/configured_test.go" line="96"/>
+        <from function="controller.CertManagerCRDExists" file="kagenti-operator/cmd/main.go" line="747" resolved="false"/>
+        <to function="CertManagerCRDExists" file="kagenti-operator/internal/controller/sharedtrust_controller.go" line="394"/>
       </relationship>
       <relationship kind="calls">
-        <from function="fin.OnFinish" file="authbridge/authlib/pipeline/configured_test.go" line="180" resolved="false"/>
-        <to function="OnFinish" file="authbridge/authlib/pipeline/finisher_test.go" line="18"/>
+        <from function="r.Context" file="token-broker/internal/api/handlers.go" line="339" resolved="false"/>
+        <to function="Context" file="authbridge/authlib/listener/extproc/server_test.go" line="37"/>
       </relationship>
       <relationship kind="calls">
-        <from function="NewTokenBroker" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="505" resolved="false"/>
-        <to function="NewTokenBroker" file="authbridge/authlib/plugins/tokenbroker/plugin.go" line="157"/>
+        <from function="assertNotContains" file="kagenti-operator/internal/bootstrap/otel_test.go" line="462" resolved="false"/>
+        <to function="assertNotContains" file="kagenti-operator/internal/bootstrap/otel_test.go" line="761"/>
       </relationship>
       <relationship kind="calls">
-        <from function="DecodeProtectedHeader" file="kagenti-operator/internal/signature/verifier_test.go" line="168" resolved="false"/>
-        <to function="DecodeProtectedHeader" file="kagenti-operator/internal/signature/verifier.go" line="46"/>
+        <from function="time.Now" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="99" resolved="false"/>
+        <to function="Now" file="token-broker/internal/cache/token_cache_test.go" line="15"/>
       </relationship>
       <relationship kind="calls">
-        <from function="pipeline.NewHolder" file="authbridge/authlib/listener/extproc/server_test.go" line="94" resolved="false"/>
-        <to function="NewHolder" file="authbridge/authlib/pipeline/holder.go" line="28"/>
+        <from function="time.Now" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="99" resolved="false"/>
+        <to function="Now" file="token-broker/internal/core/interfaces.go" line="169"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/configured.go" line="102"/>
+        <from function="time.Now" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="99" resolved="false"/>
+        <to function="Now" file="token-broker/internal/session/manager_test.go" line="19"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/configured_test.go" line="106"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/holder.go" line="91"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/holder_test.go" line="34"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/pipeline.go" line="337"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="468" resolved="false"/>
-        <to function="Ready" file="authbridge/authlib/pipeline/pipeline_test.go" line="440"/>
+        <from function="v.FailedEvents" file="authbridge/authlib/session/store_test.go" line="418" resolved="false"/>
+        <to function="FailedEvents" file="authbridge/authlib/pipeline/session.go" line="349"/>
       </relationship>
       <relationship kind="calls">
         <from function="debounceTimer.Stop" file="kagenti-operator/internal/webhook/config/loader.go" line="163" resolved="false"/>
@@ -8914,148 +8706,356 @@
         <to function="Stop" file="authbridge/authlib/plugins/opa/plugin_test.go" line="1372"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Name" file="authbridge/authlib/plugins/registry.go" line="389" resolved="false"/>
-        <to function="Name" file="authbridge/authlib/plugins/registry_test.go" line="116"/>
+        <from function="setDefault" file="authbridge/authlib/config/presets.go" line="13" resolved="false"/>
+        <to function="setDefault" file="authbridge/authlib/config/presets.go" line="32"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Name" file="authbridge/authlib/plugins/registry.go" line="389" resolved="false"/>
-        <to function="Name" file="authbridge/authlib/plugins/registry_test.go" line="313"/>
+        <from function="signLeafForTest" file="authbridge/authlib/tls/testhelpers_test.go" line="206" resolved="false"/>
+        <to function="signLeafForTest" file="authbridge/authlib/tls/testhelpers_test.go" line="50"/>
       </relationship>
       <relationship kind="calls">
-        <from function="p.Name" file="authbridge/authlib/plugins/registry.go" line="389" resolved="false"/>
-        <to function="Name" file="authbridge/authlib/plugins/registry_test.go" line="331"/>
+        <from function="NewFetcher" file="kagenti-operator/internal/agentcard/fetcher_test.go" line="82" resolved="false"/>
+        <to function="NewFetcher" file="kagenti-operator/internal/agentcard/fetcher.go" line="83"/>
       </relationship>
       <relationship kind="calls">
-        <from function="k8sClient.Delete" file="kagenti-operator/internal/controller/mlflow_controller_test.go" line="234" resolved="false"/>
-        <to function="Delete" file="authbridge/authlib/shared/store.go" line="66"/>
+        <from function="generateECDSAKeyPairWithCurve" file="kagenti-operator/internal/signature/verifier_test.go" line="772" resolved="false"/>
+        <to function="generateECDSAKeyPairWithCurve" file="kagenti-operator/internal/signature/verifier_test.go" line="578"/>
       </relationship>
       <relationship kind="calls">
-        <from function="strings.Contains" file="kagenti-operator/internal/keycloak/audience_test.go" line="102" resolved="false"/>
-        <to function="Contains" file="authbridge/authlib/tlsbridge/decision.go" line="120"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="strings.Contains" file="kagenti-operator/internal/keycloak/audience_test.go" line="102" resolved="false"/>
-        <to function="Contains" file="token-broker/internal/auth/jwt.go" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="p.Configure" file="authbridge/authlib/plugins/ibac/plugin_test.go" line="43" resolved="false"/>
-        <to function="Configure" file="authbridge/authlib/plugins/ibac/plugin.go" line="306"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="parsercommon.Truncate" file="authbridge/authlib/plugins/mcpparser/plugin.go" line="255" resolved="false"/>
-        <to function="Truncate" file="authbridge/authlib/plugins/internal/parsercommon/parsercommon.go" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/listener/reverseproxy/server.go" line="41"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/opa/plugin.go" line="130"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenbroker/client/error.go" line="12"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/plugins/tokenexchange/exchange/errors.go" line="13"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/reloader/reloader_test.go" line="264"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="authbridge/authlib/tls/server_test.go" line="305"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="t.Error" file="kagenti-operator/internal/signature/verifier_test.go" line="1199" resolved="false"/>
-        <to function="Error" file="kagenti-operator/internal/mlflow/client.go" line="124"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="withBodyMutation" file="authbridge/authlib/listener/extproc/server.go" line="564" resolved="false"/>
-        <to function="withBodyMutation" file="authbridge/authlib/listener/extproc/server.go" line="769"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/tui/plugin_detail_pane_test.go" line="29" resolved="false"/>
-        <to function="Contains" file="authbridge/authlib/tlsbridge/decision.go" line="120"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="strings.Contains" file="authbridge/cmd/abctl/tui/plugin_detail_pane_test.go" line="29" resolved="false"/>
-        <to function="Contains" file="token-broker/internal/auth/jwt.go" line="33"/>
-      </relationship>
-      <relationship kind="calls">
-        <from function="httptest.NewServer" file="kagenti-operator/internal/agentcard/fetcher_test.go" line="135" resolved="false"/>
+        <from function="httptest.NewServer" file="token-broker/internal/oauth/discovery_test.go" line="108" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/forwardproxy/server.go" line="99"/>
       </relationship>
       <relationship kind="calls">
-        <from function="httptest.NewServer" file="kagenti-operator/internal/agentcard/fetcher_test.go" line="135" resolved="false"/>
+        <from function="httptest.NewServer" file="token-broker/internal/oauth/discovery_test.go" line="108" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/reverseproxy/server.go" line="90"/>
       </relationship>
       <relationship kind="calls">
-        <from function="httptest.NewServer" file="kagenti-operator/internal/agentcard/fetcher_test.go" line="135" resolved="false"/>
+        <from function="httptest.NewServer" file="token-broker/internal/oauth/discovery_test.go" line="108" resolved="false"/>
         <to function="NewServer" file="authbridge/authlib/listener/transparentproxy/server.go" line="36"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.After" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="86" resolved="false"/>
-        <to function="After" file="token-broker/internal/cache/token_cache_test.go" line="19"/>
+        <from function="NewSessionManager" file="token-broker/internal/session/manager_test.go" line="250" resolved="false"/>
+        <to function="NewSessionManager" file="token-broker/internal/session/manager.go" line="26"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.After" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="86" resolved="false"/>
-        <to function="After" file="token-broker/internal/core/interfaces.go" line="174"/>
+        <from function="scoreString" file="authbridge/authlib/plugins/sparc/plugin.go" line="448" resolved="false"/>
+        <to function="scoreString" file="authbridge/authlib/plugins/sparc/collect.go" line="130"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.After" file="kagenti-operator/internal/bundleservice/provider/provider_test.go" line="86" resolved="false"/>
-        <to function="After" file="token-broker/internal/session/manager_test.go" line="23"/>
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/listener/reverseproxy/server.go" line="41"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.Now" file="authbridge/authlib/listener/extproc/server_test.go" line="1181" resolved="false"/>
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/plugins/opa/plugin.go" line="130"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/plugins/tokenbroker/client/error.go" line="12"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/plugins/tokenexchange/exchange/errors.go" line="13"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/reloader/reloader_test.go" line="264"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="authbridge/authlib/tls/server_test.go" line="305"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="t.Error" file="authbridge/authlib/session/store_test.go" line="173" resolved="false"/>
+        <to function="Error" file="kagenti-operator/internal/mlflow/client.go" line="124"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="fake.NewClientBuilder().WithScheme(scheme).WithObjects(&#10;&#9;&#9;clusterFeatureGatesConfigMap(true),&#10;&#9;&#9;dep,&#10;&#9;&#9;authbridgeConfigMapForTest(clientRegistrationTestNamespace, idp.URL()),&#10;&#9;&#9;keycloakAdminSecretForTest(clientRegistrationTestKeycloakNS),&#10;&#9;).Build" file="kagenti-operator/internal/controller/clientregistration_controller_test.go" line="435" resolved="false"/>
+        <to function="Build" file="authbridge/authlib/plugins/registry.go" line="278"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="fake.NewClientBuilder().WithScheme(scheme).WithObjects(&#10;&#9;&#9;clusterFeatureGatesConfigMap(true),&#10;&#9;&#9;dep,&#10;&#9;&#9;authbridgeConfigMapForTest(clientRegistrationTestNamespace, idp.URL()),&#10;&#9;&#9;keycloakAdminSecretForTest(clientRegistrationTestKeycloakNS),&#10;&#9;).Build" file="kagenti-operator/internal/controller/clientregistration_controller_test.go" line="435" resolved="false"/>
+        <to function="Build" file="kagenti-operator/internal/bundleservice/bundle/builder.go" line="42"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="167"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="150"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/session/store.go" line="129"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/shared/store.go" line="99"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/spiffe/provider.go" line="281"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="42"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/tlsbridge/serve.go" line="53"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/cluster/portforward.go" line="165"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="resp.Body.Close" file="kagenti-operator/internal/keycloak/audience.go" line="328" resolved="false"/>
+        <to function="Close" file="authbridge/cmd/abctl/tui/picker_test.go" line="266"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="bufio.NewReader" file="authbridge/authlib/listener/forwardproxy/tlsbridge_integration_test.go" line="472" resolved="false"/>
+        <to function="NewReader" file="authbridge/authlib/listener/internal/sseframe/reader.go" line="54"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.CreateExperiment" file="kagenti-operator/internal/mlflow/client_test.go" line="136" resolved="false"/>
+        <to function="CreateExperiment" file="kagenti-operator/internal/mlflow/client.go" line="224"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Invalidate" file="kagenti-operator/internal/bundleservice/cache/etag_test.go" line="32" resolved="false"/>
+        <to function="Invalidate" file="kagenti-operator/internal/bundleservice/cache/bundle.go" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Invalidate" file="kagenti-operator/internal/bundleservice/cache/etag_test.go" line="32" resolved="false"/>
+        <to function="Invalidate" file="kagenti-operator/internal/bundleservice/cache/etag.go" line="29"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mm.Update" file="authbridge/cmd/abctl/tui/picker_test.go" line="231" resolved="false"/>
+        <to function="Update" file="authbridge/cmd/abctl/tui/app.go" line="464"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/auth/auth.go" line="224"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/listener/internal/tlssniff/listener.go" line="63"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/listener/skiphost/skiphost.go" line="65"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/llmclient/client.go" line="183"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/pipeline/pipeline.go" line="64"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/placeholder/placeholder.go" line="23"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="35"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/reloader/reloader.go" line="92"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/session/store.go" line="115"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/sessionapi/server.go" line="113"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/authlib/shared/store.go" line="30"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/cmd/abctl/apiclient/client.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="authbridge/cmd/abctl/tui/app.go" line="288"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="kagenti-operator/internal/bundleservice/handler/handler.go" line="27"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="kagenti-operator/internal/bundleservice/provider/provider.go" line="36"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="zap.New" file="kagenti-operator/internal/controller/suite_test.go" line="61" resolved="false"/>
+        <to function="New" file="kagenti-operator/internal/bundleservice/watcher/watcher.go" line="31"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="buildInput" file="authbridge/authlib/plugins/opa/plugin.go" line="479" resolved="false"/>
+        <to function="buildInput" file="authbridge/authlib/plugins/opa/plugin.go" line="520"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="framesAsStrings" file="authbridge/authlib/listener/forwardproxy/streaming_test.go" line="146" resolved="false"/>
+        <to function="framesAsStrings" file="authbridge/authlib/listener/forwardproxy/streaming_test.go" line="335"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="hashHex" file="authbridge/authlib/pipeline/context.go" line="572" resolved="false"/>
+        <to function="hashHex" file="authbridge/authlib/pipeline/context.go" line="590"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="rc.RawConfig" file="authbridge/authlib/plugins/registry_test.go" line="486" resolved="false"/>
+        <to function="RawConfig" file="authbridge/authlib/pipeline/configured.go" line="64"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="authzOutcome" file="authbridge/authlib/listener/extauthz/server.go" line="84" resolved="false"/>
+        <to function="authzOutcome" file="authbridge/authlib/listener/extauthz/server.go" line="106"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="s.Sessions.Rekey" file="authbridge/authlib/listener/reverseproxy/server.go" line="371" resolved="false"/>
+        <to function="Rekey" file="authbridge/authlib/session/store.go" line="381"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="w.Write" file="authbridge/cmd/abctl/edit/edit_test.go" line="63" resolved="false"/>
+        <to function="Write" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="logger.V(1).Info" file="kagenti-operator/internal/controller/mlflow_operand_controller.go" line="183" resolved="false"/>
+        <to function="Info" file="authbridge/authlib/plugins/opa/plugin.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="strings.Contains" file="kagenti-operator/internal/keycloak/audience_test.go" line="102" resolved="false"/>
+        <to function="Contains" file="authbridge/authlib/tlsbridge/decision.go" line="120"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="strings.Contains" file="kagenti-operator/internal/keycloak/audience_test.go" line="102" resolved="false"/>
+        <to function="Contains" file="token-broker/internal/auth/jwt.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="log.Info" file="kagenti-operator/internal/webhook/config/loader.go" line="149" resolved="false"/>
+        <to function="Info" file="authbridge/authlib/plugins/opa/plugin.go" line="116"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="mcpAction" file="authbridge/authlib/listener/httpx/render_test.go" line="139" resolved="false"/>
+        <to function="mcpAction" file="authbridge/authlib/listener/httpx/render_test.go" line="16"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="c.Record" file="authbridge/authlib/pipeline/context.go" line="334" resolved="false"/>
+        <to function="Record" file="authbridge/authlib/pipeline/context.go" line="304"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="plugin.Name" file="authbridge/authlib/pipeline/pipeline.go" line="128" resolved="false"/>
+        <to function="Name" file="authbridge/authlib/pipeline/configured_test.go" line="18"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="plugin.Name" file="authbridge/authlib/pipeline/pipeline.go" line="128" resolved="false"/>
+        <to function="Name" file="authbridge/authlib/pipeline/holder_test.go" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="plugin.Name" file="authbridge/authlib/pipeline/pipeline.go" line="128" resolved="false"/>
+        <to function="Name" file="authbridge/authlib/pipeline/pipeline_test.go" line="18"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="w.Write" file="kagenti-operator/internal/mlflow/client_test.go" line="209" resolved="false"/>
+        <to function="Write" file="authbridge/authlib/listener/forwardproxy/sniff.go" line="166"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="p.OnRequest" file="authbridge/authlib/plugins/tokenbroker/plugin_request_test.go" line="91" resolved="false"/>
+        <to function="OnRequest" file="authbridge/authlib/plugins/tokenbroker/plugin.go" line="220"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="parseConfigYAML" file="kagenti-operator/internal/webhook/injector/pod_mutator_test.go" line="1854" resolved="false"/>
+        <to function="parseConfigYAML" file="kagenti-operator/internal/webhook/injector/pod_mutator_test.go" line="1263"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="time.Now" file="authbridge/authlib/listener/forwardproxy/server_test.go" line="189" resolved="false"/>
         <to function="Now" file="token-broker/internal/cache/token_cache_test.go" line="15"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.Now" file="authbridge/authlib/listener/extproc/server_test.go" line="1181" resolved="false"/>
+        <from function="time.Now" file="authbridge/authlib/listener/forwardproxy/server_test.go" line="189" resolved="false"/>
         <to function="Now" file="token-broker/internal/core/interfaces.go" line="169"/>
       </relationship>
       <relationship kind="calls">
-        <from function="time.Now" file="authbridge/authlib/listener/extproc/server_test.go" line="1181" resolved="false"/>
+        <from function="time.Now" file="authbridge/authlib/listener/forwardproxy/server_test.go" line="189" resolved="false"/>
         <to function="Now" file="token-broker/internal/session/manager_test.go" line="19"/>
       </relationship>
       <relationship kind="calls">
-        <from function="c.BodyMutated" file="authbridge/authlib/pipeline/bodymutation_test.go" line="130" resolved="false"/>
-        <to function="BodyMutated" file="authbridge/authlib/pipeline/context.go" line="458"/>
+        <from function="p.OnRequest" file="authbridge/authlib/plugins/tokenbroker/plugin_edge_test.go" line="550" resolved="false"/>
+        <to function="OnRequest" file="authbridge/authlib/plugins/tokenbroker/plugin.go" line="220"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="authbridge/authlib/plugins/tokenexchange/cache/cache.go" line="49"/>
+        <from function="evaluator.Evaluate" file="kagenti-operator/internal/webhook/injector/pod_mutator.go" line="148" resolved="false"/>
+        <to function="Evaluate" file="kagenti-operator/internal/webhook/injector/precedence.go" line="40"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="authbridge/authlib/shared/store.go" line="45"/>
+        <from function="New" file="authbridge/cmd/abctl/tui/picker_test.go" line="371" resolved="false"/>
+        <to function="New" file="authbridge/cmd/abctl/tui/app.go" line="288"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="kagenti-operator/cmd/main_test.go" line="127"/>
+        <from function="keycloakCRSpec" file="kagenti-operator/internal/bootstrap/keycloak.go" line="242" resolved="false"/>
+        <to function="keycloakCRSpec" file="kagenti-operator/internal/bootstrap/keycloak.go" line="461"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/bundle.go" line="44"/>
+        <from function="portOf" file="authbridge/authlib/listener/forwardproxy/server.go" line="893" resolved="false"/>
+        <to function="portOf" file="authbridge/authlib/listener/forwardproxy/server.go" line="1020"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/bundleservice/cache/etag.go" line="16"/>
+        <from function="proxy.Close" file="authbridge/authlib/listener/reverseproxy/placeholder_test.go" line="43" resolved="false"/>
+        <to function="Close" file="authbridge/authlib/listener/reverseproxy/server.go" line="635"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/webhook/config/feature_gate_loader.go" line="90"/>
+        <from function="plugins.CollectStats" file="authbridge/cmd/authbridge-envoy/main.go" line="235" resolved="false"/>
+        <to function="CollectStats" file="authbridge/authlib/plugins/stats.go" line="28"/>
       </relationship>
       <relationship kind="calls">
-        <from function="r.Header.Get" file="authbridge/authlib/plugins/tokenbroker/client/client_acquire_test.go" line="87" resolved="false"/>
-        <to function="Get" file="kagenti-operator/internal/webhook/config/loader.go" line="106"/>
+        <from function="metav1.Now" file="kagenti-operator/internal/controller/agentcard_controller.go" line="1430" resolved="false"/>
+        <to function="Now" file="token-broker/internal/cache/token_cache_test.go" line="15"/>
       </relationship>
       <relationship kind="calls">
-        <from function="srv.Close" file="authbridge/authlib/llmclient/client_test.go" line="362" resolved="false"/>
-        <to function="Close" file="authbridge/authlib/listener/forwardproxy/server.go" line="989"/>
+        <from function="metav1.Now" file="kagenti-operator/internal/controller/agentcard_controller.go" line="1430" resolved="false"/>
+        <to function="Now" file="token-broker/internal/core/interfaces.go" line="169"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="metav1.Now" file="kagenti-operator/internal/controller/agentcard_controller.go" line="1430" resolved="false"/>
+        <to function="Now" file="token-broker/internal/session/manager_test.go" line="19"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="keycloakClientCredentialsVolumeName" file="kagenti-operator/internal/webhook/injector/keycloak_client_credentials.go" line="49" resolved="false"/>
+        <to function="keycloakClientCredentialsVolumeName" file="kagenti-operator/internal/webhook/injector/keycloak_client_credentials.go" line="38"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="s.OutboundPipeline.Run" file="authbridge/authlib/listener/extauthz/server.go" line="87" resolved="false"/>
+        <to function="Run" file="authbridge/authlib/pipeline/holder.go" line="50"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="s.OutboundPipeline.Run" file="authbridge/authlib/listener/extauthz/server.go" line="87" resolved="false"/>
+        <to function="Run" file="authbridge/authlib/pipeline/pipeline.go" line="103"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="s.OutboundPipeline.Run" file="authbridge/authlib/listener/extauthz/server.go" line="87" resolved="false"/>
+        <to function="Run" file="authbridge/cmd/abctl/tui/app.go" line="1080"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="s.OutboundPipeline.Run" file="authbridge/authlib/listener/extauthz/server.go" line="87" resolved="false"/>
+        <to function="Run" file="kagenti-operator/internal/bundleservice/watcher/watcher.go" line="66"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RecordError" file="kagenti-operator/internal/signature/metrics_test.go" line="65" resolved="false"/>
+        <to function="RecordError" file="kagenti-operator/internal/signature/metrics.go" line="113"/>
       </relationship>
       <import module="github.com/cert-manager/cert-manager" kind="go-module" version="v1.21.0"/>
       <import module="github.com/charmbracelet/bubbles" kind="go-module" version="v1.0.0"/>

@@ -10,8 +10,8 @@ vllm-orchestrator-gateway is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/vllm-orchestrator-gateway](https://github.com/red-hat-data-services/vllm-orchestrator-gateway) |
 | Commit | [6070e3c96d523556c55d4c940f2cfb6675532101](https://github.com/red-hat-data-services/vllm-orchestrator-gateway/commit/6070e3c96d523556c55d4c940f2cfb6675532101) |
-| Extracted | 2026-12-21T05:03:43Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:12:45Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

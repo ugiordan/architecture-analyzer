@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
   <head>
-    <producer>arch-analyzer ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886</producer>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
     <repository uri="red-hat-data-services/trustyai-service-operator">
       <commit sha="9114b634f53e102b4bf71ab39717217b4b1343d2"/>
     </repository>
     <component>trustyai-service-operator</component>
-    <extracted>2026-12-21T05:00:36Z</extracted>
+    <extracted>2026-12-21T13:08:10Z</extracted>
     <layer name="architecture"/>
     <languages>
       <language name="go"/>
@@ -9869,10 +9869,6 @@
         <to resource="tas/v1/TrustyAIService"/>
       </relationship>
       <relationship kind="Owns">
-        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:425"/>
-        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
-      </relationship>
-      <relationship kind="Owns">
         <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:427"/>
         <to resource="/v1/ConfigMap"/>
       </relationship>
@@ -9887,6 +9883,10 @@
       <relationship kind="Owns">
         <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:463"/>
         <to resource="monitoring/v1/ServiceMonitor"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="EvalHubReconciler" file="controllers/evalhub/evalhub_controller.go:425"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
       </relationship>
       <relationship kind="Owns">
         <from function="LMEvalJobReconciler" file="controllers/lmes/lmevaljob_controller.go:357"/>
@@ -9958,10 +9958,6 @@
       </relationship>
       <relationship kind="reconcile-step">
         <from function="LMEvalJobReconciler" file="controllers/lmes/lmevaljob_controller.go"/>
-        <to function="handleResume" file="controllers/lmes/lmevaljob_controller.go"/>
-      </relationship>
-      <relationship kind="reconcile-step">
-        <from function="LMEvalJobReconciler" file="controllers/lmes/lmevaljob_controller.go"/>
         <to function="handleDeletion" file="controllers/lmes/lmevaljob_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
@@ -9985,24 +9981,8 @@
         <to function="handleCancel" file="controllers/lmes/lmevaljob_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
-        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-        <to function="createDeployment" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-      </relationship>
-      <relationship kind="reconcile-step">
-        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-        <to function="ReconcileRoute" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-      </relationship>
-      <relationship kind="reconcile-step">
-        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-      </relationship>
-      <relationship kind="reconcile-step">
-        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-      </relationship>
-      <relationship kind="reconcile-step">
-        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
-        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <from function="LMEvalJobReconciler" file="controllers/lmes/lmevaljob_controller.go"/>
+        <to function="handleResume" file="controllers/lmes/lmevaljob_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
         <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
@@ -10010,11 +9990,27 @@
       </relationship>
       <relationship kind="reconcile-step">
         <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <to function="ReconcileConfigMapInNamespace" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <to function="createDeployment" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
         <to function="EnsureService" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
-        <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go"/>
-        <to function="ReconcileService" file="controllers/tas/trustyaiservice_controller.go"/>
+        <from function="NemoGuardrailsReconciler" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
+        <to function="ReconcileRoute" file="controllers/nemo_guardrails/nemoguardrail_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
         <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go"/>
@@ -10035,6 +10031,10 @@
       <relationship kind="reconcile-step">
         <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go"/>
         <to function="ensurePVC" file="controllers/tas/trustyaiservice_controller.go"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go"/>
+        <to function="ReconcileService" file="controllers/tas/trustyaiservice_controller.go"/>
       </relationship>
       <relationship kind="reconcile-step">
         <from function="TrustyAIServiceReconciler" file="controllers/tas/trustyaiservice_controller.go"/>

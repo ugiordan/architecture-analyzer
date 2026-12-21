@@ -10,8 +10,8 @@ rhds-llama-stack-distribution is a Kubernetes component.
 |-------|-------|
 | Repository | [red-hat-data-services/rhds-llama-stack-distribution](https://github.com/red-hat-data-services/rhds-llama-stack-distribution) |
 | Commit | [53fb2c2f9dbd960835ae7583bd4ab48694ac19b9](https://github.com/red-hat-data-services/rhds-llama-stack-distribution/commit/53fb2c2f9dbd960835ae7583bd4ab48694ac19b9) |
-| Extracted | 2026-12-21T05:03:24Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:12:06Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

@@ -14,8 +14,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/caikit-tgis-serving](https://github.com/red-hat-data-services/caikit-tgis-serving) |
 | Commit | [4f503c4b65c9b9ba0b555b968768848cc36d2c22](https://github.com/red-hat-data-services/caikit-tgis-serving/commit/4f503c4b65c9b9ba0b555b968768848cc36d2c22) |
-| Extracted | 2026-12-21T05:02:53Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:11:29Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 

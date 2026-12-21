@@ -11,8 +11,8 @@
 |-------|-------|
 | Repository | [red-hat-data-services/distributed-workloads](https://github.com/red-hat-data-services/distributed-workloads) |
 | Commit | [fc38cdd9f832b56ceb7957ab0ec93c56962bb79f](https://github.com/red-hat-data-services/distributed-workloads/commit/fc38cdd9f832b56ceb7957ab0ec93c56962bb79f) |
-| Extracted | 2026-12-21T05:00:33Z |
-| Analyzer Version | ba0893117ae1bb9e4c18ab2c99fecd14bb0c1886 |
+| Extracted | 2026-12-21T13:09:30Z |
+| Analyzer Version | 06e01884ef04c6d9209f6f51ae18417de9e5fd7b |
 | Data Coverage | full |
 
 
