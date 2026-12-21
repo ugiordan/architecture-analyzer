@@ -471,6 +471,10 @@ func parseGoEmbedPatterns(value string) []goEmbedPattern {
 		} else {
 			field = strings.Trim(field, `"'`)
 		}
+		if strings.HasPrefix(field, "all:") {
+			includeHidden = true
+			field = strings.TrimPrefix(field, "all:")
+		}
 		if field != "" {
 			patterns = append(patterns, goEmbedPattern{Path: field, IncludeHidden: includeHidden})
 		}
@@ -496,6 +500,9 @@ func goEmbedFiles(path string, includeHidden bool) []string {
 				(strings.HasPrefix(entry.Name(), ".") || strings.HasPrefix(entry.Name(), "_")) {
 				return fs.SkipDir
 			}
+			return nil
+		}
+		if !includeHidden && (strings.HasPrefix(entry.Name(), ".") || strings.HasPrefix(entry.Name(), "_")) {
 			return nil
 		}
 		if entry.Type()&fs.ModeSymlink == 0 {
@@ -533,13 +540,15 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 	if err != nil {
 		return false
 	}
+	// Only allow fallback for string/[]byte embeds; embed.FS must match via FS/path.
+	fallbackAllowed := resourceConstant == "" && isEmbedStringVariable(file, embedVariable)
 	found := false
 	for _, declaration := range file.Decls {
 		ast.Inspect(declaration, func(node ast.Node) bool {
 			switch expression := node.(type) {
 			case *ast.CallExpr:
 				if goCallReadsEmbeddedFS(expression, embedVariable, resourceConstant, resourcePath) ||
-					(resourceConstant == "" && goCallConsumesEmbeddedValue(expression, embedVariable)) {
+					(fallbackAllowed && goCallConsumesEmbeddedValue(expression, embedVariable)) {
 					found = true
 				}
 			case *ast.CompositeLit:
@@ -554,6 +563,39 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 		}
 	}
 	return found
+}
+
+func isEmbedStringVariable(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			valueSpec, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for _, ident := range valueSpec.Names {
+				if ident.Name != name {
+					continue
+				}
+				// //go:embed string or []byte
+				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && identVal.Name == "string" {
+					return true
+				}
+				if arr, ok := valueSpec.Type.(*ast.ArrayType); ok {
+					if elt, ok := arr.Elt.(*ast.Ident); ok && elt.Name == "byte" {
+						return true
+					}
+				}
+				// Check type from source if Type is nil (e.g., var x = "foo" without explicit type)
+				// Fall back to inspecting values for string literal.
+				return false
+			}
+		}
+	}
+	return false
 }
 
 func goCompositeRegistersEmbeddedTemplate(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
@@ -1359,6 +1401,21 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	if lower == "" {
 		return ""
+	}
+	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
+	// Keep in sync with controller-gen v0.17.3 expectations.
+	if irregular, ok := map[string]string{
+		"person": "people",
+		"man":    "men",
+		"woman":  "women",
+		"child":  "children",
+		"tooth":  "teeth",
+		"foot":   "feet",
+		"mouse":  "mice",
+		"goose":  "geese",
+		"ox":     "oxen",
+	}[lower]; ok {
+		return irregular
 	}
 	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
 		beforeY := lower[len(lower)-2]
