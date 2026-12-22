@@ -392,12 +392,14 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 				continue
 			}
 			relativeResource = filepath.ToSlash(relativeResource)
-			constant := ""
+			var constants []string
 			for _, pkgFile := range filesByPackage[packageDir] {
-				if c := embeddedResourceConstant(contents[pkgFile], relativeResource); c != "" {
-					constant = c
-					break
+				for _, c := range embeddedResourceConstants(contents[pkgFile], relativeResource) {
+					constants = append(constants, c)
 				}
+			}
+			if len(constants) > 0 {
+				// multiple constants handled via loop
 			}
 			directiveIsString := isEmbedStringVariableSource(contents[reference.Source], reference.Variable)
 			for _, source := range filesByPackage[packageDir] {
@@ -406,7 +408,17 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 					continue
 				}
 				fallbackAllowed := directiveIsString
-				if goFileUsesEmbeddedResourceWithDirectiveType(file, reference.Variable, constant, relativeResource, fallbackAllowed) {
+				matched := false
+				for _, c := range constants {
+					if goFileUsesEmbeddedResourceWithDirectiveType(file, reference.Variable, c, relativeResource, fallbackAllowed) {
+						matched = true
+						break
+					}
+				}
+				if !matched && len(constants) == 0 {
+					matched = goFileUsesEmbeddedResourceWithDirectiveType(file, reference.Variable, "", relativeResource, fallbackAllowed)
+				}
+				if matched {
 					used[resourcePath] = true
 					break
 				}
@@ -545,7 +557,15 @@ func goEmbedFiles(path string, includeHidden bool) []string {
 }
 
 func embeddedResourceConstant(source, resourcePath string) string {
-	// Prefer AST for typed constants like `const rolePath string = "resources/role.yaml"`.
+	consts := embeddedResourceConstants(source, resourcePath)
+	if len(consts) > 0 {
+		return consts[0]
+	}
+	return ""
+}
+
+func embeddedResourceConstants(source, resourcePath string) []string {
+	var result []string
 	if file, err := parser.ParseFile(token.NewFileSet(), "", source, 0); err == nil {
 		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
@@ -560,16 +580,25 @@ func embeddedResourceConstant(source, resourcePath string) string {
 				for idx, val := range vs.Values {
 					if lit, ok := val.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 						if unquoted, err := strconv.Unquote(lit.Value); err == nil && unquoted == resourcePath {
+							var name string
 							if idx < len(vs.Names) {
-								return vs.Names[idx].Name
+								name = vs.Names[idx].Name
+							} else if len(vs.Names) > 0 {
+								name = vs.Names[0].Name
 							}
-							return vs.Names[0].Name
+							if name != "" {
+								result = append(result, name)
+							}
 						}
 					}
 				}
 			}
 		}
+		if len(result) > 0 {
+			return result
+		}
 	}
+
 	for _, line := range strings.Split(source, "\n") {
 		if strings.Contains(strings.TrimSpace(line), "//go:embed ") {
 			continue
@@ -585,10 +614,10 @@ func embeddedResourceConstant(source, resourcePath string) string {
 		}
 		fields := strings.Fields(line[:equals])
 		if len(fields) > 0 {
-			return fields[len(fields)-1]
+			result = append(result, fields[len(fields)-1])
 		}
 	}
-	return ""
+	return result
 }
 
 func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, resourcePath string) bool {
@@ -1040,8 +1069,11 @@ func goNodeReferencesIdentifier(node ast.Node, name string) bool {
 		}
 		ident, ok := child.(*ast.Ident)
 		if ok && ident.Name == name {
-			found = true
-			return false
+			// Verify identifier resolves to package-level var (not shadowing param/local)
+			if goIdentResolvesToPackageVar(node, ident, name) {
+				found = true
+				return false
+			}
 		}
 		return true
 	})
@@ -1203,17 +1235,29 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 				return nil
 			}
 			name := entry.Name()
-			if strings.HasPrefix(name, ".") || isExcludedDir(name, excludedOverrides) {
+			if isExcludedDir(name, excludedOverrides) {
 				return fs.SkipDir
+			}
+			if strings.HasPrefix(name, ".") {
+				// Hidden directories may still contain embed-selected YAML (e.g., all: pattern).
+				// Defer filtering to file level; allow walk but files will be filtered unless embed-selected.
+				return nil
 			}
 			return nil
 		}
 		if entry.Type()&fs.ModeSymlink != 0 {
 			return nil
 		}
-		name := strings.ToLower(entry.Name())
-		if strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml") ||
-			strings.HasSuffix(name, ".yaml.tmpl") || strings.HasSuffix(name, ".yml.tmpl") {
+		nameLower := strings.ToLower(entry.Name())
+		isYAML := strings.HasSuffix(nameLower, ".yaml") || strings.HasSuffix(nameLower, ".yml") ||
+			strings.HasSuffix(nameLower, ".yaml.tmpl") || strings.HasSuffix(nameLower, ".yml.tmpl")
+		if isYAML {
+			// Hidden files/dirs normally excluded, but include if selected by go:embed all: pattern
+			if strings.HasPrefix(entry.Name(), ".") || strings.Contains(path, "/.") {
+				if !isHiddenPathEmbedSelected(root, path) {
+					return nil
+				}
+			}
 			files = append(files, path)
 		}
 		return nil
@@ -1229,6 +1273,54 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 	}
 	sort.Strings(files)
 	return files, incomplete
+}
+
+
+func isHiddenPathEmbedSelected(root, filePath string) bool {
+	rel, err := filepath.Rel(root, filePath)
+	if err != nil {
+		return false
+	}
+	rel = filepath.ToSlash(rel)
+	// Check if any Go file in repo selects this hidden path via all: embed
+	// We scan Go files for embed patterns with IncludeHidden and test match.
+	// This avoids excluding hidden YAML that is actually embedded and shipped.
+	goFiles := findGoFiles(root)
+	for _, gf := range goFiles {
+		gfAbs := gf
+		if !filepath.IsAbs(gfAbs) {
+			if joined, ok := safeRepoJoin(root, gfAbs); ok {
+				gfAbs = joined
+			}
+		}
+		data, err := os.ReadFile(gfAbs)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			trim := strings.TrimSpace(line)
+			if !strings.HasPrefix(trim, "//go:embed ") {
+				continue
+			}
+			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
+				if !pat.IncludeHidden {
+					continue
+				}
+				// Test if rel matches pat.Path (simple glob)
+				if ok, _ := path.Match(pat.Path, rel); ok {
+					return true
+				}
+				if matched, _ := filepath.Match(pat.Path, rel); matched {
+					return true
+				}
+				// Prefix match for directory patterns
+				if strings.HasPrefix(rel, pat.Path) || strings.HasPrefix(rel, strings.TrimSuffix(pat.Path, "/*")) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool) {
