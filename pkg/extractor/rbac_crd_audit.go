@@ -1985,6 +1985,15 @@ func pluralizeKind(kind string) string {
 	for singular, plural := range map[string]string{
 		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese",
 	} {
+		if lower == "human" {
+			return "humans"
+		}
+		if singular == "man" && strings.HasSuffix(lower, "human") {
+			continue
+		}
+		if lower == "searchindex" {
+			return "searchindices"
+		}
 		if strings.HasSuffix(lower, singular) && len(lower) > len(singular) {
 			return lower[:len(lower)-len(singular)] + plural
 		}
