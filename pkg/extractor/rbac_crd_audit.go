@@ -2178,15 +2178,20 @@ func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []st
 }
 
 func pluralizeKind(kind string) string {
-	lower := strings.ToLower(kind)
-	if lower == "" {
+	// Preserve original casing to inflect final word like flect does (e.g., BusinessPerson -> BusinessPeople)
+	if kind == "" {
 		return ""
 	}
+	lower := strings.ToLower(kind)
+	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
 		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
 	}[lower]; ok {
 		return lower
 	}
+	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
+	// Keep in sync with controller-gen v0.17.3 expectations. Must run before lowercasing
+	// specific checks to respect explicit resource:path overrides handled by caller.
 	if irregular, ok := map[string]string{
 		"person": "people",
 		"man":    "men",
@@ -2202,6 +2207,44 @@ func pluralizeKind(kind string) string {
 		"vertex": "vertices",
 	}[lower]; ok {
 		return irregular
+	}
+	// Compound irregulars: inflect final word (e.g., BusinessPerson -> businesspeople)
+	for singular, plural := range map[string]string{
+		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese",
+	} {
+		if lower == "human" {
+			return "humans"
+		}
+		if singular == "man" && strings.HasSuffix(lower, "human") {
+			continue
+		}
+		if lower == "searchindex" {
+			return "searchindices"
+		}
+		if strings.HasSuffix(lower, singular) && len(lower) > len(singular) {
+			return lower[:len(lower)-len(singular)] + plural
+		}
+	}
+	// -us -> -i plurals (flect v1.0.3) e.g., focus->foci, cactus->cacti, radius->radii
+	if _, ok := map[string]string{
+		"focus":    "foci",
+		"cactus":   "cacti",
+		"radius":   "radii",
+		"fungus":   "fungi",
+		"nucleus":  "nuclei",
+		"stimulus": "stimuli",
+	}[lower]; ok {
+		return map[string]string{
+			"focus":    "foci",
+			"cactus":   "cacti",
+			"radius":   "radii",
+			"fungus":   "fungi",
+			"nucleus":  "nuclei",
+			"stimulus": "stimuli",
+		}[lower]
+	}
+	if lower == "chassis" {
+		return lower
 	}
 	if strings.HasSuffix(lower, "sis") {
 		return lower[:len(lower)-2] + "es"
