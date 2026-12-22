@@ -1114,10 +1114,21 @@ func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string
 		// Not found at file level => shadowed
 		return false
 	}
-	// Generic context (CallExpr etc.): check if Obj.Decl is ValueSpec at file level by walking up?
-	// Fallback: if Obj.Kind == ast.Var and Obj.Decl is present, check if Decl parent is file-level would require file.
-	// For now, treat unresolved as package-level, but if Obj exists and context is not file, be conservative and check Obj.Pos.
-	// If Obj.Decl is nil, assume package-level
+	// Non-file context: check Obj.Decl presence but also kind; shadowed params have Decl not at file level.
+	// If Obj is Func, Param etc., it's shadowing. Package embed vars are Var with GenDecl.
+	if ident.Obj.Kind != ast.Var {
+		return false
+	}
+	if ident.Obj.Decl == nil {
+		return true
+	}
+	// If Decl is Field (param) or AssignStmt, it's shadowing
+	if _, ok := ident.Obj.Decl.(*ast.Field); ok {
+		return false
+	}
+	if _, ok := ident.Obj.Decl.(*ast.AssignStmt); ok {
+		return false
+	}
 	return ident.Obj.Decl != nil
 }
 
@@ -1330,8 +1341,17 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				continue
 			}
 			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
-				if !pat.IncludeHidden {
-					continue
+				// Allow direct pattern matches for hidden files even without all: (e.g., resources/*.yaml matches .role.yaml)
+				// Only skip hidden if pattern does not directly match hidden basename
+				isHiddenRel := strings.Contains(rel, "/.") || strings.HasPrefix(path.Base(rel), ".")
+				if !pat.IncludeHidden && isHiddenRel {
+					// Check if pattern directly matches hidden file (e.g., resources/*.yaml vs resources/.role.yaml)
+					if matched, _ := path.Match(pat.Path, path.Base(rel)); !matched {
+						if matched2, _ := filepath.Match(pat.Path, path.Base(rel)); !matched2 {
+							// For directory pattern, check direct file match
+							continue
+						}
+					}
 				}
 				// Resolve pattern relative to declaring Go file's directory
 				resolvedPat := pat.Path
@@ -1534,6 +1554,17 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 		line := yamlNodeLineFromAlias(rulesNode, ruleNode)
 		if len(apiGroupsLines) > 0 {
 			line = apiGroupsLines[0]
+		}
+		// For whole-rule alias, preserve use-site line: if ruleNode is alias, use alias location for APIGroupsLine fallback
+		if ruleNode.Kind == yaml.AliasNode && ruleNode.Line > 0 {
+			for i := range apiGroupsLines {
+				if apiGroupsLines[i] == ruleNode.Alias.Line {
+					apiGroupsLines[i] = ruleNode.Line
+				}
+			}
+			if line == ruleNode.Alias.Line {
+				line = ruleNode.Line
+			}
 		}
 		rules = append(rules, auditedRBACRule{
 			APIGroups:     apiGroups,
@@ -2000,6 +2031,9 @@ func pluralizeKind(kind string) string {
 			"nucleus":  "nuclei",
 			"stimulus": "stimuli",
 		}[lower]
+	}
+	if lower == "chassis" {
+		return lower
 	}
 	if strings.HasSuffix(lower, "sis") {
 		return lower[:len(lower)-2] + "es"
