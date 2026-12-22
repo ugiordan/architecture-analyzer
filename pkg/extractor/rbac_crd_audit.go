@@ -653,9 +653,8 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 					found = true
 					return false
 				}
-			} else if fallbackAllowed && inDiagnostic {
-				// Inside diagnostic, string(roleYAML) conversion does not count.
-				if goCallName(call) != "string" && goCallConsumesEmbeddedValue(call, embedVariable) {
+			} else if false && fallbackAllowed && inDiagnostic {
+				if goCallConsumesEmbeddedValue(call, embedVariable) {
 					found = true
 					return false
 				}
@@ -1984,7 +1983,7 @@ func pluralizeKind(kind string) string {
 	}
 	// Compound irregulars: inflect final word (e.g., BusinessPerson -> businesspeople)
 	for singular, plural := range map[string]string{
-		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese", "ox": "oxen",
+		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese",
 	} {
 		if strings.HasSuffix(lower, singular) && len(lower) > len(singular) {
 			return lower[:len(lower)-len(singular)] + plural
