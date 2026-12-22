@@ -418,6 +418,16 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 
 func goEmbedVariableName(lines []string, directiveLine int) string {
 	inGroup := false
+	depth := 0
+	for i := 0; i < directiveLine; i++ {
+		trim := strings.TrimSpace(lines[i])
+		if trim == "var (" || strings.HasPrefix(trim, "var (") || trim == "var(" || strings.HasPrefix(trim, "var(") {
+			depth++
+		} else if trim == ")" && depth > 0 {
+			depth--
+		}
+	}
+	inGroup = depth > 0
 	for i := directiveLine + 1; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
 		if line == "" || strings.HasPrefix(line, "//") {
@@ -547,21 +557,15 @@ func embeddedResourceConstant(source, resourcePath string) string {
 				if !ok {
 					continue
 				}
-				// Check if any value contains the resource path literal.
-				contains := false
-				for _, val := range vs.Values {
+				for idx, val := range vs.Values {
 					if lit, ok := val.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 						if unquoted, err := strconv.Unquote(lit.Value); err == nil && unquoted == resourcePath {
-							contains = true
-							break
+							if idx < len(vs.Names) {
+								return vs.Names[idx].Name
+							}
+							return vs.Names[0].Name
 						}
 					}
-				}
-				if !contains {
-					continue
-				}
-				if len(vs.Names) > 0 {
-					return vs.Names[0].Name
 				}
 			}
 		}
@@ -1019,12 +1023,24 @@ func goCallArgumentsReferenceIdentifier(call *ast.CallExpr, name string) bool {
 func goNodeReferencesIdentifier(node ast.Node, name string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
+		if found {
+			return false
+		}
+		if call, ok := child.(*ast.CallExpr); ok {
+			cname := goCallName(call)
+			if cname == "len" || cname == "cap" || isRBACTemplateDiagnosticCall(cname) {
+				return false
+			}
+		}
+		if _, ok := child.(*ast.FuncLit); ok {
+			return false
+		}
 		ident, ok := child.(*ast.Ident)
 		if ok && ident.Name == name {
 			found = true
 			return false
 		}
-		return !found
+		return true
 	})
 	return found
 }
@@ -1362,21 +1378,28 @@ func collectGoAPIsForRBACAuditWith(
 	walkDir func(string, fs.WalkDirFunc) error,
 	readFile func(string) ([]byte, error),
 ) {
-	apiRoot := filepath.Join(repoPath, "api")
-	rootInfo, err := os.Stat(apiRoot)
-	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) {
-			markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory could not be inspected: "+err.Error())
-		}
-		return
-	}
-	if !rootInfo.IsDir() {
-		markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API path is not a directory")
-		return
+	apiRoots := []string{
+		filepath.Join(repoPath, "api"),
+		filepath.Join(repoPath, "apis"),
+		filepath.Join(repoPath, "pkg", "apis"),
 	}
 	var files []string
 	walkFailed := false
-	walkErr := walkDir(apiRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+	foundRoot := false
+	for _, apiRoot := range apiRoots {
+		rootInfo, err := os.Stat(apiRoot)
+		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory could not be inspected: "+err.Error())
+			}
+			continue
+		}
+		if !rootInfo.IsDir() {
+			markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API path is not a directory")
+			continue
+		}
+		foundRoot = true
+		walkErr := walkDir(apiRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			walkFailed = true
 			markGoAPICoverageIncomplete(
@@ -1401,8 +1424,12 @@ func collectGoAPIsForRBACAuditWith(
 		files = append(files, path)
 		return nil
 	})
-	if walkErr != nil && !walkFailed {
-		markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory walk failed: "+walkErr.Error())
+		if walkErr != nil && !walkFailed {
+			markGoAPICoverageIncomplete(inventory, repoPath, apiRoot, "Go API directory walk failed: "+walkErr.Error())
+		}
+	}
+	if !foundRoot {
+		return
 	}
 	sort.Strings(files)
 
@@ -1447,7 +1474,7 @@ func collectGoAPIsForRBACAuditWith(
 			markGoAPICoverageIncomplete(inventory, repoPath, path, "Go API source could not be parsed: "+err.Error())
 			continue
 		}
-		group := apiGroupForDirectory(filepath.Dir(path), apiRoot, groupByDir)
+		group := apiGroupForDirectory(filepath.Dir(path), groupByDir)
 		for _, declaration := range file.Decls {
 			typeDeclaration, ok := declaration.(*ast.GenDecl)
 			if !ok || typeDeclaration.Tok != token.TYPE {
@@ -1562,13 +1589,16 @@ func rawCommentGroup(group *ast.CommentGroup) string {
 	return text.String()
 }
 
-func apiGroupForDirectory(dir, apiRoot string, groups map[string]string) string {
-	for current := dir; current != "." && current != apiRoot; current = filepath.Dir(current) {
+func apiGroupForDirectory(dir string, groups map[string]string) string {
+	for current := dir; current != "." && current != "/"; current = filepath.Dir(current) {
 		if group := groups[current]; group != "" {
 			return group
 		}
+		if current == filepath.Dir(current) {
+			break
+		}
 	}
-	return groups[apiRoot]
+	return ""
 }
 
 func parseGoResourceMarker(text string) (string, string) {
@@ -1676,58 +1706,55 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 		visits++
 		active[resolved] = true
 		defer delete(active, resolved)
+		// Collect explicit keys first, then merges in order; first occurrence wins (including explicit null).
+		var explicitIndices []int
+		var mergeIndices []int
 		for i := 0; i+1 < len(resolved.Content); i += 2 {
 			key := resolved.Content[i]
-			value := resolved.Content[i+1]
 			if key.Kind != yaml.ScalarNode {
 				return false
 			}
 			if key.Value == "<<" {
-				merged, complete := resolveYAMLNodeForAudit(value)
-				if !complete || merged == nil {
-					return false
-				}
-				switch merged.Kind {
-				case yaml.MappingNode:
-					if !visit(merged, depth+1) {
-						return false
-					}
-				case yaml.SequenceNode:
-					for _, source := range merged.Content {
-						if !visit(source, depth+1) {
-							return false
-						}
-					}
-				default:
-					return false
-				}
-				continue
+				mergeIndices = append(mergeIndices, i)
+			} else if key.Value != "" {
+				explicitIndices = append(explicitIndices, i)
 			}
-			if key.Value == "" {
-				continue
-			}
-			// Resolve alias before null check and determine effective value with merge precedence.
+		}
+		for _, i := range explicitIndices {
+			key := resolved.Content[i]
+			value := resolved.Content[i+1]
 			resolvedValue, complete := resolveYAMLNodeForAudit(value)
 			if !complete {
 				return false
 			}
 			if resolvedValue != nil && (resolvedValue.Tag == "!!null" || (resolvedValue.Kind == yaml.ScalarNode && strings.EqualFold(resolvedValue.Value, "null"))) {
-				// Explicit null overrides inherited mapping (yaml merge precedence). Record as seen to block later merges.
-				if _, exists := seenKeys[key.Value]; exists {
-					delete(seenKeys, key.Value)
-					for idx, k := range keys {
-						if k == key.Value {
-							keys = append(keys[:idx], keys[idx+1:]...)
-							break
-						}
-					}
-				}
 				seenKeys[key.Value] = struct{}{}
 				continue
 			}
 			if _, exists := seenKeys[key.Value]; !exists {
 				seenKeys[key.Value] = struct{}{}
 				keys = append(keys, key.Value)
+			}
+		}
+		for _, i := range mergeIndices {
+			value := resolved.Content[i+1]
+			merged, complete := resolveYAMLNodeForAudit(value)
+			if !complete || merged == nil {
+				return false
+			}
+			switch merged.Kind {
+			case yaml.MappingNode:
+				if !visit(merged, depth+1) {
+					return false
+				}
+			case yaml.SequenceNode:
+				for _, source := range merged.Content {
+					if !visit(source, depth+1) {
+						return false
+					}
+				}
+			default:
+				return false
 			}
 		}
 		visited[resolved] = true
@@ -2290,7 +2317,11 @@ func evalIncompleteRBACCRDAudit(inventory *rbacCRDInventory) []SecurityAnnotatio
 		}
 		description := "RBAC-to-CRD audit coverage is incomplete because " + incomplete.Reason + "."
 		if incomplete.SuppressAbsenceChecks {
-			description += " Absence-based findings were suppressed for: " + strings.Join(areas, ", ") + "."
+			if incomplete.CRDDefinitions {
+				description += " Absence-based findings were suppressed for: " + strings.Join(areas, ", ") + "."
+			} else {
+				description += " Roles from the affected file were possibly not audited."
+			}
 		} else {
 			description += " Roles from the affected install roots were not counted as shipped."
 		}
