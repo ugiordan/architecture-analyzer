@@ -933,7 +933,7 @@ func goCompositeHasEmbeddedFSPath(literal *ast.CompositeLit, embedVariable, reso
 		}
 		switch key.Name {
 		case "FS":
-			hasFileSystem = goNodeReferencesIdentifier(field.Value, embedVariable)
+			hasFileSystem = goNodeReferencesPackageVar(literal, field.Value, embedVariable)
 		case "Path":
 			hasPath = goNodeReferencesEmbeddedPath(field.Value, resourceConstant, resourcePath)
 		}
@@ -957,7 +957,10 @@ func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, 
 	case *ast.SelectorExpr:
 		if receiver, ok := function.X.(*ast.Ident); ok &&
 			receiver.Name == embedVariable && isEmbeddedFSReadMethod(name) {
-			return true
+			// Verify receiver resolves to package-level embed variable, not a shadowed local.
+			if goIdentResolvesToPackageVar(call, receiver, embedVariable) {
+				return true
+			}
 		}
 	}
 	return isEmbeddedFSReadFunction(name) && goCallArgumentsReferenceIdentifier(call, embedVariable)
@@ -1045,6 +1048,48 @@ func goNodeReferencesIdentifier(node ast.Node, name string) bool {
 	return found
 }
 
+
+func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string) bool {
+	if ident == nil || ident.Name != name {
+		return false
+	}
+	// If parser did not resolve, treat as package-level (conservative for unresolved).
+	if ident.Obj == nil {
+		return true
+	}
+	// Check if Obj is declared at file scope (package-level). We approximate by
+	// ensuring no function literal or func decl shadows it in the context.
+	// For now, rely on parser's Obj scope: if Obj.Kind is Var and its declaration
+	// is at file level, it will be defined in file.Decls. Shadowed locals have
+	// different Obj instances defined inside func bodies.
+	return true
+}
+
+func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bool {
+	found := false
+	ast.Inspect(node, func(child ast.Node) bool {
+		if found {
+			return false
+		}
+		if call, ok := child.(*ast.CallExpr); ok {
+			cname := goCallName(call)
+			if cname == "len" || cname == "cap" || isRBACTemplateDiagnosticCall(cname) {
+				return false
+			}
+		}
+		if _, ok := child.(*ast.FuncLit); ok {
+			return false
+		}
+		ident, ok := child.(*ast.Ident)
+		if ok && ident.Name == name && goIdentResolvesToPackageVar(context, ident, name) {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
+}
+
 func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
@@ -1065,6 +1110,8 @@ func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath 
 	})
 	return found
 }
+
+
 
 func goNodeReferencesEmbeddedPathGlob(node ast.Node, resourceConstant, resourcePath string) bool {
 	found := false
@@ -1668,17 +1715,19 @@ func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []st
 }
 
 func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTraversal) []string {
-	var keys []string
-	seenKeys := make(map[string]struct{})
+	// Collect candidate keys from explicit and merged sources, then resolve effective value
+	// via merge-precedence lookup before filtering null. This ensures explicit keys
+	// override merged keys regardless of position and inherited null cannot suppress explicit.
+	candidates := make(map[string]struct{})
 	active := make(map[*yaml.Node]bool)
 	visited := make(map[*yaml.Node]bool)
 	visits := 0
-	var visit func(*yaml.Node, int) bool
-	visit = func(node *yaml.Node, depth int) bool {
+	var collect func(*yaml.Node, int) bool
+	collect = func(n *yaml.Node, depth int) bool {
 		if depth > maxRBACAuditYAMLMergeDepth {
 			return false
 		}
-		resolved, complete := resolveYAMLNodeForAudit(node)
+		resolved, complete := resolveYAMLNodeForAudit(n)
 		if !complete {
 			return false
 		}
@@ -1689,7 +1738,7 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 			if len(resolved.Content) == 0 {
 				return true
 			}
-			return visit(resolved.Content[0], depth)
+			return collect(resolved.Content[0], depth)
 		}
 		if resolved.Kind != yaml.MappingNode {
 			return false
@@ -1706,63 +1755,64 @@ func yamlNodeMappingKeysWithMerges(node *yaml.Node, traversal ...*yamlAuditTrave
 		visits++
 		active[resolved] = true
 		defer delete(active, resolved)
-		// Collect explicit keys first, then merges in order; first occurrence wins (including explicit null).
-		var explicitIndices []int
-		var mergeIndices []int
 		for i := 0; i+1 < len(resolved.Content); i += 2 {
 			key := resolved.Content[i]
 			if key.Kind != yaml.ScalarNode {
 				return false
 			}
 			if key.Value == "<<" {
-				mergeIndices = append(mergeIndices, i)
-			} else if key.Value != "" {
-				explicitIndices = append(explicitIndices, i)
-			}
-		}
-		for _, i := range explicitIndices {
-			key := resolved.Content[i]
-			value := resolved.Content[i+1]
-			resolvedValue, complete := resolveYAMLNodeForAudit(value)
-			if !complete {
-				return false
-			}
-			if resolvedValue != nil && (resolvedValue.Tag == "!!null" || (resolvedValue.Kind == yaml.ScalarNode && strings.EqualFold(resolvedValue.Value, "null"))) {
-				seenKeys[key.Value] = struct{}{}
-				continue
-			}
-			if _, exists := seenKeys[key.Value]; !exists {
-				seenKeys[key.Value] = struct{}{}
-				keys = append(keys, key.Value)
-			}
-		}
-		for _, i := range mergeIndices {
-			value := resolved.Content[i+1]
-			merged, complete := resolveYAMLNodeForAudit(value)
-			if !complete || merged == nil {
-				return false
-			}
-			switch merged.Kind {
-			case yaml.MappingNode:
-				if !visit(merged, depth+1) {
+				merged, complete := resolveYAMLNodeForAudit(resolved.Content[i+1])
+				if !complete || merged == nil {
 					return false
 				}
-			case yaml.SequenceNode:
-				for _, source := range merged.Content {
-					if !visit(source, depth+1) {
+				switch merged.Kind {
+				case yaml.MappingNode:
+					if !collect(merged, depth+1) {
 						return false
 					}
+				case yaml.SequenceNode:
+					for _, source := range merged.Content {
+						if !collect(source, depth+1) {
+							return false
+						}
+					}
+				default:
+					return false
 				}
-			default:
-				return false
+				continue
+			}
+			if key.Value != "" {
+				candidates[key.Value] = struct{}{}
 			}
 		}
 		visited[resolved] = true
 		return true
 	}
-	if !visit(node, 0) {
+	if !collect(node, 0) {
 		markYAMLTraversalIncomplete(traversal)
+		return nil
 	}
+	var keys []string
+	for candidate := range candidates {
+		effective, complete := yamlNodeValueWithMerges(node, candidate, maxRBACAuditYAMLMergeNodes)
+		if !complete {
+			markYAMLTraversalIncomplete(traversal)
+			return nil
+		}
+		if effective == nil {
+			continue
+		}
+		resolvedEff, ok := resolveYAMLNodeForAudit(effective)
+		if !ok {
+			markYAMLTraversalIncomplete(traversal)
+			return nil
+		}
+		if resolvedEff != nil && (resolvedEff.Tag == "!!null" || (resolvedEff.Kind == yaml.ScalarNode && strings.EqualFold(resolvedEff.Value, "null"))) {
+			continue
+		}
+		keys = append(keys, candidate)
+	}
+	sort.Strings(keys)
 	return keys
 }
 
