@@ -1279,7 +1279,8 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 			strings.HasSuffix(nameLower, ".yaml.tmpl") || strings.HasSuffix(nameLower, ".yml.tmpl")
 		if isYAML {
 			// Hidden files/dirs normally excluded, but include if selected by go:embed all: pattern
-			if strings.HasPrefix(entry.Name(), ".") || strings.Contains(path, "/.") {
+			rel := filepath.ToSlash(relativePath(root, path))
+			if strings.HasPrefix(entry.Name(), ".") || strings.Contains(rel, "/.") {
 				if !isHiddenPathEmbedSelected(root, path) {
 					return nil
 				}
@@ -1951,10 +1952,11 @@ func markYAMLTraversalIncomplete(traversal []*yamlAuditTraversal) {
 }
 
 func pluralizeKind(kind string) string {
-	lower := strings.ToLower(kind)
-	if lower == "" {
+	// Preserve original casing to inflect final word like flect does (e.g., BusinessPerson -> BusinessPeople)
+	if kind == "" {
 		return ""
 	}
+	lower := strings.ToLower(kind)
 	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
 		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
@@ -1979,6 +1981,14 @@ func pluralizeKind(kind string) string {
 		"vertex": "vertices",
 	}[lower]; ok {
 		return irregular
+	}
+	// Compound irregulars: inflect final word (e.g., BusinessPerson -> businesspeople)
+	for singular, plural := range map[string]string{
+		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese", "ox": "oxen",
+	} {
+		if strings.HasSuffix(lower, singular) && len(lower) > len(singular) {
+			return lower[:len(lower)-len(singular)] + plural
+		}
 	}
 	// -us -> -i plurals (flect v1.0.3) e.g., focus->foci, cactus->cacti, radius->radii
 	if _, ok := map[string]string{
