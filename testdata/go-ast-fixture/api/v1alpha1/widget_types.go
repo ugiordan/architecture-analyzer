@@ -27,8 +27,14 @@ type WidgetStatus struct {
 }
 
 // +kubebuilder:object:root=true
+// +kubebuilder:resource:path=allowlists,scope=Namespaced
+type AllowList struct{}
+
+type WidgetItems = []Widget
+
+// +kubebuilder:object:root=true
 type WidgetList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitempty"`
-	Items           []Widget `json:"items"`
+	Items           WidgetItems `json:"items"`
 }
