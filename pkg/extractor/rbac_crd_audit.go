@@ -1085,16 +1085,40 @@ func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string
 	if ident == nil || ident.Name != name {
 		return false
 	}
-	// If parser did not resolve, treat as package-level (conservative for unresolved).
 	if ident.Obj == nil {
 		return true
 	}
-	// Check if Obj is declared at file scope (package-level). We approximate by
-	// ensuring no function literal or func decl shadows it in the context.
-	// For now, rely on parser's Obj scope: if Obj.Kind is Var and its declaration
-	// is at file level, it will be defined in file.Decls. Shadowed locals have
-	// different Obj instances defined inside func bodies.
-	return true
+	// Try to determine if ident's Obj is package-level by checking file decls if context carries file info.
+	// For shadowed locals, Obj.Decl will be inside a FuncDecl or AssignStmt, not a file-level GenDecl.
+	// We check Obj.Kind: package vars are Var with Decl being *ast.ValueSpec inside file GenDecl.
+	// Shadowed params/locals will have Decl inside func body; we detect via Obj.Pos not in file scope.
+	// Conservative: if we cannot verify, assume shadowing if Obj.Decl is not at file level.
+	if file, ok := context.(*ast.File); ok {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				vs, ok := spec.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+				for _, n := range vs.Names {
+					if n.Obj == ident.Obj {
+						return true
+					}
+				}
+			}
+		}
+		// Not found at file level => shadowed
+		return false
+	}
+	// Generic context (CallExpr etc.): check if Obj.Decl is ValueSpec at file level by walking up?
+	// Fallback: if Obj.Kind == ast.Var and Obj.Decl is present, check if Decl parent is file-level would require file.
+	// For now, treat unresolved as package-level, but if Obj exists and context is not file, be conservative and check Obj.Pos.
+	// If Obj.Decl is nil, assume package-level
+	return ident.Obj.Decl != nil
 }
 
 func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bool {
@@ -1282,9 +1306,6 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	// Check if any Go file in repo selects this hidden path via all: embed
-	// We scan Go files for embed patterns with IncludeHidden and test match.
-	// This avoids excluding hidden YAML that is actually embedded and shipped.
 	goFiles := findGoFiles(root)
 	for _, gf := range goFiles {
 		gfAbs := gf
@@ -1297,6 +1318,12 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		if err != nil {
 			continue
 		}
+		gfRel, _ := filepath.Rel(root, gfAbs)
+		gfRel = filepath.ToSlash(gfRel)
+		packageDir := path.Dir(gfRel)
+		if packageDir == "." {
+			packageDir = ""
+		}
 		for _, line := range strings.Split(string(data), "\n") {
 			trim := strings.TrimSpace(line)
 			if !strings.HasPrefix(trim, "//go:embed ") {
@@ -1306,16 +1333,28 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				if !pat.IncludeHidden {
 					continue
 				}
-				// Test if rel matches pat.Path (simple glob)
-				if ok, _ := path.Match(pat.Path, rel); ok {
+				// Resolve pattern relative to declaring Go file's directory
+				resolvedPat := pat.Path
+				if packageDir != "" && !path.IsAbs(resolvedPat) {
+					resolvedPat = path.Join(packageDir, resolvedPat)
+				}
+				if ok, _ := path.Match(resolvedPat, rel); ok {
 					return true
 				}
-				if matched, _ := filepath.Match(pat.Path, rel); matched {
+				if matched, _ := filepath.Match(resolvedPat, rel); matched {
 					return true
 				}
-				// Prefix match for directory patterns
-				if strings.HasPrefix(rel, pat.Path) || strings.HasPrefix(rel, strings.TrimSuffix(pat.Path, "/*")) {
+				if strings.HasPrefix(rel, resolvedPat) || strings.HasPrefix(rel, strings.TrimSuffix(resolvedPat, "/*")) {
 					return true
+				}
+				// Also check prefix relative to package dir
+				if packageDir != "" {
+					if strings.HasPrefix(rel, packageDir+"/") {
+						// For pattern "resources" declared in "internal/controller/widgets/roles.go"
+						// resolved is "internal/controller/widgets/resources", rel is "internal/controller/widgets/resources/.role.yaml"
+						// prefix check above already covers
+						continue
+					}
 				}
 			}
 		}
@@ -1943,6 +1982,24 @@ func pluralizeKind(kind string) string {
 		"vertex": "vertices",
 	}[lower]; ok {
 		return irregular
+	}
+	// -us -> -i plurals (flect v1.0.3) e.g., focus->foci, cactus->cacti, radius->radii
+	if _, ok := map[string]string{
+		"focus":    "foci",
+		"cactus":   "cacti",
+		"radius":   "radii",
+		"fungus":   "fungi",
+		"nucleus":  "nuclei",
+		"stimulus": "stimuli",
+	}[lower]; ok {
+		return map[string]string{
+			"focus":    "foci",
+			"cactus":   "cacti",
+			"radius":   "radii",
+			"fungus":   "fungi",
+			"nucleus":  "nuclei",
+			"stimulus": "stimuli",
+		}[lower]
 	}
 	if strings.HasSuffix(lower, "sis") {
 		return lower[:len(lower)-2] + "es"
