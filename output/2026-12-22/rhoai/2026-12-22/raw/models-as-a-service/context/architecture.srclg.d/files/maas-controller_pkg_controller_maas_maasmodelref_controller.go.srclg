@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/maasmodelref_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="157"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="21" lines="113"/>
+          <code><![CDATA[func (r *MaaSModelRefReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ctx = oteljson.IntoContext(ctx)
+	log := oteljson.FromContext(ctx).WithValues("MaaSModelRef", req.NamespacedName)
+
+	model := &maasv1alpha1.MaaSModelRef{}
+	if err := r.Get(ctx, req.NamespacedName, model); err != nil {
+		if apierrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		log.Error(err, "unable to fetch MaaSModelRef")
+		return ctrl.Result{}, err
+	}
+
+	// Handle deletion
+	if !model.GetDeletionTimestamp().IsZero() {
+		return r.handleDeletion(ctx, log, model)
+	}
+
+	// Handle no spec (e.g. legacy resources created before spec was required).
+	// No finalizer needed — there are no generated resources to clean up.
+	if reflect.DeepEqual(model.Spec, maasv1alpha1.MaaSModelSpec{}) {
+		statusSnapshot := model.Status.DeepCopy()
+		return ctrl.Result{}, r.updateStatus(ctx, model, "Invalid", "spec is required", statusSnapshot)
+	}
+
+	// Add finalizer if not present
+	if !controllerutil.ContainsFinalizer(model, maasModelFinalizer) {
+		controllerutil.AddFinalizer(model, maasModelFinalizer)
+		if err := r.Update(ctx, model); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	statusSnapshot := model.Status.DeepCopy()
+
+	kind := model.Spec.ModelRef.Kind
+	handler := GetBackendHandler(kind, r)
+	if handler == nil {
+		log.Error(nil, "unknown modelRef kind", "kind", kind)
+		return ctrl.Result{}, r.updateStatus(ctx, model, "Failed", fmt.Sprintf("unknown kind: %s", kind), statusSnapshot)
+	}
+
+	if err := handler.ReconcileRoute(ctx, log, model); err != nil {
+		if errors.Is(err, ErrKindNotImplemented) {
+			return ctrl.Result{}, r.updateStatusWithReason(ctx, model, "Failed", fmt.Sprintf("kind not implemented: %s", kind), "Unsupported", statusSnapshot)
+		}
+		if errors.Is(err, ErrHTTPRouteNotFound) {
+			// HTTPRoute doesn't exist yet — normal during startup. The HTTPRoute
+			// watch re-enqueues this model when the route is created.
+			model.Status.Endpoint = ""
+			return ctrl.Result{}, r.updateStatus(ctx, model, "Pending", "Waiting for HTTPRoute to be created", statusSnapshot)
+		}
+		if errors.Is(err, ErrTenantResolutionPending) {
+			model.Status.Endpoint = ""
+			return ctrl.Result{}, r.updateStatus(ctx, model, "Pending", "Waiting for tenant resolution: "+err.Error(), statusSnapshot)
+		}
+		log.Error(err, "failed to reconcile HTTPRoute")
+		if statusErr := r.updateStatus(ctx, model, "Failed", fmt.Sprintf("Failed to reconcile HTTPRoute: %v", err), statusSnapshot); statusErr != nil {
+			log.Error(statusErr, "failed to persist reconcile failure")
+		}
+		return ctrl.Result{}, err
+	}
+
+	endpoint, runtimeReady, err := handler.Status(ctx, log, model)
+	if err != nil {
+		if errors.Is(err, ErrKindNotImplemented) {
+			model.Status.Endpoint = ""
+			model.Status.Phase = "Failed"
+			return ctrl.Result{}, r.updateStatusWithReason(ctx, model, "Failed", fmt.Sprintf("kind not implemented: %s", kind), "Unsupported", statusSnapshot)
+		}
+		log.Error(err, "failed to update model status")
+		model.Status.Endpoint = ""
+		model.Status.Phase = "Failed"
+		if statusErr := r.updateStatus(ctx, model, "Failed", fmt.Sprintf("Failed to update model status: %v", err), statusSnapshot); statusErr != nil {
+			log.Error(statusErr, "failed to persist reconcile failure")
+		}
+		return ctrl.Result{}, err
+	}
+	if model.Spec.EndpointOverride != "" {
+		model.Status.Endpoint = model.Spec.EndpointOverride
+	} else {
+		model.Status.Endpoint = endpoint
+	}
+
+	// Only update ResolvedModelAlias when a non-empty alias is returned.
+	// An empty result with no error means the backing resource is not yet ready
+	// (addresses not yet populated). An error indicates a transient API failure.
+	// In both cases, preserve the existing alias so reverse lookups remain valid.
+	if alias, err := handler.ResolveModelAlias(ctx, log, model); err != nil {
+		log.Error(err, "failed to resolve model alias, keeping existing value")
+	} else if alias != "" {
+		model.Status.ResolvedModelAlias = alias
+	}
+
+	governed := r.checkGovernanceAttached(ctx, model)
+	r.setGovernanceCondition(model, governed)
+	if runtimeReady {
+		markRuntimeReady(model)
+	} else {
+		reason, message := handler.NotReadyReason()
+		markRuntimeNotReady(model, reason, message)
+	}
+	r.checkModelIdentityConflict(ctx, log, model)
+
+	phase, message := deriveModelPhase(governed, runtimeReady)
+	if phase != "Ready" {
+		model.Status.Endpoint = ""
+	}
+	if err := r.updateStatus(ctx, model, phase, message, statusSnapshot); err != nil {
+		return ctrl.Result{}, err
+	}
+	return requeueWhileBackendNotReady(runtimeReady), nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

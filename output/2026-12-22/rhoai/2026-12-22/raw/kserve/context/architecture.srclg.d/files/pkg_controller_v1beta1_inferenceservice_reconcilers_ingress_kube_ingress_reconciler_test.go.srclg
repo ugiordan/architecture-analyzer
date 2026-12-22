@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/ingress/kube_ingress_reconciler_test.go" language="go">
+        <function name="TestRawIngressReconciler_URLAndAddress" kind="function">
+          <source line="224"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="99"/>
+          <code><![CDATA[func TestRawIngressReconciler_URLAndAddress(t *testing.T) {
+	pHost := predictorHost()
+
+	tests := []struct {
+		name           string
+		headless       bool
+		svcPorts       []corev1.ServicePort
+		urlScheme      string
+		wantAddrScheme string
+		wantAddrHost   string
+	}{
+		{
+			name:           "ClusterIP, urlScheme=http",
+			headless:       false,
+			urlScheme:      "http",
+			wantAddrScheme: "http",
+			wantAddrHost:   pHost,
+		},
+		{
+			name:           "ClusterIP, urlScheme=https -- address must still be http",
+			headless:       false,
+			urlScheme:      "https",
+			wantAddrScheme: "http",
+			wantAddrHost:   pHost,
+		},
+		{
+			name:           "headless, urlScheme=http",
+			headless:       true,
+			urlScheme:      "http",
+			wantAddrScheme: "http",
+			wantAddrHost:   pHost + ":" + constants.InferenceServiceDefaultHttpPort,
+		},
+		{
+			name:           "headless, urlScheme=https -- address must still be http",
+			headless:       true,
+			urlScheme:      "https",
+			wantAddrScheme: "http",
+			wantAddrHost:   pHost + ":" + constants.InferenceServiceDefaultHttpPort,
+		},
+		{
+			name:     "headless with custom target port uses actual container port",
+			headless: true,
+			svcPorts: []corev1.ServicePort{
+				{
+					Name:       "http",
+					Port:       constants.CommonDefaultHttpPort,
+					TargetPort: intstr.FromInt32(8888),
+					Protocol:   corev1.ProtocolTCP,
+				},
+			},
+			urlScheme:      "http",
+			wantAddrScheme: "http",
+			wantAddrHost:   pHost + ":8888",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGomegaWithT(t)
+			s := testScheme()
+
+			svcName := constants.PredictorServiceName(testIsvcName)
+			svc := makeService(svcName, tc.headless)
+			svc.Spec.Ports = tc.svcPorts
+			cl := fake.NewClientBuilder().WithScheme(s).WithObjects(svc).Build()
+
+			isvc := &v1beta1.InferenceService{
+				ObjectMeta: metav1.ObjectMeta{Name: testIsvcName, Namespace: testNamespace},
+				Spec:       v1beta1.InferenceServiceSpec{Predictor: v1beta1.PredictorSpec{}},
+				Status:     v1beta1.InferenceServiceStatus{},
+			}
+
+			ingressConfig := &v1beta1.IngressConfig{
+				DisableIngressCreation: true,
+				UrlScheme:              tc.urlScheme,
+				IngressDomain:          "example.com",
+				DomainTemplate:         "{{.Name}}-{{.Namespace}}.{{.IngressDomain}}",
+			}
+			isvcConfig := &v1beta1.InferenceServicesConfig{}
+
+			reconciler, err := NewRawIngressReconciler(cl, s, ingressConfig, isvcConfig)
+			g.Expect(err).ToNot(HaveOccurred())
+
+			result, err := reconciler.Reconcile(t.Context(), isvc)
+			g.Expect(err).ToNot(HaveOccurred())
+			g.Expect(result).To(Equal(ctrl.Result{}))
+
+			g.Expect(isvc.Status.URL).ToNot(BeNil(), "Status.URL should be set")
+
+			g.Expect(isvc.Status.Address).ToNot(BeNil(), "Status.Address should be set")
+			g.Expect(isvc.Status.Address.URL.Scheme).To(Equal(tc.wantAddrScheme), "address scheme must be http for in-cluster endpoint")
+			g.Expect(isvc.Status.Address.URL.Host).To(Equal(tc.wantAddrHost))
+
+			cond := isvc.Status.GetCondition(v1beta1.IngressReady)
+			g.Expect(cond).ToNot(BeNil())
+			g.Expect(cond.Status).To(Equal(corev1.ConditionTrue))
+		})
+	}
+}]]></code>
+        </function>
+        <function name="TestRawIngressReconciler_URLAndAddress_Transformer" kind="function">
+          <source line="324"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="37"/>
+          <code><![CDATA[func TestRawIngressReconciler_URLAndAddress_Transformer(t *testing.T) {
+	g := NewGomegaWithT(t)
+	s := testScheme()
+
+	tHost := transformerHost()
+	svcName := constants.TransformerServiceName(testIsvcName)
+	svc := makeService(svcName, false)
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(svc).Build()
+
+	isvc := &v1beta1.InferenceService{
+		ObjectMeta: metav1.ObjectMeta{Name: testIsvcName, Namespace: testNamespace},
+		Spec: v1beta1.InferenceServiceSpec{
+			Predictor:   v1beta1.PredictorSpec{},
+			Transformer: &v1beta1.TransformerSpec{},
+		},
+		Status: v1beta1.InferenceServiceStatus{},
+	}
+
+	ingressConfig := &v1beta1.IngressConfig{
+		DisableIngressCreation: true,
+		UrlScheme:              "http",
+		IngressDomain:          "example.com",
+		DomainTemplate:         "{{.Name}}-{{.Namespace}}.{{.IngressDomain}}",
+	}
+	isvcConfig := &v1beta1.InferenceServicesConfig{}
+
+	reconciler, err := NewRawIngressReconciler(cl, s, ingressConfig, isvcConfig)
+	g.Expect(err).ToNot(HaveOccurred())
+
+	result, err := reconciler.Reconcile(t.Context(), isvc)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(result).To(Equal(ctrl.Result{}))
+
+	g.Expect(isvc.Status.URL).ToNot(BeNil())
+	g.Expect(isvc.Status.Address.URL.Host).To(Equal(tHost), "address should use transformer service host")
+	g.Expect(isvc.Status.Address.URL.Scheme).To(Equal("http"))
+}]]></code>
+        </function>
+        <function name="TestRawIngressReconciler_ClusterLocal" kind="function">
+          <source line="362"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="44"/>
+          <code><![CDATA[func TestRawIngressReconciler_ClusterLocal(t *testing.T) {
+	g := NewGomegaWithT(t)
+	s := testScheme()
+
+	pHost := predictorHost()
+	svcName := constants.PredictorServiceName(testIsvcName)
+	svc := makeService(svcName, false)
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(svc).Build()
+
+	isvc := &v1beta1.InferenceService{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      testIsvcName,
+			Namespace: testNamespace,
+			Labels: map[string]string{
+				constants.NetworkVisibility: constants.ClusterLocalVisibility,
+			},
+		},
+		Spec:   v1beta1.InferenceServiceSpec{Predictor: v1beta1.PredictorSpec{}},
+		Status: v1beta1.InferenceServiceStatus{},
+	}
+
+	ingressConfig := &v1beta1.IngressConfig{
+		UrlScheme:      "http",
+		IngressDomain:  "example.com",
+		DomainTemplate: "{{.Name}}-{{.Namespace}}.{{.IngressDomain}}",
+	}
+	isvcConfig := &v1beta1.InferenceServicesConfig{}
+
+	reconciler, err := NewRawIngressReconciler(cl, s, ingressConfig, isvcConfig)
+	g.Expect(err).ToNot(HaveOccurred())
+
+	result, err := reconciler.Reconcile(t.Context(), isvc)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(result).To(Equal(ctrl.Result{}))
+
+	g.Expect(isvc.Status.URL).ToNot(BeNil(), "URL should still be set for cluster-local")
+	g.Expect(isvc.Status.Address).ToNot(BeNil(), "Address should still be set for cluster-local")
+	g.Expect(isvc.Status.Address.URL.Host).To(Equal(pHost))
+	g.Expect(isvc.Status.Address.URL.Scheme).To(Equal("http"))
+
+	cond := isvc.Status.GetCondition(v1beta1.IngressReady)
+	g.Expect(cond).ToNot(BeNil())
+	g.Expect(cond.Status).To(Equal(corev1.ConditionTrue))
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

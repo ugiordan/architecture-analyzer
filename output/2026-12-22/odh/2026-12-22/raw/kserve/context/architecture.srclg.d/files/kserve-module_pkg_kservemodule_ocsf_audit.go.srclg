@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="kserve-module/pkg/kservemodule/ocsf_audit.go" language="go">
+        <function name="reconcileOCSFAuditLogging" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="kserve" type="*platformv1alpha1.Kserve"/>
+          </params>
+          <metrics complexity="8" lines="52"/>
+          <code><![CDATA[func (r *KserveModuleReconciler) reconcileOCSFAuditLogging(ctx context.Context, kserve *platformv1alpha1.Kserve) (bool, error) {
+	r.ocsfAuditLoggingCondition = nil
+	if kserve.Spec.AuditLoggingProfile != platformv1alpha1.AuditProfileMetadata {
+		if err := r.cleanupOCSFAuditPolicies(ctx, nil, kserve.Name, kserve.UID); err != nil {
+			r.ocsfAuditLoggingCondition = &auditLoggingCondition{
+				reason:  reasonAuditLoggingReconcileFailed,
+				message: err.Error(),
+			}
+			return false, err
+		}
+		return false, nil
+	}
+
+	supported, retry, err := r.telemetryPolicyOCSFSupported(ctx)
+	if err != nil || !supported {
+		r.ocsfAuditLoggingCondition = &auditLoggingCondition{
+			reason:  reasonRHCLDependencyUnavailable,
+			message: fmt.Sprintf("%s: %v", ocsfDependencyMessage, err),
+		}
+		return retry, nil
+	}
+
+	gatewayNamespace, gatewayName, err := r.llmInferenceGateway(ctx)
+	if err != nil {
+		r.ocsfAuditLoggingCondition = &auditLoggingCondition{
+			reason:  reasonGatewayConfigurationUnavailable,
+			message: err.Error(),
+		}
+		return false, nil
+	}
+
+	desired := desiredOCSFPolicy(kserve, gatewayNamespace, gatewayName)
+	if err := r.ensureOCSFPolicy(ctx, kserve, desired); err != nil {
+		r.ocsfAuditLoggingCondition = &auditLoggingCondition{
+			reason:  reasonAuditLoggingReconcileFailed,
+			message: err.Error(),
+		}
+		return false, err
+	}
+	if err := r.cleanupOCSFAuditPolicies(ctx, desired, kserve.Name, kserve.UID); err != nil {
+		r.ocsfAuditLoggingCondition = &auditLoggingCondition{
+			reason:  reasonAuditLoggingReconcileFailed,
+			message: err.Error(),
+		}
+		return false, err
+	}
+	if r.ocsfAuditLoggingCondition != nil {
+		return false, nil
+	}
+	r.ocsfAuditLoggingCondition, retry = r.ocsfPolicyStatus(ctx, desired)
+	return retry, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

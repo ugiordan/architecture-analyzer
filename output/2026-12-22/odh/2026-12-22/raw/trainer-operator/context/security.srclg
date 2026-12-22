@@ -1,0 +1,720 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
+    <repository uri="opendatahub-io/trainer-operator">
+      <commit sha="4de61eec63c10b9144fb82e75fe8469eb039b73c"/>
+    </repository>
+    <component>trainer-operator</component>
+    <extracted>2026-12-22T06:13:56Z</extracted>
+    <layer name="security"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="security">
+      <finding id="SEC-RBAC-001-001" domain="security" severity="high" rule="SEC-RBAC-001">
+        <source file="manifests/trainer/overlays/data-cache/cluster_role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-cache-initializer" grants cluster-wide create/delete serviceaccounts</title>
+        <description>ClusterRole "kubeflow-trainer-cache-initializer" grants cluster-wide create/delete serviceaccounts</description>
+      </finding>
+      <finding id="SEC-RBAC-003-001" domain="security" severity="high" rule="SEC-RBAC-003">
+        <source file="manifests/trainer/base/rbac/role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update secrets</title>
+        <description>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update secrets</description>
+      </finding>
+      <finding id="SEC-RBAC-005-001" domain="security" severity="high" rule="SEC-RBAC-005">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update secrets</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update secrets</description>
+      </finding>
+      <finding id="SEC-RBAC-006-001" domain="security" severity="high" rule="SEC-RBAC-006">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create serviceaccounts</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create serviceaccounts</description>
+      </finding>
+      <finding id="SEC-RBAC-007-001" domain="security" severity="high" rule="SEC-RBAC-007">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update serviceaccounts</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update serviceaccounts</description>
+      </finding>
+      <finding id="SEC-RBAC-008-001" domain="security" severity="high" rule="SEC-RBAC-008">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterrolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterrolebindings</description>
+      </finding>
+      <finding id="SEC-RBAC-009-001" domain="security" severity="high" rule="SEC-RBAC-009">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create clusterrolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create clusterrolebindings</description>
+      </finding>
+      <finding id="SEC-RBAC-010-001" domain="security" severity="high" rule="SEC-RBAC-010">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create clusterroles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create clusterroles</description>
+      </finding>
+      <finding id="SEC-RBAC-011-001" domain="security" severity="high" rule="SEC-RBAC-011">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create rolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create rolebindings</description>
+      </finding>
+      <finding id="SEC-RBAC-012-001" domain="security" severity="high" rule="SEC-RBAC-012">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create roles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create roles</description>
+      </finding>
+      <finding id="SEC-RBAC-013-001" domain="security" severity="high" rule="SEC-RBAC-013">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterroles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterroles</description>
+      </finding>
+      <finding id="SEC-RBAC-014-001" domain="security" severity="high" rule="SEC-RBAC-014">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update rolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update rolebindings</description>
+      </finding>
+      <finding id="SEC-RBAC-015-001" domain="security" severity="high" rule="SEC-RBAC-015">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update roles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update roles</description>
+      </finding>
+      <finding id="SEC-EVAL-001-001" domain="security" severity="high" rule="SEC-EVAL-001">
+        <source file=".github/workflows/disconnected-readiness.yml"/>
+        <title>Workflow "Disconnected Readiness" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Disconnected Readiness" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-001" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="manifests/trainer/overlays/data-cache/cluster_role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-cache-initializer" grants cluster-wide create/delete serviceaccounts</title>
+        <description>ClusterRole "kubeflow-trainer-cache-initializer" grants cluster-wide create/delete serviceaccounts</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-003" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="manifests/trainer/base/rbac/role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update secrets</title>
+        <description>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update secrets</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-005" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update secrets</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update secrets</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-006" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create serviceaccounts</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create serviceaccounts</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-007" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update serviceaccounts</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update serviceaccounts</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-008" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterrolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterrolebindings</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-009" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create clusterrolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create clusterrolebindings</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-010" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create clusterroles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create clusterroles</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-011" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create rolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create rolebindings</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-012" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create roles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create roles</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-013" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterroles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update clusterroles</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-014" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update rolebindings</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update rolebindings</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-015" domain="extraction" severity="high" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide delete/patch/update roles</title>
+        <description>ClusterRole "manager-role" grants cluster-wide delete/patch/update roles</description>
+      </finding>
+      <finding id="ext-GHA_MISSING_PERMISSIONS-001" domain="extraction" severity="high" rule="GHA_MISSING_PERMISSIONS">
+        <source file=".github/workflows/disconnected-readiness.yml"/>
+        <title>Workflow "Disconnected Readiness" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</title>
+        <description>Workflow "Disconnected Readiness" has no top-level permissions block. Without explicit permissions, the GITHUB_TOKEN gets default permissions which may be overly broad (write access to contents, packages, etc.).</description>
+      </finding>
+      <finding id="CGA-007-001" domain="security" severity="medium" rule="CGA-007">
+        <source file="cmd/main.go" line="125"/>
+        <title>ByObject{} at cmd/main.go:125 has no Field or Label selector (unfiltered cache may cause OOM)</title>
+        <description>ByObject{} at cmd/main.go:125 has no Field or Label selector (unfiltered cache may cause OOM)</description>
+      </finding>
+      <finding id="CGA-010-001" domain="security" severity="medium" rule="CGA-010">
+        <source file="cmd/main.go" line="71"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (14), increasing review difficulty</title>
+        <description>Security-sensitive function main has high cyclomatic complexity (14), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-002" domain="security" severity="medium" rule="CGA-010">
+        <source file="internal/controller/suite_test.go" line="59"/>
+        <title>Security-sensitive function TestMain has high cyclomatic complexity (16), increasing review difficulty</title>
+        <description>Security-sensitive function TestMain has high cyclomatic complexity (16), increasing review difficulty</description>
+      </finding>
+      <finding id="SEC-RBAC-002-001" domain="security" severity="medium" rule="SEC-RBAC-002">
+        <source file="manifests/trainer/base/rbac/role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update configmaps</title>
+        <description>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update configmaps</description>
+      </finding>
+      <finding id="SEC-RBAC-004-001" domain="security" severity="medium" rule="SEC-RBAC-004">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update configmaps</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update configmaps</description>
+      </finding>
+      <finding id="SEC-EVAL-002-001" domain="security" severity="medium" rule="SEC-EVAL-002">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole uses default kubebuilder name "manager-role". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</title>
+        <description>ClusterRole uses default kubebuilder name "manager-role". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</description>
+      </finding>
+      <finding id="SEC-EVAL-003-001" domain="security" severity="medium" rule="SEC-EVAL-003">
+        <source file="config/rbac/metrics_reader_role.yaml"/>
+        <title>ClusterRole uses default kubebuilder name "metrics-reader". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</title>
+        <description>ClusterRole uses default kubebuilder name "metrics-reader". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</description>
+      </finding>
+      <finding id="SEC-EVAL-004-001" domain="security" severity="medium" rule="SEC-EVAL-004">
+        <source file="config/rbac/role_binding.yaml"/>
+        <title>ClusterRoleBinding uses default kubebuilder name "manager-rolebinding". Prefix with the operator name to avoid collisions.</title>
+        <description>ClusterRoleBinding uses default kubebuilder name "manager-rolebinding". Prefix with the operator name to avoid collisions.</description>
+      </finding>
+      <finding id="SEC-EVAL-005-001" domain="security" severity="medium" rule="SEC-EVAL-005">
+        <source file="config/manager/manager.yaml"/>
+        <title>Deployment uses default kubebuilder name "controller-manager". Prefix with the operator name to avoid collisions.</title>
+        <description>Deployment uses default kubebuilder name "controller-manager". Prefix with the operator name to avoid collisions.</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-002" domain="extraction" severity="medium" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="manifests/trainer/base/rbac/role.yaml"/>
+        <title>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update configmaps</title>
+        <description>ClusterRole "kubeflow-trainer-controller-manager" grants cluster-wide create/patch/update configmaps</description>
+      </finding>
+      <finding id="ext-RBAC_CLUSTER_SCOPE_SENSITIVE-004" domain="extraction" severity="medium" rule="RBAC_CLUSTER_SCOPE_SENSITIVE">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update configmaps</title>
+        <description>ClusterRole "manager-role" grants cluster-wide create/delete/patch/update configmaps</description>
+      </finding>
+      <finding id="ext-SCAFFOLDING_NAME_COLLISION-001" domain="extraction" severity="medium" rule="SCAFFOLDING_NAME_COLLISION">
+        <source file="config/rbac/role.yaml"/>
+        <title>ClusterRole uses default kubebuilder name "manager-role". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</title>
+        <description>ClusterRole uses default kubebuilder name "manager-role". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</description>
+      </finding>
+      <finding id="ext-SCAFFOLDING_NAME_COLLISION-002" domain="extraction" severity="medium" rule="SCAFFOLDING_NAME_COLLISION">
+        <source file="config/rbac/metrics_reader_role.yaml"/>
+        <title>ClusterRole uses default kubebuilder name "metrics-reader". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</title>
+        <description>ClusterRole uses default kubebuilder name "metrics-reader". When multiple operators are deployed, these generic names collide. Prefix with the operator name.</description>
+      </finding>
+      <finding id="ext-SCAFFOLDING_NAME_COLLISION-003" domain="extraction" severity="medium" rule="SCAFFOLDING_NAME_COLLISION">
+        <source file="config/rbac/role_binding.yaml"/>
+        <title>ClusterRoleBinding uses default kubebuilder name "manager-rolebinding". Prefix with the operator name to avoid collisions.</title>
+        <description>ClusterRoleBinding uses default kubebuilder name "manager-rolebinding". Prefix with the operator name to avoid collisions.</description>
+      </finding>
+      <finding id="ext-SCAFFOLDING_NAME_COLLISION-004" domain="extraction" severity="medium" rule="SCAFFOLDING_NAME_COLLISION">
+        <source file="config/manager/manager.yaml"/>
+        <title>Deployment uses default kubebuilder name "controller-manager". Prefix with the operator name to avoid collisions.</title>
+        <description>Deployment uses default kubebuilder name "controller-manager". Prefix with the operator name to avoid collisions.</description>
+      </finding>
+      <finding id="ext-NETPOL_CROSS_NAMESPACE_INGRESS-001" domain="extraction" severity="medium" rule="NETPOL_CROSS_NAMESPACE_INGRESS">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml"/>
+        <title>NetworkPolicy "kubeflow-trainer-controller-manager" allows ingress from any namespace (empty namespaceSelector)</title>
+        <description>NetworkPolicy "kubeflow-trainer-controller-manager" allows ingress from any namespace (empty namespaceSelector)</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml"/>
+        <title>NetworkPolicy "kubeflow-trainer-controller-manager" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "kubeflow-trainer-controller-manager" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <file path="cmd/main.go" language="go">
+        <function name="main" kind="function">
+          <source line="71"/>
+          <metrics complexity="14" lines="149"/>
+          <code><![CDATA[func main() {
+	var metricsAddr string
+	var metricsCertPath string
+	var probeAddr string
+	var secureMetrics bool
+	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8443",
+		"The address the metrics endpoint binds to. Use :8443 for HTTPS or :8080 for HTTP.")
+	flag.BoolVar(&secureMetrics, "metrics-secure", true,
+		"Serve metrics via HTTPS with authn/authz. Use --metrics-secure=false for HTTP.")
+	flag.StringVar(&metricsCertPath, "metrics-cert-path", "",
+		"Directory containing the metrics server TLS cert and key.")
+	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
+	opts := zap.Options{
+		Development: true,
+	}
+	opts.BindFlags(flag.CommandLine)
+	flag.Parse()
+
+	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+
+	restCfg := ctrl.GetConfigOrDie()
+	bootstrapClient, err := client.New(restCfg, client.Options{Scheme: scheme})
+	if err != nil {
+		setupLog.Error(err, "unable to create bootstrap client")
+		os.Exit(1)
+	}
+	tlsResult, err := operatortls.Resolve(context.Background(), bootstrapClient, setupLog)
+	if err != nil {
+		setupLog.Error(err, "unable to resolve cluster TLS profile")
+		os.Exit(1)
+	}
+
+	// Scope the cache to the applications namespace to avoid watching
+	// resources cluster-wide. Injected by the ODH platform operator.
+	// When unset (standalone/dev), nil falls back to all namespaces.
+	var cacheNamespaces map[string]cache.Config
+	if appNS := os.Getenv("APPLICATIONS_NAMESPACE"); appNS != "" {
+		cacheNamespaces = map[string]cache.Config{appNS: {}}
+		setupLog.Info("scoping cache to applications namespace", "namespace", appNS)
+	}
+
+	metricsOpts := operatortls.MetricsServerOptions(metricsAddr, secureMetrics, metricsCertPath, tlsResult.TLSOpts)
+	mgr, err := ctrl.NewManager(restCfg, ctrl.Options{
+		Scheme:                 scheme,
+		Metrics:                metricsOpts,
+		HealthProbeBindAddress: probeAddr,
+		// Cache hardening: label selectors ensure only trainer-managed
+		// resources are cached. ConfigMaps are excluded from the label
+		// filter because the platform config ConfigMap (odh-trainer-config)
+		// is created by the platform operator without the trainer label;
+		// namespace scoping via DefaultNamespaces bounds the cached set.
+		Cache: cache.Options{
+			DefaultTransform:  platformcache.StripUnusedFields(),
+			DefaultNamespaces: cacheNamespaces,
+			ByObject: map[client.Object]cache.ByObject{
+				&appsv1.Deployment{}: {
+					Label: labels.SelectorFromSet(labels.Set{platformlabels.PlatformPartOf: trainerPartOf}),
+				},
+				&corev1.Service{}: {
+					Label: labels.SelectorFromSet(labels.Set{platformlabels.PlatformPartOf: trainerPartOf}),
+				},
+				&admissionv1.ValidatingWebhookConfiguration{}: {
+					Label: labels.SelectorFromSet(labels.Set{platformlabels.PlatformPartOf: trainerPartOf}),
+				},
+			},
+		},
+		// Disable cache for Namespace to prevent an implicit cluster-wide
+		// informer from the ensureNamespace() Get call (anti-pattern 3).
+		Client: client.Options{
+			Cache: &client.CacheOptions{
+				DisableFor: []client.Object{
+					&corev1.Namespace{},
+				},
+			},
+		},
+	})
+	if err != nil {
+		setupLog.Error(err, "unable to start manager")
+		os.Exit(1)
+	}
+
+	const manifestsPath = "/opt/manifests-template"
+	if fi, err := os.Stat(manifestsPath); err != nil {
+		setupLog.Error(err, "manifests path is not accessible", "path", manifestsPath)
+		os.Exit(1)
+	} else if !fi.IsDir() {
+		setupLog.Error(errors.New("not a directory"), "manifests path is not a directory", "path", manifestsPath)
+		os.Exit(1)
+	}
+
+	const runtimesPath = "/opt/runtimes-template"
+	if fi, err := os.Stat(runtimesPath); err != nil {
+		setupLog.Error(err, "runtimes path is not accessible", "path", runtimesPath)
+		os.Exit(1)
+	} else if !fi.IsDir() {
+		setupLog.Error(errors.New("not a directory"), "runtimes path is not a directory", "path", runtimesPath)
+		os.Exit(1)
+	}
+
+	const imageStreamsPath = "/opt/imagestreams-template"
+	if fi, err := os.Stat(imageStreamsPath); err != nil {
+		setupLog.Error(err, "imagestreams path is not accessible", "path", imageStreamsPath)
+		os.Exit(1)
+	} else if !fi.IsDir() {
+		setupLog.Error(errors.New("not a directory"), "imagestreams path is not a directory", "path", imageStreamsPath)
+		os.Exit(1)
+	}
+
+	const workDir = "/opt/manifests-work"
+	if err := os.MkdirAll(workDir, 0o755); err != nil {
+		setupLog.Error(err, "unable to create work directory", "path", workDir)
+		os.Exit(1)
+	}
+
+	ctx, cancel := context.WithCancel(ctrl.SetupSignalHandler())
+	defer cancel()
+
+	if _, err := controller.NewReconciler(ctx, mgr, &controller.ReconcilerConfig{
+		ManifestsPath:    manifestsPath,
+		RuntimesPath:     runtimesPath,
+		ImageStreamsPath: imageStreamsPath,
+		WorkDir:          workDir,
+		TLSProfile:       tlsResult.EffectiveProfile,
+	}); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "Trainer")
+		os.Exit(1)
+	}
+	// +kubebuilder:scaffold:builder
+
+	if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to set up health check")
+		os.Exit(1)
+	}
+	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to set up ready check")
+		os.Exit(1)
+	}
+
+	if err := operatortls.SetupWatcher(mgr, tlsResult, cancel, setupLog); err != nil {
+		setupLog.Error(err, "unable to set up TLS profile watcher")
+		os.Exit(1)
+	}
+
+	setupLog.Info("starting manager")
+	if err := mgr.Start(ctx); err != nil {
+		setupLog.Error(err, "problem running manager")
+		os.Exit(1)
+	}
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/suite_test.go" language="go">
+        <function name="TestMain" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="m" type="*testing.M"/>
+          </params>
+          <metrics complexity="16" lines="109"/>
+          <code><![CDATA[func TestMain(m *testing.M) {
+	logf.SetLogger(zap.New(zap.WriteTo(os.Stderr), zap.UseDevMode(true)))
+
+	ctx, cancel = context.WithCancel(context.TODO())
+
+	var err error
+	err = componentsv1alpha1.AddToScheme(scheme.Scheme)
+	if err != nil {
+		logf.Log.Error(err, "failed to add scheme")
+		os.Exit(1)
+	}
+
+	err = trainerv1alpha1.AddToScheme(scheme.Scheme)
+	if err != nil {
+		logf.Log.Error(err, "failed to add trainer scheme")
+		os.Exit(1)
+	}
+
+	// +kubebuilder:scaffold:scheme
+
+	trainerCRDPath := filepath.Join(
+		"..", "..", "bin", "trainer-crds",
+	)
+	if _, err := os.Stat(trainerCRDPath); os.IsNotExist(err) {
+		trainerCRDPath = findModuleCRDPath()
+	}
+
+	testEnv = &envtest.Environment{
+		CRDDirectoryPaths:     []string{filepath.Join("..", "..", "config", "crd", "bases"), trainerCRDPath},
+		ErrorIfCRDPathMissing: true,
+	}
+
+	if dir := getFirstFoundEnvTestBinaryDir(); dir != "" {
+		testEnv.BinaryAssetsDirectory = dir
+	}
+
+	cfg, err = testEnv.Start()
+	if err != nil {
+		logf.Log.Error(err, "failed to start test environment")
+		os.Exit(1)
+	}
+
+	k8sClient, err = client.New(cfg, client.Options{Scheme: scheme.Scheme})
+	if err != nil {
+		logf.Log.Error(err, "failed to create k8s client")
+		os.Exit(1)
+	}
+
+	dynamicClient, err = dynamic.NewForConfig(cfg)
+	if err != nil {
+		logf.Log.Error(err, "failed to create dynamic client")
+		os.Exit(1)
+	}
+
+	discoveryClient, err = discovery.NewDiscoveryClientForConfig(cfg)
+	if err != nil {
+		logf.Log.Error(err, "failed to create discovery client")
+		os.Exit(1)
+	}
+
+	testMgr, err = ctrl.NewManager(cfg, ctrl.Options{
+		Scheme: scheme.Scheme,
+	})
+	if err != nil {
+		logf.Log.Error(err, "failed to create manager")
+		if stopErr := testEnv.Stop(); stopErr != nil {
+			logf.Log.Error(stopErr, "failed to stop test environment after manager creation failure")
+		}
+		os.Exit(1)
+	}
+
+	testManifestsPath, err = createTestManifests()
+	if err != nil {
+		logf.Log.Error(err, "failed to create test manifests")
+		os.Exit(1)
+	}
+
+	testRuntimesPath, err = createTestRuntimes()
+	if err != nil {
+		logf.Log.Error(err, "failed to create test runtimes")
+		os.Exit(1)
+	}
+
+	testImageStreamsPath, err = createTestImageStreams()
+	if err != nil {
+		logf.Log.Error(err, "failed to create test imagestreams")
+		os.Exit(1)
+	}
+
+	testWorkDir, err = os.MkdirTemp("", "trainer-work-*")
+	if err != nil {
+		logf.Log.Error(err, "failed to create test work dir")
+		os.Exit(1)
+	}
+
+	code := m.Run()
+
+	cancel()
+	if err := testEnv.Stop(); err != nil {
+		logf.Log.Error(err, "failed to stop test environment")
+	}
+
+	_ = os.RemoveAll(testManifestsPath)
+	_ = os.RemoveAll(testRuntimesPath)
+	_ = os.RemoveAll(testImageStreamsPath)
+	_ = os.RemoveAll(testWorkDir)
+
+	os.Exit(code)
+}]]></code>
+        </function>
+      </file>
+      <resource kind="ClusterRole" name="kubeflow-trainer-admin">
+        <source file="manifests/trainer/overlays/kubeflow-platform/kubeflow-trainer-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>0 rules</summary>
+        <aggregation-rule labels="rbac.authorization.kubeflow.org/aggregate-to-kubeflow-trainer-admin=true"/>
+      </resource>
+      <resource kind="ClusterRole" name="kubeflow-trainer-cache-initializer">
+        <source file="manifests/trainer/overlays/data-cache/cluster_role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>3 rules</summary>
+        <rule apiGroups="leaderworkerset.x-k8s.io" resources="leaderworkersets" verbs="create,get,list,watch"/>
+        <rule apiGroups="" resources="services" verbs="create,get,list,watch"/>
+        <rule apiGroups="" resources="serviceaccounts" verbs="create,delete,get,list,watch"/>
+        <binding name="kubeflow-trainer-cache-initializer" subject="ServiceAccount:kubeflow-trainer-cache-initializer" source="manifests/trainer/overlays/data-cache/namespace-rbac/role_binding.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/base/rbac/role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>17 rules</summary>
+        <rule apiGroups="" resources="configmaps,secrets" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="" resources="limitranges" verbs="get,list,watch"/>
+        <rule apiGroups="" resources="services" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups=",events.k8s.io" resources="events" verbs="create,patch,update,watch"/>
+        <rule apiGroups="admissionregistration.k8s.io" resources="mutatingwebhookconfigurations,validatingwebhookconfigurations" verbs="get,list,update,watch"/>
+        <rule apiGroups="apps" resources="deployments" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="authentication.k8s.io" resources="tokenreviews" verbs="create"/>
+        <rule apiGroups="authorization.k8s.io" resources="subjectaccessreviews" verbs="create"/>
+        <rule apiGroups="coordination.k8s.io" resources="leases" verbs="create,get,list,update"/>
+        <rule apiGroups="jobset.x-k8s.io" resources="jobsets" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="node.k8s.io" resources="runtimeclasses" verbs="get,list,watch"/>
+        <rule apiGroups="scheduling.k8s.io" resources="priorityclasses" verbs="get,list,watch"/>
+        <rule apiGroups="scheduling.volcano.sh" resources="podgroups" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="scheduling.x-k8s.io" resources="podgroups" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes,optimizationjobs,trainingruntimes" verbs="get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes/finalizers,optimizationjobs/status,trainingruntimes/finalizers,trainjobs/finalizers,trainjobs/status" verbs="get,patch,update"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs" verbs="create,get,list,patch,update,watch"/>
+        <binding name="kubeflow-trainer-controller-manager" subject="ServiceAccount:kubeflow-trainer-controller-manager" source="manifests/trainer/base/rbac/role_binding.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="kubeflow-trainer-edit">
+        <source file="manifests/trainer/overlays/kubeflow-platform/kubeflow-trainer-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>3 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainingruntimes" verbs="get,list,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs" verbs="create,patch,get,list,watch,delete"/>
+        <rule apiGroups="" resources="pods,pods/log,events" verbs="get,list,watch"/>
+      </resource>
+      <resource kind="ClusterRole" name="kubeflow-trainer-view">
+        <source file="manifests/trainer/overlays/kubeflow-platform/kubeflow-trainer-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>1 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainingruntimes,trainjobs" verbs="get,list,watch"/>
+      </resource>
+      <resource kind="ClusterRole" name="kubeflow-trainer-view-cluster-runtimes">
+        <source file="manifests/trainer/overlays/kubeflow-platform/kubeflow-trainer-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>1 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes" verbs="get,list,watch"/>
+        <binding name="kubeflow-trainer-view-cluster-runtimes" subject="Group:system:authenticated" source="manifests/trainer/overlays/kubeflow-platform/kubeflow-trainer-roles.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="manager-role">
+        <source file="config/rbac/role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>39 rules</summary>
+        <rule apiGroups="" resources="" verbs="get"/>
+        <rule apiGroups="" resources="configmaps,secrets,services" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="" resources="limitranges" verbs="get,list,watch"/>
+        <rule apiGroups="" resources="namespaces" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="" resources="pods" verbs="get,list"/>
+        <rule apiGroups="" resources="serviceaccounts" verbs="create,list,watch"/>
+        <rule apiGroups="" resources="serviceaccounts" verbs="delete,get,patch,update" resourceNames="kubeflow-trainer-cache-initializer,kubeflow-trainer-controller-manager"/>
+        <rule apiGroups=",events.k8s.io" resources="events" verbs="create,patch,update,watch"/>
+        <rule apiGroups="admissionregistration.k8s.io" resources="mutatingwebhookconfigurations,validatingwebhookconfigurations" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="apiextensions.k8s.io" resources="customresourcedefinitions" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="apps" resources="deployments" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="authentication.k8s.io" resources="tokenreviews" verbs="create"/>
+        <rule apiGroups="authorization.k8s.io" resources="subjectaccessreviews" verbs="create"/>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers" verbs="get,list,patch,update,watch"/>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers/finalizers" verbs="update"/>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers/status" verbs="get,patch,update"/>
+        <rule apiGroups="config.openshift.io" resources="apiservers" verbs="get,list,watch"/>
+        <rule apiGroups="config.openshift.io" resources="clusterversions" verbs="get"/>
+        <rule apiGroups="coordination.k8s.io" resources="leases" verbs="create,get,list,update"/>
+        <rule apiGroups="image.openshift.io" resources="imagestreams" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="jobset.x-k8s.io" resources="jobsets" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="monitoring.coreos.com" resources="podmonitors,prometheusrules,servicemonitors" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="networking.k8s.io" resources="networkpolicies" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="node.k8s.io" resources="runtimeclasses" verbs="get,list,watch"/>
+        <rule apiGroups="olm.operatorframework.io" resources="clusterextensions" verbs="list"/>
+        <rule apiGroups="operator.openshift.io" resources="jobsetoperators" verbs="get,list,watch"/>
+        <rule apiGroups="operators.coreos.com" resources="operatorconditions" verbs="list"/>
+        <rule apiGroups="rbac.authorization.k8s.io" resources="clusterrolebindings" verbs="delete,get,patch,update" resourceNames="kubeflow-trainer-controller-manager,kubeflow-trainer-view,trainer-metrics-reader,trainer-tls-profile"/>
+        <rule apiGroups="rbac.authorization.k8s.io" resources="clusterrolebindings,clusterroles,rolebindings,roles" verbs="create,list,watch"/>
+        <rule apiGroups="rbac.authorization.k8s.io" resources="clusterroles" verbs="delete,get,patch,update" resourceNames="kubeflow-trainer-admin,kubeflow-trainer-cache-initializer,kubeflow-trainer-controller-manager,kubeflow-trainer-edit,kubeflow-trainer-view,trainer-metrics-reader,trainer-tls-profile,training-admin,training-edit,training-view"/>
+        <rule apiGroups="rbac.authorization.k8s.io" resources="rolebindings" verbs="delete,get,patch,update" resourceNames="kubeflow-trainer-cache-initializer,kubeflow-trainer-public"/>
+        <rule apiGroups="rbac.authorization.k8s.io" resources="roles" verbs="delete,get,patch,update" resourceNames="kubeflow-trainer-public"/>
+        <rule apiGroups="scheduling.k8s.io" resources="priorityclasses" verbs="get,list,watch"/>
+        <rule apiGroups="scheduling.volcano.sh" resources="podgroups" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="scheduling.x-k8s.io" resources="podgroups" verbs="create,get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes,trainingruntimes,trainjobs" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes/finalizers,optimizationjobs/status,trainingruntimes/finalizers,trainjobs/finalizers,trainjobs/status" verbs="get,patch,update"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="clustertrainingruntimes/status,trainingruntimes/status" verbs="get"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="optimizationjobs" verbs="get,list,patch,update,watch"/>
+        <binding name="manager-rolebinding" subject="ServiceAccount:system/controller-manager" source="config/rbac/role_binding.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="metrics-reader">
+        <source file="config/rbac/metrics_reader_role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>1 rules</summary>
+        <rule apiGroups="" resources="" verbs="get"/>
+      </resource>
+      <resource kind="ClusterRole" name="trainer-admin-role">
+        <source file="config/rbac/trainer_admin_role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>2 rules</summary>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers/status" verbs="get"/>
+      </resource>
+      <resource kind="ClusterRole" name="trainer-metrics-reader">
+        <source file="manifests/trainer/rhoai/rbac/tls/metrics-reader-clusterrole.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>1 rules</summary>
+        <rule apiGroups="" resources="" verbs="get"/>
+        <binding name="trainer-metrics-reader" subject="ServiceAccount:openshift-monitoring/prometheus-k8s" source="manifests/trainer/rhoai/rbac/tls/metrics-reader-clusterrolebinding.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="trainer-tls-profile">
+        <source file="manifests/trainer/rhoai/rbac/tls/clusterrole.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>2 rules</summary>
+        <rule apiGroups="config.openshift.io" resources="apiservers" verbs="get" resourceNames="cluster"/>
+        <rule apiGroups="config.openshift.io" resources="apiservers" verbs="list,watch"/>
+        <binding name="trainer-tls-profile" subject="ServiceAccount:opendatahub/kubeflow-trainer-controller-manager" source="manifests/trainer/rhoai/rbac/tls/clusterrolebinding.yaml"/>
+      </resource>
+      <resource kind="ClusterRole" name="trainer-viewer-role">
+        <source file="config/rbac/trainer_viewer_role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>2 rules</summary>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers" verbs="get,list,watch"/>
+        <rule apiGroups="components.platform.opendatahub.io" resources="trainers/status" verbs="get"/>
+      </resource>
+      <resource kind="ClusterRole" name="training-admin">
+        <source file="manifests/trainer/rhoai/kubeflow-training-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>2 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs,trainingruntimes,clustertrainingruntimes" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs/status,trainingruntimes/status,clustertrainingruntimes/status" verbs="get"/>
+      </resource>
+      <resource kind="ClusterRole" name="training-edit">
+        <source file="manifests/trainer/rhoai/kubeflow-training-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>4 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs" verbs="create,delete,get,list,patch,update,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs/status" verbs="get"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainingruntimes,clustertrainingruntimes" verbs="get,list,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainingruntimes/status,clustertrainingruntimes/status" verbs="get"/>
+      </resource>
+      <resource kind="ClusterRole" name="training-view">
+        <source file="manifests/trainer/rhoai/kubeflow-training-roles.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>cluster</scope>
+        <summary>2 rules</summary>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs,trainingruntimes,clustertrainingruntimes" verbs="get,list,watch"/>
+        <rule apiGroups="trainer.kubeflow.org" resources="trainjobs/status,trainingruntimes/status,clustertrainingruntimes/status" verbs="get"/>
+      </resource>
+      <resource kind="Role" name="kubeflow-trainer-public">
+        <source file="manifests/trainer/base/rbac/public_configmap_role.yaml" line="0"/>
+        <api-group>rbac.authorization.k8s.io</api-group>
+        <scope>namespaced</scope>
+        <summary>1 rules</summary>
+        <rule apiGroups="" resources="configmaps" verbs="get,list,watch" resourceNames="kubeflow-trainer-public"/>
+        <binding name="kubeflow-trainer-public" subject="Group:system:authenticated" source="manifests/trainer/base/rbac/public_configmap_role_binding.yaml"/>
+      </resource>
+      <resource kind="NetworkPolicy" name="kubeflow-trainer-controller-manager">
+        <source file="manifests/trainer/rhoai/networkpolicy-ingress.yaml" line="0"/>
+        <origin>manifest</origin>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="9443/TCP"/>
+        <ingress-rule from="namespace:*;pod:*" ports="10443/TCP"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring" ports="8443/TCP"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="kubeflow-trainer-controller-manager-egress">
+        <source file="manifests/trainer/rhoai/networkpolicy-egress.yaml" line="0"/>
+        <origin>manifest</origin>
+        <policy-types>Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+    </layer>
+  </body>
+</srclang>

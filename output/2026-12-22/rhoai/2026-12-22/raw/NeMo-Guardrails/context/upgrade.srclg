@@ -1,0 +1,741 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
+    <repository uri="red-hat-data-services/NeMo-Guardrails">
+      <commit sha="d7246d89c1ee105afc7ef18ab1cd2b70a27b5103"/>
+    </repository>
+    <component>NeMo-Guardrails</component>
+    <extracted>2026-12-22T06:19:11Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="build_notebook_docs.py" language="python">
+        <function name="convert" kind="function">
+          <source line="216"/>
+          <params>
+            <param name="folder"/>
+          </params>
+          <metrics complexity="5" lines="23"/>
+          <code><![CDATA[def convert(folder: str):
+    """Convert a Jupyter notebook in the provided folder to .md.
+
+    It creates a README.md file next to the Jupyter notebook.
+    """
+    print(f"Processing {folder}...")
+
+    notebooks = [f for f in os.listdir(folder) if f.endswith(".ipynb")]
+
+    if len(notebooks) == 0:
+        raise RuntimeError(f"No .ipynb file found in {folder}.")
+    elif len(notebooks) > 1:
+        raise RuntimeError(f"Found {len(notebooks)} in {folder}: {notebooks}.")
+
+    print(f"Found notebook: {notebooks[0]}")
+
+    if run_nbdoc_build(folder, True):
+        # Rename .md files if nbdev_build was successful
+        rename_md_to_readme(folder)
+        subprocess.run(["git", "add", "."])
+        subprocess.run(["pre-commit", "run", "--all-files"])
+    else:
+        print("nbdoc_build command failed. Exiting without renaming .md files.")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/cli/__init__.py" language="python">
+        <function name="convert" kind="function">
+          <source line="353"/>
+          <params>
+            <param name="path"/>
+            <param name="from_version"/>
+            <param name="verbose"/>
+            <param name="validate"/>
+            <param name="use_active_decorator"/>
+            <param name="include_main_flow"/>
+          </params>
+          <metrics complexity="2" lines="40"/>
+          <code><![CDATA[def convert(
+    path: str = typer.Argument(..., help="The path to the file or directory to migrate."),
+    from_version: ColangVersions = typer.Option(
+        default=ColangVersions.one,
+        help=f"The version of the colang files to migrate from. Available options: {_COLANG_VERSIONS}.",
+    ),
+    verbose: bool = typer.Option(
+        default=False,
+        help="If the migration should be verbose and output detailed logs.",
+    ),
+    validate: bool = typer.Option(
+        default=False,
+        help="If the migration should validate the output using Colang Parser.",
+    ),
+    use_active_decorator: bool = typer.Option(
+        default=True,
+        help="If the migration should use the active decorator.",
+    ),
+    include_main_flow: bool = typer.Option(
+        default=True,
+        help="If the migration should add a main flow to the config.",
+    ),
+):
+    """Convert Colang files and configs from older version to the latest."""
+
+    if verbose:
+        logging.getLogger().setLevel(logging.INFO)
+
+    absolute_path = os.path.abspath(path)
+
+    # Typer CLI args have to use an enum, not literal. Convert to Literal here
+    from_version_literal: Literal["1.0", "2.0-alpha"] = from_version.value
+
+    migrate(
+        path=absolute_path,
+        include_main_flow=include_main_flow,
+        use_active_decorator=use_active_decorator,
+        from_version=from_version_literal,
+        validate=validate,
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/cli/migration.py" language="python">
+        <function name="migrate" kind="function">
+          <source line="32"/>
+          <params>
+            <param name="path"/>
+            <param name="include_main_flow"/>
+            <param name="use_active_decorator"/>
+            <param name="from_version"/>
+            <param name="validate"/>
+          </params>
+          <metrics complexity="1" lines="36"/>
+          <code><![CDATA[def migrate(
+    path,
+    include_main_flow=False,
+    use_active_decorator: bool = True,
+    from_version: Literal["1.0", "2.0-alpha"] = "1.0",
+    validate: bool = True,
+):
+    """Migrates all .co files in a directory from the old format to the new format.
+
+    Args:
+        path (str): The path to the directory containing the files to migrate.
+        include_main_flow (bool): Whether to add main flow to the files.
+        use_active_decorator (bool): Whether to use the active decorator.
+        from_version(str): The version of the colang files to convert from. Any of '1.0' or '2.0-alpha'.
+        validate (bool): Whether to validate the files.
+    """
+    console.print(f"Starting migration for path: {path} from version {from_version} to latest version.")
+
+    co_files_to_process = _get_co_files_to_process(path)
+    config_files_to_process = _get_config_files_to_process(path)
+
+    console.print("Starting migration for colang files.")
+    total_files_changed = _process_co_files(
+        co_files_to_process,
+        from_version,
+        include_main_flow,
+        use_active_decorator,
+        validate,
+    )
+
+    console.print("Starting migration for config files.")
+    total_config_files_changed = _process_config_files(config_files_to_process)
+
+    console.print(
+        f"Finished migration for path: {path}. \nTotal files changed: {total_files_changed}, Total config files changed: {total_config_files_changed}"
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_colang_2alpha_syntax" kind="function">
+          <source line="70"/>
+          <params>
+            <param name="lines"/>
+          </params>
+          <metrics complexity="12" lines="116"/>
+          <code><![CDATA[def convert_colang_2alpha_syntax(lines: List[str]) -> List[str]:
+    """Convert a co file form v2-alpha to v2-beta
+
+    Args:
+        lines (List[str]): The lines of the file to convert
+    Returns:
+        List (str): The new lines of the file after successful migration.
+    """
+
+    new_lines = []
+    flow_line_index = None
+    meta_decorators = []
+    stats = {"lines": 0, "changes": 0}
+
+    for line in lines:
+        stats["lines"] += 1
+        original_line = line
+
+        line = re.sub(r"orwhen", "or when", line)
+        line = re.sub(r"flow_start_uid", "flow_instance_uid", line)
+        # line = re.sub(r'r"(.*)"', r'regex("\1")', line)
+        line = re.sub(r'r"(.*)"', r'regex("(\1)")', line)
+        line = re.sub(r"r'(.*)'", r"regex('(\1)')", line)
+        line = re.sub(r'"\{\{(.*)\}\}"', r'"{\1}"', line)
+        line = re.sub(r"'\{\{(.*)\}\}'", r"'{\1}'", line)
+        line = re.sub(r"findall", "find_all", line)
+
+        # Convert triple quotes to ellipsis followed by double quotes for inline NLDs
+        if line.strip().startswith("$"):
+            if '"""' in line:
+                line = re.sub(r'"""(.*)"""', r'..."\1"', line)
+            elif "'''" in line:
+                line = re.sub(r"'''(.*)'''", r"...'\1'", line)
+
+        # Replace specific phrases based on the file
+        # if "core.co" in file_path:
+        line = line.replace("catch Colang errors", "notification of colang errors")
+        line = line.replace("catch undefined flows", "notification of undefined flow start")
+        line = line.replace(
+            "catch unexpected user utterance",
+            "notification of unexpected user utterance",
+        )
+        line = line.replace("track bot talking state", "tracking bot talking state")
+        line = line.replace("track user talking state", "tracking user talking state")
+        line = line.replace("track user utterance state", "tracking user talking state")
+        line = line.replace("track bot utterance state", "tracking bot talking state")
+
+        # we must import core library
+        _confirm_and_tag_replace(line, original_line, "core")
+
+        line = line.replace("poll llm request response", "polling llm request response")
+        line = line.replace(
+            "trigger user intent for unhandled user utterance",
+            "generating user intent for unhandled user utterance",
+        )
+        line = line.replace("generate then continue interaction", "llm continue interaction")
+        line = line.replace("track unhandled user intent state", "tracking unhandled user intent state")
+        line = line.replace("respond to unhandled user intent", "continuation on unhandled user intent")
+
+        # we must import llm library
+        _confirm_and_tag_replace(line, original_line, "llm")
+
+        line = line.replace("track visual choice selection state", "track visual choice selection state")
+        line = line.replace("interruption handling bot talking", "handling bot talking interruption")
+        line = line.replace("manage listening posture", "managing listening posture")
+        line = line.replace("manage talking posture", "managing talking posture")
+        line = line.replace("manage thinking posture", "managing thinking posture")
+        line = line.replace("manage bot postures", "managing bot postures")
+
+        # Flows that were deprecated and have no replacement
+        line = line.replace(
+            "manage attentive posture",
+            "!!!! DEPRECATED FLOW (please remove): manage attentive posture",
+        )
+        line = line.replace(
+            "track user presence state",
+            "!!!! DEPRECATED FLOW (please remove): track user presence state",
+        )
+        line = line.replace(
+            "user became no longer present",
+            "!!!! DEPRECATED FLOW (please remove): user became no longer present",
+        )
+
+        # we must import avatar library
+        _confirm_and_tag_replace(line, original_line, "avatars")
+
+        # Apply decorators to flow definitions
+        if line.strip().startswith("flow "):
+            flow_line_index = len(new_lines)
+            new_lines.append(line)
+        elif line.strip().startswith("# meta"):
+            if "loop_id" in line:
+                meta_decorator = re.sub(r"#\s*meta:\s*loop_id=(.*)", r'@loop("\1")', line.lstrip())
+            else:
+
+                def replace_meta(m):
+                    return "@meta(" + m.group(1).replace(" ", "_") + "=True)"
+
+                meta_decorator = re.sub(
+                    r"#\s*meta:\s*(.*)",
+                    replace_meta,
+                    line.lstrip(),
+                )
+            meta_decorators.append(meta_decorator)
+        else:
+            if meta_decorators and flow_line_index is not None:
+                for meta_decorator in meta_decorators:
+                    new_lines.insert(flow_line_index, meta_decorator)
+                    flow_line_index += 1
+                meta_decorators = []
+            new_lines.append(line)
+
+        if original_line != line:
+            stats["changes"] += 1
+
+    return new_lines]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_colang_1_syntax" kind="function">
+          <source line="188"/>
+          <params>
+            <param name="lines"/>
+          </params>
+          <metrics complexity="30" lines="133"/>
+          <code><![CDATA[def convert_colang_1_syntax(lines: List[str]) -> List[str]:
+    """Converts a co file from v1 format to v2.
+
+    Args:
+        lines (List[str]): The lines of the file to convert.
+    Returns:
+        List: The new lines of the file after successful migration.
+    """
+
+    new_lines = []
+    prev_line = None
+    stats = {"lines": 0, "changes": 0}
+
+    for i, line in enumerate(lines):
+        stats["lines"] += 1
+        original_line = line
+
+        # Check if the line matches the pattern $variable = ...
+        # use of ellipsis in Colang 1.0
+        # Based on https://github.com/NVIDIA-NeMo/Guardrails/blob/ff17a88efe70ed61580a36aaae5739f5aac6dccc/
+        # nemoguardrails/colang/v1_0/lang/coyml_parser.py#L610C1-L617C84
+
+        if i > 0 and re.match(r"\s*\$\s*.*\s*=\s*\.\.\.", line):
+            # Extract the variable name
+            variable_match = re.search(r"\s*\$\s*(.*?)\s*=", line)
+            comment_match = re.search(r"# (.*)", lines[i - 1])
+            if variable_match and comment_match:
+                variable = variable_match.group(1)
+                comment = comment_match.group(1) or ""
+                # Extract the leading whitespace
+                leading_whitespace_match = re.match(r"(\s*)", line)
+                leading_whitespace = leading_whitespace_match.group(1) if leading_whitespace_match else ""
+                # Replace the line, preserving the leading whitespace
+                line = f'{leading_whitespace}${variable} = ... "{comment}"'
+
+        line = _globalize_variable_assignment(line)
+
+        # Get the next line if it exists
+        next_line = lines[i + 1] if i + 1 < len(lines) else None
+
+        # Reset prev_line if a new block is reached
+        if line.lstrip().startswith("define "):
+            prev_line = None
+        if "define flow" in line or "define subflow" in line:
+            line = re.sub(r"[-']", " ", line)
+            # We convert "define flow" to "flow"
+            line = re.sub(r"define flow", "flow", line)
+            # We convert "define subflow" to "flow"
+            line = re.sub(r"define subflow", "flow", line)
+
+        if line.lstrip().startswith("bot") or line.lstrip().startswith("user"):
+            line = re.sub(r"[-']", " ", line)
+
+        # Convert "create event ..." to "send  ..." while preserving indentation
+        line = re.sub(r"(^\s*)create event", r"\1send", line)
+
+        # Convert $config.* to $system.config.*
+        line = re.sub(r"\$config\.", r"$system.config.", line)
+
+        if _is_anonymous_flow(line):
+            # warnings.warn("Using anonymous flow is deprecated in Colang 2.0.")
+            line = _revise_anonymous_flow(line, next_line or "") + "\n"
+
+        # We convert "define bot" to "flow bot" and set the flag
+        if "define bot" in line:
+            line = re.sub(r"define bot", "flow bot", re.sub(r"[-']", " ", line))
+            prev_line = "bot"
+
+        # we convert "define user" to "flow user" and set the flag
+        elif "define user" in line:
+            line = re.sub(r"define user", "flow user", re.sub(r"[-']", " ", line))
+            prev_line = "user"
+
+        # Convert "bot ..." to "match UtteranceBotActionFinished()"
+        if line.lstrip().startswith("bot ..."):
+            line = re.sub(r"(\s*)bot \.\.\.", r"\1bot said something", line)
+
+        # Convert "user ..." to "match UtteranceUserActionFinished()"
+        elif line.lstrip().startswith("user ..."):
+            line = re.sub(r"(\s*)user \.\.\.", r"\1user said something", line)
+
+        # if _is_flow(stripped_line):
+        #     stripped_line = re.sub(r"[-+*/]", "", stripped_line)
+        #
+        # Replace "when/or when" with "when/else when"
+        line = re.sub(r"else when", "or when", line)
+        # converting "execute" to "await"
+        line = re.sub(r"execute", "await", line)
+
+        # convert snake_case after "await" to CamelCase only if it's a single word, i.e., it is an action not a flow.
+        match = re.search(r"await ([\w\s]+)", line)
+        if match:
+            action_name = match.group(1)
+            if "_" in action_name:
+                snake_case = action_name
+                camel_case = utils.snake_to_camelcase(snake_case)
+                if not camel_case.endswith("Action"):
+                    camel_case += "Action"
+                line = line.replace(action_name, camel_case)
+
+            elif " " in action_name:
+                snake_case = action_name.replace(" ", "_")
+            else:
+                snake_case = action_name
+
+            camel_case = utils.snake_to_camelcase(snake_case)
+            if not camel_case.endswith("Action"):
+                camel_case += "Action"
+            line = line.replace(action_name, camel_case)
+
+        # Convert "stop" to "abort"
+        line = re.sub(r"stop", "abort", line)
+
+        # Convert quoted strings after "bot" to "bot say" or "or bot say" based on the flag
+        if prev_line == "bot" and re.search(r"\"(.+?)\"", line):
+            line = re.sub(r"\"(.+?)\"", r'bot say "\1"', line)
+            prev_line = "bot say"
+        elif prev_line == "bot say" and re.search(r"\"(.+?)\"", line):
+            line = re.sub(r"\"(.+?)\"", r'or bot say "\1"', line)
+
+        # Convert quoted strings after "user" to "user said" or "or user said" based on the flag
+        if prev_line == "user" and re.search(r"\"(.+?)\"", line):
+            line = re.sub(r"\"(.+?)\"", r'user said "\1"', line)
+            prev_line = "user said"
+        elif prev_line == "user said" and re.search(r"\"(.+?)\"", line):
+            line = re.sub(r"\"(.+?)\"", r'or user said "\1"', line)
+
+        new_lines.append(line)
+
+        if original_line != line:
+            stats["changes"] += 1
+
+    return new_lines]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_sample_conversation_syntax" kind="function">
+          <source line="938"/>
+          <params>
+            <param name="lines"/>
+          </params>
+          <metrics complexity="11" lines="63"/>
+          <code><![CDATA[def convert_sample_conversation_syntax(lines: List[str]) -> List[str]:
+    """Converts the sample_conversation section from the old format to the new format.
+
+    Args:
+        lines (List[str]): The lines of the sample_conversation to convert.
+
+    Returns:
+        List[str]: The new lines of the sample_conversation after conversion.
+    """
+    new_lines = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].rstrip("\n")
+        # skip empty lines
+        if line.strip() == "":
+            new_lines.append(line + "\n")
+            i += 1
+            continue
+
+        # proccess 'user' lines
+        if line.startswith("user "):
+            # Check if line matches 'user "message"'
+            m = re.match(r'user\s+"(.*)"', line)
+            if m:
+                message = m.group(1)
+                new_lines.append(f'user action: user said "{message}"\n')
+                # We know that the  next line is intent
+                if i + 1 < len(lines):
+                    intent_line = lines[i + 1].strip()
+                    if intent_line:
+                        # Include 'user' prefix in the intent
+                        new_lines.append(f"user intent: user {intent_line}\n")
+                    i += 2
+                else:
+                    i += 1
+            else:
+                i += 1
+        elif line.startswith("bot "):
+            # Check wether line is 'bot intent'
+            m = re.match(r"bot\s+(.*)", line)
+            if m:
+                intent = m.group(1)
+                # include 'bot' prefix in the intent
+                new_lines.append(f"bot intent: bot {intent}\n")
+                # next line is message
+                if i + 1 < len(lines):
+                    message_line = lines[i + 1].strip()
+                    m2 = re.match(r'"(.*)"', message_line)
+                    if m2:
+                        message = m2.group(1)
+                        new_lines.append(f'bot action: bot say "{message}"\n')
+                        i += 2
+                    else:
+                        i += 1
+                else:
+                    i += 1
+            else:
+                i += 1
+        else:
+            # other lines remain as is
+            new_lines.append(line + "\n")
+            i += 1
+    return new_lines]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/colang/v2_x/runtime/runtime.py" language="python">
+        <function name="convert_decorator_list_to_dictionary" kind="function">
+          <source line="642"/>
+          <params>
+            <param name="decorators"/>
+          </params>
+          <metrics complexity="3" lines="12"/>
+          <code><![CDATA[def convert_decorator_list_to_dictionary(
+    decorators: List[Decorator],
+) -> Dict[str, Dict[str, Any]]:
+    """Convert list of decorators to a dictionary merging the parameters of decorators with same name."""
+    decorator_dict: Dict[str, Dict[str, Any]] = {}
+    for decorator in decorators:
+        item = decorator_dict.get(decorator.name, None)
+        if item:
+            item.update(decorator.parameters)
+        else:
+            decorator_dict[decorator.name] = decorator.parameters
+    return decorator_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/guardrails/iorails.py" language="python">
+        <function name="_convert_to_messages" kind="method">
+          <source line="1061"/>
+          <receiver type="IORails"/>
+          <params>
+            <param name="prompt"/>
+            <param name="messages"/>
+          </params>
+          <metrics complexity="7" lines="21"/>
+          <code><![CDATA[    def _convert_to_messages(
+        prompt: Optional[Union[str, LLMMessages]] = None,
+        messages: Optional[Union[LLMMessages, str]] = None,
+    ) -> LLMMessages:
+        """Normalize a prompt string or a message list into the standard messages format.
+
+        Argument order mirrors the ``Guardrails`` facade and LLMRails (prompt first).
+        ``messages`` takes priority when both are supplied; a prompt string becomes a
+        single user turn. A wrong-typed value — a list passed as ``prompt`` or a string
+        passed as ``messages`` (the common positional mix-ups) — raises ``TypeError``;
+        neither provided raises ``ValueError``.
+        """
+        if messages is not None and not isinstance(messages, list):
+            raise TypeError("messages must be a list of {'role', 'content'} dicts; pass a string via prompt=")
+        if prompt is not None and not isinstance(prompt, str):
+            raise TypeError("prompt must be a string; pass a message list via messages=")
+        if messages:
+            return messages
+        if prompt:
+            return [{"role": "user", "content": prompt}]
+        raise ValueError("Neither prompt nor messages provided for generation")]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/integrations/langchain/middleware.py" language="python">
+        <function name="_convert_to_rails_messages" kind="method">
+          <source line="72"/>
+          <receiver type="GuardrailsMiddleware"/>
+          <params>
+            <param name="messages"/>
+          </params>
+          <metrics complexity="1" lines="2"/>
+          <code><![CDATA[    def _convert_to_rails_messages(self, messages: List[BaseMessage]) -> List[Dict[str, Any]]:
+        return messages_to_dicts(messages)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/integrations/langchain/runnable_rails.py" language="python">
+        <function name="_convert_messages_to_rails_format" kind="method">
+          <source line="590"/>
+          <receiver type="RunnableRails"/>
+          <params>
+            <param name="messages"/>
+          </params>
+          <metrics complexity="9" lines="24"/>
+          <code><![CDATA[    def _convert_messages_to_rails_format(self, messages) -> List[dict]:
+        """Convert LangChain messages to rails message format."""
+        rails_messages = []
+        for msg in messages:
+            if hasattr(msg, "role") and hasattr(msg, "content"):
+                # LangChain message format
+                rails_messages.append(
+                    {
+                        "role": (msg.role if msg.role in ["user", "assistant", "system"] else "user"),
+                        "content": str(msg.content),
+                    }
+                )
+            elif isinstance(msg, dict) and "role" in msg and "content" in msg:
+                # Already in rails format
+                rails_messages.append(
+                    {
+                        "role": (msg["role"] if msg["role"] in ["user", "assistant", "system"] else "user"),
+                        "content": str(msg["content"]),
+                    }
+                )
+            else:
+                # Fallback: treat as user message
+                rails_messages.append({"role": "user", "content": str(msg)})
+        return rails_messages]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/library/jailbreak_detection/rail_config.py" language="python">
+        <function name="migrate_deprecated_fields" kind="method">
+          <source line="75"/>
+          <receiver type="JailbreakDetectionConfig"/>
+          <metrics complexity="3" lines="6"/>
+          <code><![CDATA[    def migrate_deprecated_fields(self) -> "JailbreakDetectionConfig":
+        """Migrate deprecated nim_url/nim_port fields to nim_base_url format."""
+        if self.nim_url and not self.nim_base_url:
+            port = self.nim_port or 8000
+            self.nim_base_url = f"http://{self.nim_url}:{port}/v1"
+        return self]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/rails/llm/config.py" language="python">
+        <function name="migrate_deprecated_tool_rail_fields" kind="method">
+          <source line="685"/>
+          <receiver type="Rails"/>
+          <params>
+            <param name="values"/>
+          </params>
+          <metrics complexity="5" lines="20"/>
+          <code><![CDATA[    def migrate_deprecated_tool_rail_fields(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
+
+        values = dict(values)
+        for deprecated_name, canonical_name in DEPRECATED_TOOL_RAIL_FIELDS.items():
+            if deprecated_name not in values:
+                continue
+            if canonical_name in values:
+                raise ValueError(
+                    f"Cannot configure both rails.{deprecated_name} and rails.{canonical_name}; "
+                    f"use rails.{canonical_name}."
+                )
+            warnings.warn(
+                f"rails.{deprecated_name} is deprecated; use rails.{canonical_name} instead.",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+            values[canonical_name] = values.pop(deprecated_name)
+        return values]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/rails/llm/options.py" language="python">
+        <function name="migrate_deprecated_tool_rail_fields" kind="method">
+          <source line="267"/>
+          <receiver type="GenerationRailsOptions"/>
+          <params>
+            <param name="values"/>
+          </params>
+          <metrics complexity="5" lines="20"/>
+          <code><![CDATA[    def migrate_deprecated_tool_rail_fields(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
+
+        values = dict(values)
+        for deprecated_name, canonical_name in DEPRECATED_TOOL_RAIL_FIELDS.items():
+            if deprecated_name not in values:
+                continue
+            if canonical_name in values:
+                raise ValueError(
+                    f"Cannot configure both rails.{deprecated_name} and rails.{canonical_name}; "
+                    f"use rails.{canonical_name}."
+                )
+            warnings.warn(
+                f"rails.{deprecated_name} is deprecated; use rails.{canonical_name} instead.",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+            values[canonical_name] = values.pop(deprecated_name)
+        return values]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="nemoguardrails/server/checks.py" language="python">
+        <function name="_convert_tool_call_to_nemo_format" kind="function">
+          <source line="263"/>
+          <params>
+            <param name="tool_call"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[def _convert_tool_call_to_nemo_format(tool_call: dict) -> dict:
+    """Convert OpenAI-style tool call to NeMo format."""
+    if "function" in tool_call:
+        args = tool_call["function"]["arguments"]
+        return {
+            "id": tool_call.get("id", ""),
+            "name": tool_call["function"]["name"],
+            "args": json.loads(args) if isinstance(args, str) else args,
+            "type": "tool_call",
+        }
+    return tool_call]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="self._convert_to_messages" file="nemoguardrails/guardrails/iorails.py" line="1138" resolved="false"/>
+        <to function="_convert_to_messages" file="nemoguardrails/guardrails/iorails.py" line="1061"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_sample_conversation_syntax" file="nemoguardrails/cli/migration.py" line="1047" resolved="false"/>
+        <to function="convert_sample_conversation_syntax" file="nemoguardrails/cli/migration.py" line="938"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="IORails._convert_to_messages" file="nemoguardrails/guardrails/guardrails.py" line="297" resolved="false"/>
+        <to function="_convert_to_messages" file="nemoguardrails/guardrails/iorails.py" line="1061"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrate" file="nemoguardrails/cli/__init__.py" line="386" resolved="false"/>
+        <to function="migrate" file="nemoguardrails/cli/migration.py" line="32"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_to_rails_messages" file="nemoguardrails/integrations/langchain/middleware.py" line="118" resolved="false"/>
+        <to function="_convert_to_rails_messages" file="nemoguardrails/integrations/langchain/middleware.py" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_messages_to_rails_format" file="nemoguardrails/integrations/langchain/runnable_rails.py" line="580" resolved="false"/>
+        <to function="_convert_messages_to_rails_format" file="nemoguardrails/integrations/langchain/runnable_rails.py" line="590"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_to_messages" file="nemoguardrails/guardrails/iorails.py" line="1097" resolved="false"/>
+        <to function="_convert_to_messages" file="nemoguardrails/guardrails/iorails.py" line="1061"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_messages_to_rails_format" file="nemoguardrails/integrations/langchain/runnable_rails.py" line="586" resolved="false"/>
+        <to function="_convert_messages_to_rails_format" file="nemoguardrails/integrations/langchain/runnable_rails.py" line="590"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_decorator_list_to_dictionary" file="nemoguardrails/colang/v2_x/runtime/runtime.py" line="678" resolved="false"/>
+        <to function="convert_decorator_list_to_dictionary" file="nemoguardrails/colang/v2_x/runtime/runtime.py" line="642"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_decorator_list_to_dictionary" file="nemoguardrails/colang/v2_x/runtime/runtime.py" line="106" resolved="false"/>
+        <to function="convert_decorator_list_to_dictionary" file="nemoguardrails/colang/v2_x/runtime/runtime.py" line="642"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_tool_call_to_nemo_format" file="nemoguardrails/server/checks.py" line="278" resolved="false"/>
+        <to function="_convert_tool_call_to_nemo_format" file="nemoguardrails/server/checks.py" line="263"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_to_rails_messages" file="nemoguardrails/integrations/langchain/middleware.py" line="177" resolved="false"/>
+        <to function="_convert_to_rails_messages" file="nemoguardrails/integrations/langchain/middleware.py" line="72"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
