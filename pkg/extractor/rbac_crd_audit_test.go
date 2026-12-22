@@ -1347,7 +1347,7 @@ func readRole() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !goNodeReferencesEmbeddedPath(pathExpression, "widgetRolePath", pathConstant) {
+	if !goNodeReferencesEmbeddedPath(nil, pathExpression, "widgetRolePath", pathConstant) {
 		t.Error("a later unrelated string must not clear an earlier embedded-path match")
 	}
 

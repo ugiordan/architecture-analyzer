@@ -644,17 +644,17 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 			if isRBACTemplateDiagnosticCall(goCallName(call)) {
 				inDiagnostic = true
 			}
-			if goCallReadsEmbeddedFS(call, embedVariable, resourceConstant, resourcePath) {
+			if goCallReadsEmbeddedFS(file, call, embedVariable, resourceConstant, resourcePath) {
 				found = true
 				return false
 			}
 			if fallbackAllowed && !inDiagnostic {
-				if goCallConsumesEmbeddedValue(call, embedVariable) {
+				if goCallConsumesEmbeddedValue(file, call, embedVariable) {
 					found = true
 					return false
 				}
 			} else if false && fallbackAllowed && inDiagnostic {
-				if goCallConsumesEmbeddedValue(call, embedVariable) {
+				if goCallConsumesEmbeddedValue(file, call, embedVariable) {
 					found = true
 					return false
 				}
@@ -664,7 +664,7 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 			}
 		}
 		if lit, ok := n.(*ast.CompositeLit); ok {
-			if goCompositeRegistersEmbeddedTemplate(lit, embedVariable, resourceConstant, resourcePath) {
+			if goCompositeRegistersEmbeddedTemplate(file, lit, embedVariable, resourceConstant, resourcePath) {
 				found = true
 				return false
 			}
@@ -919,9 +919,9 @@ func isEmbedStringVariableSource(source, name string) bool {
 	return isEmbedStringVariable(file, name)
 }
 
-func goCompositeRegistersEmbeddedTemplate(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
+func goCompositeRegistersEmbeddedTemplate(file *ast.File, literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
 	if isTemplateInfoType(literal.Type) {
-		return goCompositeHasEmbeddedFSPath(literal, embedVariable, resourceConstant, resourcePath)
+		return goCompositeHasEmbeddedFSPath(file, literal, embedVariable, resourceConstant, resourcePath)
 	}
 	arrayType, ok := literal.Type.(*ast.ArrayType)
 	if !ok || !isTemplateInfoType(arrayType.Elt) {
@@ -929,7 +929,7 @@ func goCompositeRegistersEmbeddedTemplate(literal *ast.CompositeLit, embedVariab
 	}
 	for _, element := range literal.Elts {
 		if nested, ok := element.(*ast.CompositeLit); ok &&
-			goCompositeHasEmbeddedFSPath(nested, embedVariable, resourceConstant, resourcePath) {
+			goCompositeHasEmbeddedFSPath(file, nested, embedVariable, resourceConstant, resourcePath) {
 			return true
 		}
 	}
@@ -947,7 +947,7 @@ func isTemplateInfoType(expression ast.Expr) bool {
 	}
 }
 
-func goCompositeHasEmbeddedFSPath(literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
+func goCompositeHasEmbeddedFSPath(file *ast.File, literal *ast.CompositeLit, embedVariable, resourceConstant, resourcePath string) bool {
 	hasFileSystem := false
 	hasPath := false
 	for _, element := range literal.Elts {
@@ -961,22 +961,22 @@ func goCompositeHasEmbeddedFSPath(literal *ast.CompositeLit, embedVariable, reso
 		}
 		switch key.Name {
 		case "FS":
-			hasFileSystem = goNodeReferencesPackageVar(literal, field.Value, embedVariable)
+			hasFileSystem = goNodeReferencesPackageVar(file, field.Value, embedVariable)
 		case "Path":
-			hasPath = goNodeReferencesEmbeddedPath(field.Value, resourceConstant, resourcePath)
+			hasPath = goNodeReferencesEmbeddedPath(file, field.Value, resourceConstant, resourcePath)
 		}
 	}
 	return hasFileSystem && hasPath
 }
 
-func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string) bool {
+func goCallReadsEmbeddedFS(file *ast.File, call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string) bool {
 	name := goCallName(call)
 	usesGlob := name == "ParseFS" || name == "ParseGlob"
 	var hasPath bool
 	if usesGlob {
-		hasPath = goNodeReferencesEmbeddedPathGlob(call, resourceConstant, resourcePath)
+		hasPath = goNodeReferencesEmbeddedPathGlob(file, call, resourceConstant, resourcePath)
 	} else {
-		hasPath = goNodeReferencesEmbeddedPath(call, resourceConstant, resourcePath)
+		hasPath = goNodeReferencesEmbeddedPath(file, call, resourceConstant, resourcePath)
 	}
 	if !hasPath {
 		return false
@@ -985,21 +985,20 @@ func goCallReadsEmbeddedFS(call *ast.CallExpr, embedVariable, resourceConstant, 
 	case *ast.SelectorExpr:
 		if receiver, ok := function.X.(*ast.Ident); ok &&
 			receiver.Name == embedVariable && isEmbeddedFSReadMethod(name) {
-			// Verify receiver resolves to package-level embed variable, not a shadowed local.
-			if goIdentResolvesToPackageVar(call, receiver, embedVariable) {
+			if goIdentResolvesToPackageVar(file, receiver, embedVariable) {
 				return true
 			}
 		}
 	}
-	return isEmbeddedFSReadFunction(name) && goCallArgumentsReferenceIdentifier(call, embedVariable)
+	return isEmbeddedFSReadFunction(name) && goCallArgumentsReferenceIdentifier(file, call, embedVariable)
 }
 
-func goCallConsumesEmbeddedValue(call *ast.CallExpr, embedVariable string) bool {
+func goCallConsumesEmbeddedValue(file *ast.File, call *ast.CallExpr, embedVariable string) bool {
 	name := goCallName(call)
 	if isRBACTemplateDiagnosticCall(name) || name == "len" || name == "cap" {
 		return false
 	}
-	return goNodeReferencesIdentifier(call, embedVariable)
+	return goNodeReferencesIdentifier(file, call, embedVariable)
 }
 
 func isRBACTemplateDiagnosticCall(name string) bool {
@@ -1042,16 +1041,16 @@ func isEmbeddedFSReadFunction(name string) bool {
 	}
 }
 
-func goCallArgumentsReferenceIdentifier(call *ast.CallExpr, name string) bool {
+func goCallArgumentsReferenceIdentifier(file *ast.File, call *ast.CallExpr, name string) bool {
 	for _, argument := range call.Args {
-		if goNodeReferencesIdentifier(argument, name) {
+		if goNodeReferencesIdentifier(file, argument, name) {
 			return true
 		}
 	}
 	return false
 }
 
-func goNodeReferencesIdentifier(node ast.Node, name string) bool {
+func goNodeReferencesIdentifier(file *ast.File, node ast.Node, name string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
 		if found {
@@ -1068,8 +1067,7 @@ func goNodeReferencesIdentifier(node ast.Node, name string) bool {
 		}
 		ident, ok := child.(*ast.Ident)
 		if ok && ident.Name == name {
-			// Verify identifier resolves to package-level var (not shadowing param/local)
-			if goIdentResolvesToPackageVar(node, ident, name) {
+			if goIdentResolvesToPackageVar(file, ident, name) {
 				found = true
 				return false
 			}
@@ -1080,49 +1078,37 @@ func goNodeReferencesIdentifier(node ast.Node, name string) bool {
 }
 
 
-func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string) bool {
+func goIdentResolvesToPackageVar(file *ast.File, ident *ast.Ident, name string) bool {
 	if ident == nil || ident.Name != name {
 		return false
 	}
 	if ident.Obj == nil {
 		return true
 	}
-	if file, ok := context.(*ast.File); ok {
-		for _, decl := range file.Decls {
-			gen, ok := decl.(*ast.GenDecl)
+	if file == nil {
+		return false
+	}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
 			if !ok {
 				continue
 			}
-			for _, spec := range gen.Specs {
-				vs, ok := spec.(*ast.ValueSpec)
-				if !ok {
-					continue
-				}
-				for _, n := range vs.Names {
-					if n.Obj == ident.Obj {
-						return true
-					}
+			for _, n := range vs.Names {
+				if n.Obj == ident.Obj {
+					return true
 				}
 			}
 		}
-		return false
 	}
-	// For non-file contexts, check Obj.Kind and Decl type: shadowed params are Field, locals are AssignStmt/ValueSpec inside func
-	if ident.Obj.Kind != ast.Var {
-		return false
-	}
-	if _, ok := ident.Obj.Decl.(*ast.Field); ok {
-		return false
-	}
-	if _, ok := ident.Obj.Decl.(*ast.AssignStmt); ok {
-		return false
-	}
-	// If Decl is ValueSpec, need to determine if it's package-level; conservatively check if Decl parent is file-level would require file
-	// For now, if Obj.Decl is ValueSpec and context is CallExpr etc., assume package-level only if Obj name matches embed var and no shadowing found elsewhere
-	return true
+	return false
 }
 
-func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bool {
+func goNodeReferencesPackageVar(file *ast.File, node ast.Node, name string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
 		if found {
@@ -1138,7 +1124,7 @@ func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bo
 			return false
 		}
 		ident, ok := child.(*ast.Ident)
-		if ok && ident.Name == name && goIdentResolvesToPackageVar(context, ident, name) {
+		if ok && ident.Name == name && goIdentResolvesToPackageVar(file, ident, name) {
 			found = true
 			return false
 		}
@@ -1147,12 +1133,15 @@ func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bo
 	return found
 }
 
-func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath string) bool {
+func goNodeReferencesEmbeddedPath(file *ast.File, node ast.Node, resourceConstant, resourcePath string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
 		switch value := child.(type) {
 		case *ast.Ident:
 			if resourceConstant != "" && value.Name == resourceConstant {
+				if !goIdentResolvesToPackageVar(file, value, resourceConstant) {
+					return !found
+				}
 				found = true
 			}
 		case *ast.BasicLit:
@@ -1170,12 +1159,15 @@ func goNodeReferencesEmbeddedPath(node ast.Node, resourceConstant, resourcePath 
 
 
 
-func goNodeReferencesEmbeddedPathGlob(node ast.Node, resourceConstant, resourcePath string) bool {
+func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceConstant, resourcePath string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
 		switch value := child.(type) {
 		case *ast.Ident:
 			if resourceConstant != "" && value.Name == resourceConstant {
+				if !goIdentResolvesToPackageVar(file, value, resourceConstant) {
+					return !found
+				}
 				found = true
 			}
 		case *ast.BasicLit:
@@ -2026,6 +2018,22 @@ func pluralizeKind(kind string) string {
 		beforeY := lower[len(lower)-2]
 		if !strings.ContainsRune("aeiou", rune(beforeY)) {
 			return strings.TrimSuffix(lower, "y") + "ies"
+		}
+	}
+	// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
+	for _, rule := range []struct{ singular, plural string }{
+		{"tive", "tives"},
+		{"eaf", "eaves"},
+		{"oaf", "oaves"},
+		{"afe", "aves"},
+		{"arf", "arves"},
+		{"rfe", "rves"},
+		{"rf", "rves"},
+		{"lf", "lves"},
+		{"fe", "ves"},
+	} {
+		if strings.HasSuffix(lower, rule.singular) {
+			return lower[:len(lower)-len(rule.singular)] + rule.plural
 		}
 	}
 	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
