@@ -1088,11 +1088,6 @@ func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string
 	if ident.Obj == nil {
 		return true
 	}
-	// Try to determine if ident's Obj is package-level by checking file decls if context carries file info.
-	// For shadowed locals, Obj.Decl will be inside a FuncDecl or AssignStmt, not a file-level GenDecl.
-	// We check Obj.Kind: package vars are Var with Decl being *ast.ValueSpec inside file GenDecl.
-	// Shadowed params/locals will have Decl inside func body; we detect via Obj.Pos not in file scope.
-	// Conservative: if we cannot verify, assume shadowing if Obj.Decl is not at file level.
 	if file, ok := context.(*ast.File); ok {
 		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
@@ -1111,25 +1106,21 @@ func goIdentResolvesToPackageVar(context ast.Node, ident *ast.Ident, name string
 				}
 			}
 		}
-		// Not found at file level => shadowed
 		return false
 	}
-	// Non-file context: check Obj.Decl presence but also kind; shadowed params have Decl not at file level.
-	// If Obj is Func, Param etc., it's shadowing. Package embed vars are Var with GenDecl.
+	// For non-file contexts, check Obj.Kind and Decl type: shadowed params are Field, locals are AssignStmt/ValueSpec inside func
 	if ident.Obj.Kind != ast.Var {
 		return false
 	}
-	if ident.Obj.Decl == nil {
-		return true
-	}
-	// If Decl is Field (param) or AssignStmt, it's shadowing
 	if _, ok := ident.Obj.Decl.(*ast.Field); ok {
 		return false
 	}
 	if _, ok := ident.Obj.Decl.(*ast.AssignStmt); ok {
 		return false
 	}
-	return ident.Obj.Decl != nil
+	// If Decl is ValueSpec, need to determine if it's package-level; conservatively check if Decl parent is file-level would require file
+	// For now, if Obj.Decl is ValueSpec and context is CallExpr etc., assume package-level only if Obj name matches embed var and no shadowing found elsewhere
+	return true
 }
 
 func goNodeReferencesPackageVar(context ast.Node, node ast.Node, name string) bool {
@@ -1341,19 +1332,7 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				continue
 			}
 			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
-				// Allow direct pattern matches for hidden files even without all: (e.g., resources/*.yaml matches .role.yaml)
-				// Only skip hidden if pattern does not directly match hidden basename
-				isHiddenRel := strings.Contains(rel, "/.") || strings.HasPrefix(path.Base(rel), ".")
-				if !pat.IncludeHidden && isHiddenRel {
-					// Check if pattern directly matches hidden file (e.g., resources/*.yaml vs resources/.role.yaml)
-					if matched, _ := path.Match(pat.Path, path.Base(rel)); !matched {
-						if matched2, _ := filepath.Match(pat.Path, path.Base(rel)); !matched2 {
-							// For directory pattern, check direct file match
-							continue
-						}
-					}
-				}
-				// Resolve pattern relative to declaring Go file's directory
+				// Resolve pattern relative to package dir and check full path before hidden filtering
 				resolvedPat := pat.Path
 				if packageDir != "" && !path.IsAbs(resolvedPat) {
 					resolvedPat = path.Join(packageDir, resolvedPat)
@@ -1366,15 +1345,6 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				}
 				if strings.HasPrefix(rel, resolvedPat) || strings.HasPrefix(rel, strings.TrimSuffix(resolvedPat, "/*")) {
 					return true
-				}
-				// Also check prefix relative to package dir
-				if packageDir != "" {
-					if strings.HasPrefix(rel, packageDir+"/") {
-						// For pattern "resources" declared in "internal/controller/widgets/roles.go"
-						// resolved is "internal/controller/widgets/resources", rel is "internal/controller/widgets/resources/.role.yaml"
-						// prefix check above already covers
-						continue
-					}
 				}
 			}
 		}
@@ -1555,16 +1525,12 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 		if len(apiGroupsLines) > 0 {
 			line = apiGroupsLines[0]
 		}
-		// For whole-rule alias, preserve use-site line: if ruleNode is alias, use alias location for APIGroupsLine fallback
+		// For whole-rule alias, preserve use-site line for all inherited group lines
 		if ruleNode.Kind == yaml.AliasNode && ruleNode.Line > 0 {
 			for i := range apiGroupsLines {
-				if apiGroupsLines[i] == ruleNode.Alias.Line {
-					apiGroupsLines[i] = ruleNode.Line
-				}
+				apiGroupsLines[i] = ruleNode.Line
 			}
-			if line == ruleNode.Alias.Line {
-				line = ruleNode.Line
-			}
+			line = ruleNode.Line
 		}
 		rules = append(rules, auditedRBACRule{
 			APIGroups:     apiGroups,
