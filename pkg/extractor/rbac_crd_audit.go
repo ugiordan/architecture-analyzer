@@ -2264,6 +2264,22 @@ func pluralizeKind(kind string) string {
 			return strings.TrimSuffix(lower, "y") + "ies"
 		}
 	}
+		// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
+	for _, rule := range []struct{ singular, plural string }{
+		{"tive", "tives"},
+		{"eaf", "eaves"},
+		{"oaf", "oaves"},
+		{"afe", "aves"},
+		{"arf", "arves"},
+		{"rfe", "rves"},
+		{"rf", "rves"},
+		{"lf", "lves"},
+		{"fe", "ves"},
+	} {
+		if strings.HasSuffix(lower, rule.singular) {
+			return lower[:len(lower)-len(rule.singular)] + rule.plural
+		}
+	}
 	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
 		if strings.HasSuffix(lower, suffix) {
 			return lower + "es"
