@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -405,7 +406,15 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 	filesByPackage := make(map[string][]string)
 	embedFiles := make(map[string][]goEmbedReference)
 	for _, path := range goFiles {
-		data, err := os.ReadFile(path)
+		readPath := path
+		if !filepath.IsAbs(readPath) {
+			var ok bool
+			readPath, ok = safeRepoJoin(root, readPath)
+			if !ok {
+				continue
+			}
+		}
+		data, err := os.ReadFile(readPath)
 		if err != nil {
 			continue
 		}
@@ -561,7 +570,7 @@ func goEmbedVariableName(lines []string, directiveLine int) string {
 		if line == "" || strings.HasPrefix(line, "//") {
 			continue
 		}
-		if !inGroup && strings.HasPrefix(line, "var (") {
+		if !inGroup && (line == "var (" || strings.HasPrefix(line, "var (") || line == "var(" || strings.HasPrefix(line, "var(")) {
 			inGroup = true
 			continue
 		}
@@ -844,10 +853,17 @@ func goCompositeHasEmbeddedFSPath(
 func goCallReadsEmbeddedFS(
 	file *ast.File, call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string,
 ) bool {
-	if !goNodeReferencesEmbeddedPath(file, call, resourceConstant, resourcePath) {
+	name := goCallName(call)
+	usesGlob := name == "ParseFS" || name == "ParseGlob"
+	var hasPath bool
+	if usesGlob {
+		hasPath = goNodeReferencesEmbeddedPathGlob(file, call, resourceConstant, resourcePath)
+	} else {
+		hasPath = goNodeReferencesEmbeddedPath(file, call, resourceConstant, resourcePath)
+	}
+	if !hasPath {
 		return false
 	}
-	name := goCallName(call)
 	switch function := call.Fun.(type) {
 	case *ast.SelectorExpr:
 		if receiver, ok := function.X.(*ast.Ident); ok &&
@@ -868,7 +884,8 @@ func goCallConsumesEmbeddedValue(file *ast.File, call *ast.CallExpr, embedVariab
 func isRBACTemplateDiagnosticCall(name string) bool {
 	switch name {
 	case "Print", "Printf", "Println", "Debug", "Debugf", "Info", "Infof",
-		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf":
+		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf",
+		"Sprint", "Sprintf", "Sprintln":
 		return true
 	default:
 		return false
@@ -969,6 +986,35 @@ func goNodeReferencesEmbeddedPath(
 			if value.Kind == token.STRING {
 				unquoted, err := strconv.Unquote(value.Value)
 				found = err == nil && unquoted == resourcePath
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+
+func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceConstant, resourcePath string) bool {
+	found := false
+	ast.Inspect(node, func(child ast.Node) bool {
+		if found {
+			return false
+		}
+		switch value := child.(type) {
+		case *ast.Ident:
+			found = resourceConstant != "" && goIdentifierResolvesPackageName(file, value, resourceConstant)
+		case *ast.BasicLit:
+			if value.Kind == token.STRING {
+				unquoted, err := strconv.Unquote(value.Value)
+				if err == nil {
+					if unquoted == resourcePath {
+						found = true
+					} else if matched, err := filepath.Match(unquoted, resourcePath); err == nil && matched {
+						found = true
+					} else if matched, err := path.Match(unquoted, resourcePath); err == nil && matched {
+						found = true
+					}
+				}
 			}
 		}
 		return !found
@@ -2112,9 +2158,20 @@ func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []st
 			continue
 		}
 		for _, name := range []string{"status", "scale"} {
-			if yamlNodeValue(definitions, name, traversal...) != nil {
-				subresources = append(subresources, name)
+			node := yamlNodeValue(definitions, name, traversal...)
+			if node == nil {
+				continue
 			}
+			if node.Tag == "!!null" || (node.Kind == yaml.ScalarNode && node.Value == "null") {
+				continue
+			}
+			if node.Alias != nil {
+				alias := node.Alias
+				if alias.Tag == "!!null" || (alias.Kind == yaml.ScalarNode && alias.Value == "null") {
+					continue
+				}
+			}
+			subresources = append(subresources, name)
 		}
 	}
 	return subresources
@@ -2124,6 +2181,30 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	if lower == "" {
 		return ""
+	}
+	if _, ok := map[string]struct{}{
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
+	}[lower]; ok {
+		return lower
+	}
+	if irregular, ok := map[string]string{
+		"person": "people",
+		"man":    "men",
+		"woman":  "women",
+		"child":  "children",
+		"tooth":  "teeth",
+		"foot":   "feet",
+		"mouse":  "mice",
+		"goose":  "geese",
+		"ox":     "oxen",
+		"index":  "indices",
+		"matrix": "matrices",
+		"vertex": "vertices",
+	}[lower]; ok {
+		return irregular
+	}
+	if strings.HasSuffix(lower, "sis") {
+		return lower[:len(lower)-2] + "es"
 	}
 	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
 		beforeY := lower[len(lower)-2]
@@ -2631,7 +2712,16 @@ func splitInferredPluralRBACResources(
 	var uncertain []string
 	for _, resource := range resources {
 		baseResource := strings.SplitN(resource, "/", 2)[0]
-		if baseResource == "*" || inventory.hasResource(group, baseResource) {
+		if baseResource == "*" {
+			definite = append(definite, resource)
+			continue
+		}
+		// If resource is an inferred plural, treat as uncertain.
+		if crd, ok := inventory.crds[group+"/"+baseResource]; ok && crd.PluralInferred {
+			uncertain = append(uncertain, resource)
+			continue
+		}
+		if inventory.hasResource(group, baseResource) {
 			definite = append(definite, resource)
 		} else {
 			uncertain = append(uncertain, resource)
@@ -2709,6 +2799,10 @@ func hasRBACResource(inventory *rbacCRDInventory, group, resource string) bool {
 	}
 	for knownResource := range inventory.resources[group] {
 		if rbacResourceMatchesKnownResource(inventory, group, resource, knownResource) {
+			// Inferred plural resources are not considered definitively known.
+			if crd, ok := inventory.crds[group+"/"+knownResource]; ok && crd.PluralInferred {
+				continue
+			}
 			return true
 		}
 	}
@@ -2728,7 +2822,7 @@ func (inventory *rbacCRDInventory) hasUnknownSubresourceEvidence(group, resource
 func rbacResourceMatchesKnownResource(inventory *rbacCRDInventory, group, resource, knownResource string) bool {
 	parts := strings.SplitN(resource, "/", 2)
 	if parts[0] == "*" {
-		return len(parts) == 1 || (len(parts) == 2 && inventory.hasSubresource(group, knownResource, parts[1]))
+		return len(parts) == 1 || (len(parts) == 2 && (parts[1] == "finalizers" || inventory.hasSubresource(group, knownResource, parts[1])))
 	}
 	if parts[0] != knownResource {
 		return false
@@ -2819,7 +2913,7 @@ func unresolvedKustomizeCRDSelectorAnnotation(ref staleCRDPatchReference) Securi
 
 func (inventory *rbacCRDInventory) hasRepositoryCRDDefinition(group, plural string) bool {
 	crd, ok := inventory.crds[group+"/"+plural]
-	return ok && crd.RepositoryDefinition
+	return ok && crd.RepositoryDefinition && !crd.PluralInferred
 }
 
 func (inventory *rbacCRDInventory) hasRepositoryCRDMatchingNameSelector(selector string) bool {
