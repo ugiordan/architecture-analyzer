@@ -2811,7 +2811,7 @@ func (inventory *rbacCRDInventory) isOwnDomainGroup(group string) bool {
 	if isPlatformAPIGroup(group) {
 		return false
 	}
-	_, ok := inventory.ownDomains[apiGroupDomainSuffix(group)]
+	_, ok := inventory.ownDomains[apiGroupRegistrableDomain(group)]
 	return ok
 }
 
