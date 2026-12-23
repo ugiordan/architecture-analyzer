@@ -173,11 +173,11 @@ func extractPortConditions(content string) map[string]string {
 		// Check if this line defines a port name (inside or outside a conditional).
 		if strings.Contains(trimmed, "name:") && len(stack) > 0 {
 			// Extract the port name value (strip template directives first).
-			nameLine := goTemplateServiceRE.ReplaceAllString(trimmed, "template-value")
+			nameLine := goTemplateServiceRE.ReplaceAllString(trimmed, "__template_value__")
 			parts := strings.SplitN(nameLine, "name:", 2)
 			if len(parts) == 2 {
 				portName := strings.TrimSpace(parts[1])
-				if portName != "" && portName != "template-value" {
+				if portName != "" && portName != "__template_value__" {
 					// Use the innermost condition.
 					frame := stack[len(stack)-1]
 					if frame.inElse {
@@ -224,7 +224,7 @@ func parseTemplateServices(repoPath, fpath string) []Service {
 			trimmed == "-" {
 			return ""
 		}
-		return "template-value"
+		return "__template_value__"
 	})
 
 	docs := parseYAMLFromBytes([]byte(cleaned))
