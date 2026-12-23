@@ -200,9 +200,10 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 	if m, inc := collectGoRBACMarkerArtifacts(repoPath); len(m) > 0 || len(inc) > 0 {
 		artifacts = append(artifacts, m...)
 		for _, f := range inc {
-			inventory.crdCoverageIncomplete = true
 			inventory.rbacCoverageIncomplete = true
-			inventory.incompleteFiles = append(inventory.incompleteFiles, f)
+			incomplete := f
+			incomplete.CRDDefinitions = false
+			inventory.incompleteFiles = append(inventory.incompleteFiles, incomplete)
 		}
 	}
 	var runtimeCandidates []string
@@ -1615,7 +1616,18 @@ func collectCSVPermissionArtifacts(doc *yaml.Node, source string, traversal *yam
 func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditTraversal) []auditedRBACRule {
 	rulesNode := yamlNodeValue(roleOrPermission, "rules", traversal...)
 	var rules []auditedRBACRule
+	var t *yamlAuditTraversal
+	if len(traversal) > 0 {
+		t = traversal[0]
+	}
 	for _, ruleNode := range yamlNodeSequence(rulesNode) {
+		if t != nil {
+			t.nodes++
+			if t.nodes > maxRBACAuditYAMLNodes {
+				markYAMLTraversalIncomplete(traversal)
+				break
+			}
+		}
 		apiGroupsNode := yamlNodeValue(ruleNode, "apiGroups", traversal...)
 		apiGroups, apiGroupsLines := yamlNodeStringsWithLines(apiGroupsNode)
 		line := yamlNodeLineFromAlias(rulesNode, ruleNode)
@@ -2131,40 +2143,6 @@ func pluralizeKind(kind string) string {
 			"radius":  "radii",
 			"nucleus": "nuclei",
 		}[lower]
-	}
-	if lower == "chassis" {
-		return lower
-	}
-	if strings.HasSuffix(lower, "chassis") {
-		return lower
-	}
-	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
-		beforeY := lower[len(lower)-2]
-		if !strings.ContainsRune("aeiou", rune(beforeY)) {
-			return strings.TrimSuffix(lower, "y") + "ies"
-		}
-	}
-	if lower == "dwarf" {
-		return "dwarfs"
-	}
-	if strings.HasSuffix(lower, "dwarf") && len(lower) > len("dwarf") {
-		return lower[:len(lower)-len("dwarf")] + "dwarfs"
-	}
-	// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
-	for _, rule := range []struct{ singular, plural string }{
-		{"tive", "tives"},
-		{"eaf", "eaves"},
-		{"oaf", "oaves"},
-		{"afe", "aves"},
-		{"arf", "arves"},
-		{"rfe", "rves"},
-		{"rf", "rves"},
-		{"lf", "lves"},
-		{"fe", "ves"},
-	} {
-		if strings.HasSuffix(lower, rule.singular) {
-			return lower[:len(lower)-len(rule.singular)] + rule.plural
-		}
 	}
 	return strings.ToLower(flect.Pluralize(kind))
 }
