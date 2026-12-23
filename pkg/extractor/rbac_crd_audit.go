@@ -321,11 +321,11 @@ func incompleteAuditCoverage(source, content string) (bool, bool) {
 		return true, true
 	}
 	crdDefinitions := isKustomizationAuditFile(source) ||
-		strings.Contains(source, "/crd/") || strings.Contains(source, "/crds/") ||
+		strings.Contains("/"+source, "/crd/") || strings.Contains("/"+source, "/crds/") ||
 		strings.Contains(filepath.Base(source), "crd") ||
 		strings.Contains(content, "customresourcedefinition") ||
 		strings.Contains(content, "customresourcedefinitions:")
-	rbacArtifacts := strings.Contains(source, "/rbac/") ||
+	rbacArtifacts := strings.Contains("/"+source, "/rbac/") ||
 		strings.Contains(filepath.Base(source), "role") ||
 		strings.Contains(filepath.Base(source), "permission") ||
 		strings.Contains(filepath.Base(source), "clusterserviceversion") ||
