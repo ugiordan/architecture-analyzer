@@ -274,9 +274,10 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 	if m, inc := collectGoRBACMarkerArtifacts(repoPath); len(m) > 0 || len(inc) > 0 {
 		artifacts = append(artifacts, m...)
 		for _, f := range inc {
-			inventory.crdCoverageIncomplete = true
 			inventory.rbacCoverageIncomplete = true
-			inventory.incompleteFiles = append(inventory.incompleteFiles, f)
+			incomplete := f
+			incomplete.CRDDefinitions = false
+			inventory.incompleteFiles = append(inventory.incompleteFiles, incomplete)
 		}
 	}
 	var runtimeCandidates []string
@@ -1994,7 +1995,18 @@ func collectCSVPermissionArtifacts(doc *yaml.Node, source string, traversal *yam
 func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditTraversal) []auditedRBACRule {
 	rulesNode := yamlNodeValue(roleOrPermission, "rules", traversal...)
 	var rules []auditedRBACRule
+	var t *yamlAuditTraversal
+	if len(traversal) > 0 {
+		t = traversal[0]
+	}
 	for _, ruleNode := range yamlNodeSequence(rulesNode) {
+		if t != nil {
+			t.nodes++
+			if t.nodes > maxRBACAuditYAMLNodes {
+				t.incomplete = true
+				break
+			}
+		}
 		apiGroupsNode := yamlNodeValue(ruleNode, "apiGroups", traversal...)
 		apiGroups, apiGroupsLines, dynamicAPIGroups := yamlNodeStringsWithLines(apiGroupsNode, traversal...)
 		resourcesNode := yamlNodeValue(ruleNode, "resources", traversal...)
@@ -2434,13 +2446,7 @@ func pluralizeKind(kind string) string {
 	if strings.HasSuffix(lower, "chassis") {
 		return lower
 	}
-	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
-		beforeY := lower[len(lower)-2]
-		if !strings.ContainsRune("aeiou", rune(beforeY)) {
-			return strings.TrimSuffix(lower, "y") + "ies"
-		}
-	}
-		if lower == "dwarf" {
+	if lower == "dwarf" {
 		return "dwarfs"
 	}
 	if strings.HasSuffix(lower, "dwarf") && len(lower) > len("dwarf") {
@@ -2678,10 +2684,6 @@ func (inventory *rbacCRDInventory) addSubresource(group, resource, subresource s
 }
 
 func (inventory *rbacCRDInventory) hasSubresource(group, resource, subresource string) bool {
-	key := group + "/" + resource
-	if crd, ok := inventory.crds[key]; ok && !crd.SubresourcesKnown && crd.Rank == 1 {
-		return true
-	}
 	_, ok := inventory.subresources[group][resource][subresource]
 	return ok
 }
