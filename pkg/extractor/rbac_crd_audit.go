@@ -2001,6 +2001,18 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 		if len(apiGroupsLines) > 0 {
 			line = apiGroupsLines[0]
 		}
+		if ruleNode != nil && ruleNode.Kind == yaml.AliasNode && ruleNode.Line > 0 {
+			for i := range apiGroupsLines {
+				apiGroupsLines[i] = ruleNode.Line
+			}
+			line = ruleNode.Line
+		}
+		if rulesNode != nil && rulesNode.Kind == yaml.AliasNode && rulesNode.Line > 0 {
+			for i := range apiGroupsLines {
+				apiGroupsLines[i] = rulesNode.Line
+			}
+			line = rulesNode.Line
+		}
 		rules = append(rules, auditedRBACRule{
 			APIGroups:        apiGroups,
 			APIGroupsLine:    apiGroupsLines,
@@ -2349,12 +2361,12 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
-		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {},
 	}[lower]; ok {
 		return lower
 	}
 	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
-	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
+	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information"} {
 		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
 			return lower
 		}
