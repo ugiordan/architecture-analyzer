@@ -196,7 +196,14 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 	}
 
 	collectGoAPIsForRBACAudit(repoPath, inventory)
-	artifacts = append(artifacts, collectGoRBACMarkerArtifacts(repoPath)...)
+	if m, inc := collectGoRBACMarkerArtifacts(repoPath); len(m) > 0 || len(inc) > 0 {
+		artifacts = append(artifacts, m...)
+		for _, f := range inc {
+			inventory.crdCoverageIncomplete = true
+			inventory.rbacCoverageIncomplete = true
+			inventory.incompleteFiles = append(inventory.incompleteFiles, f)
+		}
+	}
 	var runtimeCandidates []string
 	for _, artifact := range artifacts {
 		if artifact.RuntimeCandidate {
@@ -252,8 +259,9 @@ func incompleteAuditCoverage(source, content string) (bool, bool) {
 	return crdDefinitions, rbacArtifacts
 }
 
-func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
+func collectGoRBACMarkerArtifacts(repoPath string) ([]auditedRBACArtifact, []incompleteAuditFile) {
 	var artifacts []auditedRBACArtifact
+	var incomplete []incompleteAuditFile
 	for _, path := range findGoFiles(repoPath) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -268,11 +276,25 @@ func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
 		}
 		data, err := os.ReadFile(readPath)
 		if err != nil {
+			incomplete = append(incomplete, incompleteAuditFile{
+				Source: filepath.ToSlash(relativePath(repoPath, path)),
+				CRDDefinitions: true,
+				RBACArtifacts: true,
+				Reason: "Go RBAC marker source could not be read: " + err.Error(),
+				SuppressAbsenceChecks: true,
+			})
 			continue
 		}
 		fset := token.NewFileSet()
 		parsed, err := parser.ParseFile(fset, readPath, data, parser.ParseComments)
 		if err != nil {
+			incomplete = append(incomplete, incompleteAuditFile{
+				Source: filepath.ToSlash(relativePath(repoPath, path)),
+				CRDDefinitions: true,
+				RBACArtifacts: true,
+				Reason: "Go RBAC marker source could not be parsed: " + err.Error(),
+				SuppressAbsenceChecks: true,
+			})
 			continue
 		}
 		for _, cg := range parsed.Comments {
@@ -304,7 +326,7 @@ func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
 			}
 		}
 	}
-	return artifacts
+	return artifacts, incomplete
 }
 
 type goEmbedReference struct {
@@ -1064,6 +1086,20 @@ func goNodeReferencesIdentifier(file *ast.File, node ast.Node, name string) bool
 		if found {
 			return false
 		}
+		if sel, ok := child.(*ast.SelectorExpr); ok {
+			if sel.X != nil {
+				ast.Inspect(sel.X, func(n ast.Node) bool {
+					if ident, ok := n.(*ast.Ident); ok && ident.Name == name {
+						if goIdentResolvesToPackageVar(file, ident, name) {
+							found = true
+							return false
+						}
+					}
+					return !found
+				})
+			}
+			return false
+		}
 		if call, ok := child.(*ast.CallExpr); ok {
 			cname := goCallName(call)
 			if cname == "len" || cname == "cap" || isRBACTemplateDiagnosticCall(cname) {
@@ -1732,12 +1768,16 @@ func collectGoAPIsForRBACAuditWith(
 					scope = "Namespaced"
 				}
 				position := fileSet.Position(typeSpec.Pos())
+				subresources := goCRDSubresources(markerText)
+				if isGoTypeUnservedVersion(markerText) {
+					subresources = nil
+				}
 				inventory.addCRD(auditedCRD{
 					Group:                group,
 					Plural:               plural,
 					Kind:                 typeSpec.Name.Name,
 					Scope:                scope,
-					Subresources:         goCRDSubresources(markerText),
+					Subresources:         subresources,
 					Source:               filepath.ToSlash(relativePath(repoPath, path)),
 					Line:                 position.Line,
 					Rank:                 2,
@@ -1747,6 +1787,11 @@ func collectGoAPIsForRBACAuditWith(
 			}
 		}
 	}
+}
+
+func isGoTypeUnservedVersion(markerText string) bool {
+	lower := strings.ToLower(markerText)
+	return strings.Contains(lower, "+kubebuilder:unservedversion") || strings.Contains(lower, "+kubebuilder:skipversion")
 }
 
 func markGoAPICoverageIncomplete(inventory *rbacCRDInventory, repoPath, path, reason string) {
@@ -2092,11 +2137,6 @@ func pluralizeKind(kind string) string {
 	} {
 		if strings.HasSuffix(lower, rule.singular) {
 			return lower[:len(lower)-len(rule.singular)] + rule.plural
-		}
-	}
-	for _, suffix := range []string{"x", "z", "ch", "sh"} {
-		if strings.HasSuffix(lower, suffix) {
-			return lower + "es"
 		}
 	}
 	return strings.ToLower(flect.Pluralize(kind))
