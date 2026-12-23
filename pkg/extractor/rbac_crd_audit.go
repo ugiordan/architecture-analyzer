@@ -695,10 +695,12 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 				return false
 			}
 		}
-		if lit, ok := n.(*ast.CompositeLit); ok {
-			if goCompositeRegistersEmbeddedTemplate(file, lit, embedVariable, resourceConstant, resourcePath) {
-				found = true
-				return false
+		if !inDiagnostic {
+			if lit, ok := n.(*ast.CompositeLit); ok {
+				if goCompositeRegistersEmbeddedTemplate(file, lit, embedVariable, resourceConstant, resourcePath) {
+					found = true
+					return false
+				}
 			}
 		}
 		// Recurse with correct diagnostic context.
@@ -1535,7 +1537,7 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 		}
 	case "ClusterServiceVersion":
 		prefetched := isPrefetchedManifestPath(source)
-		collectCSVOwnedCRDs(doc, source, inventory, !prefetched, traversal)
+		collectCSVOwnedCRDs(doc, source, inventory, !prefetched && !strings.HasPrefix(source, "examples/"), traversal)
 		if !prefetched {
 			*artifacts = append(*artifacts, collectCSVPermissionArtifacts(doc, source, traversal)...)
 		}
@@ -1857,7 +1859,7 @@ func rawCommentsBeforeType(file *ast.File, declaration *ast.GenDecl, typeSpec *a
 			continue
 		}
 		raw := rawCommentGroup(group)
-		if strings.Contains(raw, "+kubebuilder:object:root=true") || strings.Contains(raw, "+kubebuilder:resource:") {
+		if strings.Contains(raw, "+kubebuilder:") {
 			text.WriteString(raw)
 		}
 	}
