@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
+    <repository uri="opendatahub-io/batch-gateway">
+      <commit sha="91e130e8fe390d6a14b379b3687d7b3d13a54140"/>
+    </repository>
+    <component>batch-gateway</component>
+    <extracted>2026-12-23T05:40:23Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/clients/inference/async_inference_client_resolver_test.go" language="go">
+        <function name="migrateAsyncSQLSchema" kind="function">
+          <source line="373"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="sqlURL" type="string"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func migrateAsyncSQLSchema(t *testing.T, sqlURL string) {
+	t.Helper()
+	store, err := sqlqueue.Open(context.Background(), sqlURL, sqlqueue.WithMigrate())
+	if err != nil {
+		t.Fatalf("migrate async SQL schema: %v", err)
+	}
+	_ = store.Close()
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="scripts/migrate-redis-to-postgresql.py" language="python">
+        <function name="migrate" kind="function">
+          <source line="202"/>
+          <params>
+            <param name="client"/>
+            <param name="connection"/>
+            <param name="dry_run"/>
+            <param name="report"/>
+            <param name="clock"/>
+          </params>
+          <metrics complexity="22" lines="71"/>
+          <code><![CDATA[def migrate(client, connection, *, dry_run, report, clock=time.monotonic):
+    source = read_all(client, clock)
+    if problems := schema_problems(connection):
+        for problem in problems:
+            report(f"ERROR: {problem}")
+        report("The gateway's tables cannot hold these records; nothing was written")
+        return 1
+    if not any(source.values()):
+        report("ERROR: no batch or file records found in Redis")
+        report("Check that --redis-db matches the gateway's dbClient.redis.db; nothing was written")
+        return 1
+    rows = {"batch": [], "file": []}
+    problems = []
+    for item_type, records in source.items():
+        for key, (record, _) in records.items():
+            try:
+                rows[item_type].append(to_row(item_type, key, record))
+            except RecordError as error:
+                problems.append(str(error))
+    if problems:
+        for problem in problems:
+            report(f"ERROR: {problem}")
+        report(f"{len(problems)} record(s) cannot be copied; nothing was written")
+        return 1
+
+    # A batch still running when the old gateway stopped can never finish: the
+    # new gateway would run it again from the start, so it is left out.
+    unfinished = sorted(row["id"] for row in rows["batch"] if batch_status(row) not in TERMINAL_BATCH_STATUSES)
+    if unfinished:
+        report(f"WARNING: {len(unfinished)} batch(es) had not finished and are not copied: {', '.join(unfinished)}")
+        rows["batch"] = [row for row in rows["batch"] if batch_status(row) in TERMINAL_BATCH_STATUSES]
+
+    failed = False
+    for item_type, items in rows.items():
+        table, columns = TABLES[item_type], COLUMNS[item_type]
+        if dry_run:
+            report(f"{table}: {len(items)} record(s) in Redis; dry run, nothing written")
+            continue
+        values = ["%s::jsonb" if column in JSON_COLUMNS else "%s" for column in columns]
+        insert = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(values)}) ON CONFLICT (id) DO NOTHING"
+        # PostgreSQL compares the existing row, so jsonb equality rules apply (true is not 1, 1 is 1.0).
+        differs = f"SELECT 1 FROM {table} WHERE id = %s AND ({', '.join(columns[1:])}) IS DISTINCT FROM ({', '.join(values[1:])})"
+        copied, differing = 0, []
+        with connection.cursor() as cursor:
+            for row in items:
+                params = [row[column] for column in columns]
+                cursor.execute(insert, params)
+                if cursor.rowcount:
+                    copied += 1
+                    continue
+                cursor.execute(differs, params)
+                if cursor.fetchone():
+                    differing.append(row["id"])
+        report(f"{table}: {len(items)} in Redis, {copied} copied, {len(items) - copied} already in PostgreSQL")
+        if differing:
+            failed = True
+            report(f"ERROR: {table}: {len(differing)} existing row(s) differ from Redis and were left as they are: {', '.join(sorted(differing)[:10])}")
+    if failed:
+        connection.rollback()
+        report("Nothing was written")
+        return 1
+    if not dry_run:
+        after = read_all(client, clock)
+        changed = changed_since(source, after, clock())
+        if changed:
+            connection.rollback()
+            report(f"ERROR: {len(changed)} record(s) in Redis changed while they were being copied, so the gateway is still running: {', '.join(sorted(changed)[:10])}")
+            report("Stop the API server, processor and garbage collector, then run this again; nothing was written")
+            return 1
+    connection.commit()
+    return 0]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_resolver_test.go" line="345" resolved="false"/>
+        <to function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_resolver_test.go" line="373"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrate" file="scripts/migrate-redis-to-postgresql.py" line="302" resolved="false"/>
+        <to function="migrate" file="scripts/migrate-redis-to-postgresql.py" line="202"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_integration_test.go" line="347" resolved="false"/>
+        <to function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_resolver_test.go" line="373"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrate.migrate" file="scripts/test_migrate_redis_to_postgresql.py" line="144" resolved="false"/>
+        <to function="migrate" file="scripts/migrate-redis-to-postgresql.py" line="202"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_integration_test.go" line="574" resolved="false"/>
+        <to function="migrateAsyncSQLSchema" file="pkg/clients/inference/async_inference_client_resolver_test.go" line="373"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

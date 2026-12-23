@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/ingress/ingress_reconciler.go" language="go">
+        <function name="NewIngressReconciler" kind="function">
+          <source line="68"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="clientset" type="kubernetes.Interface"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="ingressConfig" type="*v1beta1.IngressConfig"/>
+            <param name="isvcConfig" type="*v1beta1.InferenceServicesConfig"/>
+            <param name="isVirtualServiceAvailable" type="bool"/>
+          </params>
+          <metrics complexity="1" lines="13"/>
+          <code><![CDATA[func NewIngressReconciler(client client.Client, clientset kubernetes.Interface, scheme *runtime.Scheme,
+	ingressConfig *v1beta1.IngressConfig, isvcConfig *v1beta1.InferenceServicesConfig,
+	isVirtualServiceAvailable bool,
+) *IngressReconciler {
+	return &IngressReconciler{
+		client:                    client,
+		clientset:                 clientset,
+		scheme:                    scheme,
+		ingressConfig:             ingressConfig,
+		isvcConfig:                isvcConfig,
+		isVirtualServiceAvailable: isVirtualServiceAvailable,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="82"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="6" lines="46"/>
+          <code><![CDATA[func (ir *IngressReconciler) Reconcile(ctx context.Context, isvc *v1beta1.InferenceService) (ctrl.Result, error) {
+	disableIstioVirtualHost := ir.ingressConfig.DisableIstioVirtualHost
+
+	if err := ir.reconcileVirtualService(ctx, isvc); err != nil {
+		return ctrl.Result{}, errors.Wrapf(err, "fails to reconcile virtual service")
+	}
+	// Create external service which points to local gateway
+	if err := ir.reconcileExternalService(ctx, isvc, ir.ingressConfig); err != nil {
+		return ctrl.Result{}, errors.Wrapf(err, "fails to reconcile external name service")
+	}
+
+	if utils.GetForceStopRuntime(isvc) {
+		isvc.Status.SetCondition(v1beta1.IngressReady, &apis.Condition{
+			Type:   v1beta1.IngressReady,
+			Status: corev1.ConditionFalse,
+			Reason: v1beta1.StoppedISVCReason,
+		})
+
+		return ctrl.Result{}, nil
+	}
+
+	serviceHost := getServiceHost(isvc)
+	serviceUrl := getServiceUrl(isvc, ir.ingressConfig)
+	if serviceHost == "" || serviceUrl == "" {
+		log.Info("service host and serviceurl are empty, skipping updating the inference service")
+		return ctrl.Result{}, nil
+	}
+
+	if url, err := apis.ParseURL(serviceUrl); err == nil {
+		isvc.Status.URL = url
+		hostPrefix := getHostPrefix(isvc, disableIstioVirtualHost)
+		isvc.Status.Address = &duckv1.Addressable{
+			URL: &apis.URL{
+				Host:   network.GetServiceHostname(hostPrefix, isvc.Namespace),
+				Scheme: "https",
+			},
+		}
+		isvc.Status.SetCondition(v1beta1.IngressReady, &apis.Condition{
+			Type:   v1beta1.IngressReady,
+			Status: corev1.ConditionTrue,
+		})
+		return ctrl.Result{}, nil
+	} else {
+		return ctrl.Result{}, errors.Wrapf(err, "fails to parse service url")
+	}
+}]]></code>
+        </function>
+        <function name="reconcileVirtualService" kind="function">
+          <source line="237"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="14" lines="66"/>
+          <code><![CDATA[func (ir *IngressReconciler) reconcileVirtualService(ctx context.Context, isvc *v1beta1.InferenceService) error {
+	disableIstioVirtualHost := ir.ingressConfig.DisableIstioVirtualHost
+
+	// If Istio VirtualService CRD is not present in the cluster, gracefully skip VirtualService reconciliation.
+	// This allows KServe to operate with non-Istio network layers (e.g., Kourier) without failing.
+	if !ir.isVirtualServiceAvailable {
+		return nil
+	}
+
+	domainList := getDomainList(ctx, ir.clientset)
+	desiredIngress := createIngress(isvc, ir.ingressConfig, domainList, ir.isvcConfig) // actually the virtual service
+
+	existing := &istioclientv1beta1.VirtualService{}
+	getExistingErr := ir.client.Get(ctx, types.NamespacedName{Name: isvc.Name, Namespace: isvc.Namespace}, existing)
+
+	if !utils.GetForceStopRuntime(isvc) {
+		// When Istio virtual host is disabled, we return the underlying component url.
+		// When Istio virtual host is enabled. we return the url using inference service virtual host name and redirect to the corresponding transformer, predictor or explainer url.
+		if !disableIstioVirtualHost {
+			if desiredIngress == nil {
+				return nil
+			}
+
+			if err := controllerutil.SetControllerReference(isvc, desiredIngress, ir.scheme); err != nil {
+				return errors.Wrapf(err, "fails to set owner reference for ingress")
+			}
+
+			if getExistingErr != nil {
+				if apierr.IsNotFound(getExistingErr) {
+					log.Info("Creating Ingress for isvc", "namespace", desiredIngress.Namespace, "name", desiredIngress.Name)
+					if err := ir.client.Create(ctx, desiredIngress); err != nil {
+						log.Error(err, "Failed to create ingress", "namespace", desiredIngress.Namespace, "name", desiredIngress.Name)
+						return err
+					}
+				}
+			} else {
+				if !routeSemanticEquals(desiredIngress, existing) {
+					deepCopy := existing.DeepCopy()
+					deepCopy.Spec = *desiredIngress.Spec.DeepCopy()
+					deepCopy.Annotations = desiredIngress.Annotations
+					deepCopy.Labels = desiredIngress.Labels
+					log.Info("Update Ingress for isvc", "namespace", desiredIngress.Namespace, "name", desiredIngress.Name)
+					if err := ir.client.Update(ctx, deepCopy); err != nil {
+						log.Error(err, "Failed to update ingress", "namespace", desiredIngress.Namespace, "name", desiredIngress.Name)
+						return err
+					}
+				}
+			}
+		}
+	} else {
+		// Delete the virtualservice
+		if getExistingErr == nil {
+			// Make sure that we only delete virtual services owned by the isvc
+			if existing.OwnerReferences[0].UID == isvc.UID {
+				log.Info("The InferenceService ", isvc.Name, " is marked as stopped — delete its associated VirtualService")
+				if err := ir.client.Delete(ctx, existing); err != nil {
+					return err
+				}
+			}
+		} else if !apierr.IsNotFound(getExistingErr) {
+			return getExistingErr
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileExternalService" kind="function">
+          <source line="304"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="config" type="*v1beta1.IngressConfig"/>
+          </params>
+          <metrics complexity="19" lines="91"/>
+          <code><![CDATA[func (ir *IngressReconciler) reconcileExternalService(ctx context.Context, isvc *v1beta1.InferenceService, config *v1beta1.IngressConfig) error {
+	disableIstioVirtualHost := ir.ingressConfig.DisableIstioVirtualHost
+
+	desired := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      isvc.Name,
+			Namespace: isvc.Namespace,
+			Labels: map[string]string{
+				constants.KServeManagedLabelKey: constants.KServeManagedLabelValue,
+			},
+		},
+		Spec: corev1.ServiceSpec{
+			ExternalName:    config.LocalGatewayServiceName,
+			Type:            corev1.ServiceTypeExternalName,
+			SessionAffinity: corev1.ServiceAffinityNone,
+		},
+	}
+
+	existing := &corev1.Service{}
+	getExistingErr := ir.client.Get(ctx, types.NamespacedName{Name: isvc.Name, Namespace: isvc.Namespace}, existing)
+
+	if err := controllerutil.SetControllerReference(isvc, desired, ir.scheme); err != nil {
+		return err
+	}
+
+	if !utils.GetForceStopRuntime(isvc) {
+		// When Istio virtual host is disabled, we return the underlying component url.
+		// When Istio virtual host is enabled. we return the url using inference service virtual host name and redirect to the corresponding transformer, predictor or explainer url.
+		if !disableIstioVirtualHost {
+			// Create service if does not exist
+			if getExistingErr != nil {
+				if apierr.IsNotFound(getExistingErr) {
+					log.Info("Creating external name service", "namespace", desired.Namespace, "name", desired.Name)
+					return ir.client.Create(ctx, desired)
+				}
+				return getExistingErr
+			}
+
+			// Return if no differences to reconcile.
+			// DeepDerivative treats zero/nil fields in desired as "don't care",
+			// so server-populated metadata fields on existing don't cause false diffs.
+			if equality.Semantic.DeepDerivative(desired, existing) {
+				return nil
+			}
+
+			// Reconcile differences and update
+			diff, err := kmp.SafeDiff(desired.Spec, existing.Spec)
+			if err != nil {
+				return errors.Wrapf(err, "failed to diff external name service")
+			}
+			log.Info("Reconciling external service diff (-desired, +observed):", "diff", diff)
+			log.Info("Updating external service", "namespace", existing.Namespace, "name", existing.Name)
+			existing.Spec = desired.Spec
+			if desired.Labels != nil {
+				if existing.Labels == nil {
+					existing.Labels = make(map[string]string)
+				}
+				for k, v := range desired.Labels {
+					existing.Labels[k] = v
+				}
+			}
+			if desired.Annotations != nil {
+				if existing.Annotations == nil {
+					existing.Annotations = make(map[string]string)
+				}
+				for k, v := range desired.Annotations {
+					existing.Annotations[k] = v
+				}
+			}
+			err = ir.client.Update(ctx, existing)
+			if err != nil {
+				return errors.Wrapf(err, "fails to update external name service")
+			}
+		}
+	} else {
+		// Delete the service
+		if getExistingErr == nil {
+			// Make sure that we only delete services owned by the isvc
+			if ctrl := metav1.GetControllerOf(existing); ctrl != nil && ctrl.UID == isvc.UID {
+				log.Info("The InferenceService ", isvc.Name, " is marked as stopped — delete its associated Service")
+				if err := ir.client.Delete(ctx, existing); err != nil {
+					return err
+				}
+			}
+		} else if !apierr.IsNotFound(getExistingErr) {
+			return getExistingErr
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

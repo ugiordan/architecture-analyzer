@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
+    <repository uri="opendatahub-io/odh-model-controller">
+      <commit sha="b2801b8e25cc49f2d6358d42e3e0ef14d8183003"/>
+    </repository>
+    <component>odh-model-controller</component>
+    <extracted>2026-12-23T05:36:58Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <resource kind="NetworkPolicy" name="model-serving-api-allow-ingress">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 1 ingress, 1 egress, 1 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="8443/TCP,8080/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="odh-model-controller-webhook-allow-ingress">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:policy-group.network.openshift.io/host-network=;pod:*" ports="9443/TCP,8081/TCP"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring;pod:*" ports="8443/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+      </resource>
+    </layer>
+  </body>
+</srclang>

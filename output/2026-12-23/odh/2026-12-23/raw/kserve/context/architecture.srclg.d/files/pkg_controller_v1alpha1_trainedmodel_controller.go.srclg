@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/trainedmodel/controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="74"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="16" lines="84"/>
+          <code><![CDATA[func (r *TrainedModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Fetch the TrainedModel instance
+	tm := &v1alpha1.TrainedModel{}
+	if err := r.Get(ctx, req.NamespacedName, tm); err != nil {
+		if errors.IsNotFound(err) {
+			// Object not found, return.  Created objects are automatically garbage collected.
+			// For additional cleanup logic use finalizers.
+			return reconcile.Result{}, nil
+		}
+		return reconcile.Result{}, err
+	}
+
+	// If the parent InferenceService does not exists, delete the trainedmodel
+	isvc := &v1beta1.InferenceService{}
+	if err := r.Get(ctx, types.NamespacedName{Namespace: req.Namespace, Name: tm.Spec.InferenceService}, isvc); err != nil {
+		if errors.IsNotFound(err) {
+			log.Info("Parent InferenceService does not exists, deleting TrainedModel", "TrainedModel", tm.Name, "InferenceService", isvc.Name)
+			if err := r.Delete(ctx, tm); err != nil {
+				log.Error(err, "Error deleting resource")
+				return reconcile.Result{}, err
+			}
+			return reconcile.Result{}, nil
+		}
+		return reconcile.Result{}, err
+	}
+
+	// Add parent InferenceService's name to TrainedModel's label
+	if tm.Labels == nil {
+		tm.Labels = make(map[string]string)
+	}
+	tm.Labels[constants.ParentInferenceServiceLabel] = isvc.Name
+
+	// Use finalizer to handle TrainedModel deletion properly
+	// When a TrainedModel object is being deleted it should
+	// 1) Get its parent InferenceService
+	// 2) Find its parent InferenceService model configmap
+	// 3) Remove itself from the model configmap
+	tmFinalizerName := "trainedmodel.finalizer"
+
+	// examine DeletionTimestamp to determine if object is under deletion
+	if tm.DeletionTimestamp.IsZero() {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer and update the object. This is equivalent
+		// registering our finalizer.
+		if !utils.Includes(tm.GetFinalizers(), tmFinalizerName) {
+			tm.SetFinalizers(append(tm.GetFinalizers(), tmFinalizerName))
+			if err := r.Update(ctx, tm); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	} else {
+		// The object is being deleted
+		if utils.Includes(tm.GetFinalizers(), tmFinalizerName) {
+			// reconcile configmap to remove the model
+			if err := r.ModelConfigReconciler.Reconcile(ctx, req, tm); err != nil {
+				return reconcile.Result{}, err
+			}
+			// remove our finalizer from the list and update it.
+			tm.SetFinalizers(utils.RemoveString(tm.GetFinalizers(), tmFinalizerName))
+			if err := r.Update(ctx, tm); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+
+		// Stop reconciliation as the item is being deleted
+		return ctrl.Result{}, nil
+	}
+
+	// Check inferenceserviceready, and memoryavailability
+	if err := r.updateConditions(ctx, req, tm); err != nil {
+		return reconcile.Result{}, err
+	}
+
+	// update URL and Address of TrainedModel
+	if err := r.updateStatus(ctx, req, tm); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Reconcile modelconfig to add this TrainedModel to its parent InferenceService's configmap
+	if err := r.ModelConfigReconciler.Reconcile(ctx, req, tm); err != nil {
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

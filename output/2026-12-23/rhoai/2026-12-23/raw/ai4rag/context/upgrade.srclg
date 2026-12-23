@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 06e01884ef04c6d9209f6f51ae18417de9e5fd7b</producer>
+    <repository uri="IBM/ai4rag">
+      <commit sha="ec808a239c562b41ded74798333de6568dacfa84"/>
+    </repository>
+    <component>ai4rag</component>
+    <extracted>2026-12-23T05:41:20Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="ai4rag/utils/data/_extraction_pool.py" language="python">
+        <function name="convert" kind="method">
+          <source line="126"/>
+          <receiver type="ConversionPool"/>
+          <params>
+            <param name="documents"/>
+            <param name="output_dir"/>
+          </params>
+          <metrics complexity="6" lines="27"/>
+          <code><![CDATA[    def convert(self, documents: list[tuple[Path, str]], output_dir: Path) -> Iterator[tuple[Path, bool, str | None]]:
+        """Convert a batch, allowing one memory-related pool restart per run.
+
+        Completed results are removed before yielding so restarting the pool
+        retries only unfinished documents, including interrupted conversions.
+        """
+        if self._closed or not self.workers:
+            raise RuntimeError("Text extraction conversion requires a running worker pool.")
+        remaining = list(documents)
+        while True:
+            try:
+                yield from self._convert(remaining, output_dir)
+                return
+            except _WorkerMemoryError as exc:
+                if self._memory_recovery_used:
+                    raise RuntimeError(f"{exc} Text extraction exhausted its single memory-recovery attempt.") from exc
+                self._memory_recovery_used = True
+                _logger.warning(
+                    "%s Restarting the conversion pool once and retrying %d unfinished document(s).",
+                    exc,
+                    len(remaining),
+                )
+                # Reap the entire old pool before loading replacement model copies.
+                if not self._close(graceful=False, primary_error=exc):
+                    raise
+                self.workers.clear()
+                self._start()]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert" kind="method">
+          <source line="154"/>
+          <receiver type="ConversionPool"/>
+          <params>
+            <param name="remaining"/>
+            <param name="output_dir"/>
+          </params>
+          <metrics complexity="7" lines="17"/>
+          <code><![CDATA[    def _convert(self, remaining: list[tuple[Path, str]], output_dir: Path) -> Iterator[tuple[Path, bool, str | None]]:
+        """Consume one attempt, removing acknowledged tasks from ``remaining``."""
+        pending = iter(list(remaining))
+        active: list[_Worker] = []
+        for worker in self.workers:
+            if self._submit(worker, pending, output_dir):
+                active.append(worker)
+        while active:
+            for worker, message in self._responses(active, "conversion"):
+                if not isinstance(message, list) or len(message) != 2 or not isinstance(message[0], bool):
+                    raise RuntimeError(f"Invalid text extraction worker result: {message!r}")
+                path, _key = worker.task
+                remaining.remove(worker.task)
+                worker.task = None
+                yield path, message[0], message[1]
+                if not self._submit(worker, pending, output_dir):
+                    active.remove(worker)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="dev_utils/file_store.py" language="python">
+        <function name="_convert_batch_as_docling" kind="method">
+          <source line="187"/>
+          <receiver type="FileStore"/>
+          <params>
+            <param name="filepaths"/>
+          </params>
+          <metrics complexity="10" lines="46"/>
+          <code><![CDATA[    def _convert_batch_as_docling(self, filepaths: list[Path]) -> list[DoclingDocument]:
+        """Convert multiple files to ``DoclingDocument`` objects.
+
+        Checks the JSON cache first; only files without a cached representation
+        are sent through the docling converter.
+        """
+        if not filepaths:
+            return []
+
+        cached: dict[str, DoclingDocument] = {}
+        to_convert: list[Path] = []
+
+        for fp in filepaths:
+            doc = self._load_from_cache(fp)
+            if doc is not None:
+                cached[str(fp)] = doc
+            else:
+                to_convert.append(fp)
+
+        if to_convert:
+            logger.info("Converting %d file(s) (cache hit for %d)", len(to_convert), len(cached))
+        elif cached:
+            logger.info("All %d file(s) loaded from cache", len(cached))
+
+        results: list[DoclingDocument] = []
+        try:
+            for conv_result in self._converter.convert_all(to_convert, raises_on_error=False):
+                filepath = Path(conv_result.input.file)
+                if conv_result.errors:
+                    error_msgs = "; ".join(e.error_message for e in conv_result.errors)
+                    raise FileStoreException(f"Failed to convert file: {filepath.name}: {error_msgs}")
+
+                doc = conv_result.document
+                doc.name = filepath.name
+
+                self._save_markdown(filepath, doc.export_to_markdown())
+                self._save_to_cache(filepath, doc)
+                results.append(doc)
+        except FileStoreException:
+            raise
+        except Exception as exc:
+            raise FileStoreException("Failed to convert files") from exc
+
+        converted_by_name = {r.name: r for r in results}
+        ordered = [cached.get(str(fp)) or converted_by_name[fp.name] for fp in filepaths]
+        return ordered]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="self._convert" file="ai4rag/utils/data/_extraction_pool.py" line="137" resolved="false"/>
+        <to function="_convert" file="ai4rag/utils/data/_extraction_pool.py" line="154"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_batch_as_docling" file="dev_utils/file_store.py" line="140" resolved="false"/>
+        <to function="_convert_batch_as_docling" file="dev_utils/file_store.py" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="process_pool.convert" file="ai4rag/utils/data/text_extraction.py" line="503" resolved="false"/>
+        <to function="convert" file="ai4rag/utils/data/_extraction_pool.py" line="126"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_batch_as_docling" file="dev_utils/file_store.py" line="146" resolved="false"/>
+        <to function="_convert_batch_as_docling" file="dev_utils/file_store.py" line="187"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="converter.convert" file="ai4rag/utils/data/text_extraction.py" line="937" resolved="false"/>
+        <to function="convert" file="ai4rag/utils/data/_extraction_pool.py" line="126"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
