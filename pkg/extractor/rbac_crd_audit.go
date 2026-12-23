@@ -44,6 +44,7 @@ type auditedCRD struct {
 	Kind                 string
 	Scope                string
 	Subresources         []string
+	SubresourcesKnown    bool
 	Source               string
 	Line                 int
 	Rank                 int
@@ -1523,6 +1524,7 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 				Kind:                 crdKind,
 				Scope:                scope,
 				Subresources:         yamlCRDSubresources(spec, traversal),
+				SubresourcesKnown:    true,
 				Source:               source,
 				Line:                 line,
 				Rank:                 3,
@@ -1574,13 +1576,14 @@ func collectCSVOwnedCRDs(doc *yaml.Node, source string, inventory *rbacCRDInvent
 			continue
 		}
 		inventory.addCRD(auditedCRD{
-			Group:       group,
-			Plural:      plural,
-			Kind:        yamlNodeString(yamlNodeValue(item, "kind", traversal)),
-			Source:      source,
-			Line:        yamlNodeLine(nameNode, yamlNodeLine(item)),
-			Rank:        1,
-			OwnedByRepo: ownedByRepo,
+			Group:             group,
+			Plural:            plural,
+			Kind:              yamlNodeString(yamlNodeValue(item, "kind", traversal)),
+			Source:            source,
+			Line:              yamlNodeLine(nameNode, yamlNodeLine(item)),
+			Rank:              1,
+			SubresourcesKnown: false,
+			OwnedByRepo:       ownedByRepo,
 		})
 	}
 }
@@ -2133,9 +2136,6 @@ func pluralizeKind(kind string) string {
 	if strings.HasSuffix(lower, "chassis") {
 		return lower
 	}
-	if strings.HasSuffix(lower, "sis") {
-		return lower[:len(lower)-2] + "es"
-	}
 	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
 		beforeY := lower[len(lower)-2]
 		if !strings.ContainsRune("aeiou", rune(beforeY)) {
@@ -2233,10 +2233,12 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 	if previous.RepositoryDefinition != crd.RepositoryDefinition {
 		if crd.RepositoryDefinition {
 			crd.OwnedByRepo = ownedByRepo
+			crd.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			inventory.crds[key] = crd
 			inventory.setCRDSubresources(crd)
 		} else {
 			previous.OwnedByRepo = ownedByRepo
+			previous.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			inventory.crds[key] = previous
 			inventory.setCRDSubresources(previous)
 		}
@@ -2248,12 +2250,14 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 			previous.Scope = crd.Scope
 		}
 		previous.OwnedByRepo = ownedByRepo
+		previous.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 		inventory.crds[key] = previous
 		inventory.setCRDSubresources(previous)
 	case previous.Rank == crd.Rank:
 		merged := mergeUniqueStrings(previous.Subresources, crd.Subresources)
 		if previous.Source <= crd.Source {
 			previous.Subresources = merged
+			previous.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			if previous.Scope == "" {
 				previous.Scope = crd.Scope
 			}
@@ -2262,6 +2266,7 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 			inventory.setCRDSubresources(previous)
 		} else {
 			crd.Subresources = merged
+			crd.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			if crd.Scope == "" {
 				crd.Scope = previous.Scope
 			}
@@ -2271,6 +2276,7 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 		}
 	default:
 		crd.OwnedByRepo = ownedByRepo
+		crd.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 		if crd.Scope == "" {
 			crd.Scope = previous.Scope
 		}
@@ -2323,6 +2329,10 @@ func (inventory *rbacCRDInventory) addSubresource(group, resource, subresource s
 }
 
 func (inventory *rbacCRDInventory) hasSubresource(group, resource, subresource string) bool {
+	key := group + "/" + resource
+	if crd, ok := inventory.crds[key]; ok && !crd.SubresourcesKnown && crd.Rank == 1 {
+		return true
+	}
 	_, ok := inventory.subresources[group][resource][subresource]
 	return ok
 }
