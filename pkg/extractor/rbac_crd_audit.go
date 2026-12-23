@@ -1604,6 +1604,12 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 			}
 			line = ruleNode.Line
 		}
+		if rulesNode != nil && rulesNode.Kind == yaml.AliasNode && rulesNode.Line > 0 {
+			for i := range apiGroupsLines {
+				apiGroupsLines[i] = rulesNode.Line
+			}
+			line = rulesNode.Line
+		}
 		rules = append(rules, auditedRBACRule{
 			APIGroups:     apiGroups,
 			APIGroupsLine: apiGroupsLines,
@@ -2041,12 +2047,12 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
-		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {},
 	}[lower]; ok {
 		return lower
 	}
 	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
-	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
+	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information"} {
 		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
 			return lower
 		}
@@ -2147,16 +2153,42 @@ func isListWrapperType(typeSpec *ast.TypeSpec) bool {
 	if !ok || st.Fields == nil {
 		return false
 	}
+	hasItems := false
+	hasListMeta := false
+	hasObjectMeta := false
 	for _, field := range st.Fields.List {
-		for _, name := range field.Names {
-			if name.Name == "Items" {
-				if _, ok := field.Type.(*ast.ArrayType); ok {
-					return true
+		if len(field.Names) == 0 {
+			typeName := ""
+			switch ft := field.Type.(type) {
+			case *ast.Ident:
+				typeName = ft.Name
+			case *ast.SelectorExpr:
+				if ft.Sel != nil {
+					typeName = ft.Sel.Name
+				}
+			}
+			if typeName == "ListMeta" {
+				hasListMeta = true
+			} else if typeName == "ObjectMeta" {
+				hasObjectMeta = true
+			}
+		} else {
+			for _, name := range field.Names {
+				if name.Name == "Items" {
+					if _, ok := field.Type.(*ast.ArrayType); ok {
+						hasItems = true
+					}
 				}
 			}
 		}
 	}
-	return false
+	if hasListMeta && hasItems {
+		return true
+	}
+	if hasObjectMeta {
+		return false
+	}
+	return hasItems && hasListMeta
 }
 
 func (inventory *rbacCRDInventory) addGroup(group string) {
