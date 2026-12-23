@@ -2198,6 +2198,12 @@ func pluralizeKind(kind string) string {
 	}[lower]; ok {
 		return lower
 	}
+	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
+	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "buffalo", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
+		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
+			return lower
+		}
+	}
 	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
 	// Keep in sync with controller-gen v0.17.3 expectations. Must run before lowercasing
 	// specific checks to respect explicit resource:path overrides handled by caller.
