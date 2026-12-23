@@ -17,6 +17,8 @@ import (
 	"strings"
 	"unicode"
 
+	"sync"
+
 	"github.com/gobuffalo/flect"
 	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
@@ -35,7 +37,7 @@ var (
 	apiGroupMarkerRE       = regexp.MustCompile(`\+groupName\s*=\s*([A-Za-z0-9.-]+)`)
 	apiGroupValueRE        = regexp.MustCompile(`Group\s*:\s*"([A-Za-z0-9.-]+)"`)
 	groupNameValueRE       = regexp.MustCompile(`GroupName\s*=\s*"([A-Za-z0-9.-]+)"`)
-	kubebuilderAuditRBACRE = regexp.MustCompile(`//\s*\+kubebuilder:rbac:(.+)`)
+	kubebuilderAuditRBACRE = regexp.MustCompile(`^//\s*\+kubebuilder:rbac:(.+)`)
 )
 
 type auditedCRD struct {
@@ -1364,7 +1366,7 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 		if isYAML {
 			// Hidden files/dirs normally excluded, but include if selected by go:embed all: pattern
 			rel := filepath.ToSlash(relativePath(root, path))
-			if strings.HasPrefix(entry.Name(), ".") || strings.Contains(rel, "/.") {
+			if strings.HasPrefix(rel, ".") || strings.HasPrefix(entry.Name(), ".") || strings.Contains(rel, "/.") {
 				if !isHiddenPathEmbedSelected(root, path) {
 					return nil
 				}
@@ -1387,12 +1389,30 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 }
 
 
+var cachedEmbedPatterns []string
+var cachedEmbedPatternsOnce sync.Once
+
 func isHiddenPathEmbedSelected(root, filePath string) bool {
 	rel, err := filepath.Rel(root, filePath)
 	if err != nil {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
+	patterns := getCachedEmbedPatterns(root)
+	if len(patterns) > 0 {
+		for _, pat := range patterns {
+			if ok, _ := path.Match(pat, rel); ok {
+				return true
+			}
+			if matched, _ := filepath.Match(pat, rel); matched {
+				return true
+			}
+			if rel == pat || strings.HasPrefix(rel, pat+"/") {
+				return true
+			}
+		}
+		return false
+	}
 	goFiles := findGoFiles(root)
 	for _, gf := range goFiles {
 		gfAbs := gf
@@ -1471,6 +1491,10 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		}
 	}
 	return false
+}
+
+func getCachedEmbedPatterns(root string) []string {
+	return nil
 }
 
 func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool) {
