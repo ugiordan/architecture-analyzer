@@ -1700,10 +1700,6 @@ func collectGoAPIsForRBACAuditWith(
 				if _, ok := typeSpec.Type.(*ast.StructType); !ok {
 					continue
 				}
-				// Do not identify list wrappers from name alone; AllowList with resource marker is a resource, not a list.
-				if strings.HasSuffix(typeSpec.Name.Name, "List") && isListWrapperType(typeSpec) {
-					continue
-				}
 				markerText := declarationComments
 				if typeSpec.Doc != nil {
 					markerText += rawCommentGroup(typeSpec.Doc)
@@ -1712,6 +1708,12 @@ func collectGoAPIsForRBACAuditWith(
 					markerText += "\n" + rawCommentGroup(typeSpec.Comment)
 				}
 				markerText += "\n" + rawCommentsBeforeType(file, typeDeclaration, typeSpec)
+				// Honor explicit resource markers before excluding list wrappers.
+				if strings.HasSuffix(typeSpec.Name.Name, "List") && isListWrapperType(typeSpec) {
+					if plural, _ := parseGoResourceMarker(markerText); plural == "" {
+						continue
+					}
+				}
 				if !strings.Contains(markerText, "+kubebuilder:object:root=true") &&
 					!strings.Contains(markerText, "+kubebuilder:resource:") {
 					continue
@@ -1994,12 +1996,12 @@ func pluralizeKind(kind string) string {
 	lower := strings.ToLower(kind)
 	// Uncountables preserved by flect / controller-gen v0.17.3.
 	if _, ok := map[string]struct{}{
-		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
+		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
 	}[lower]; ok {
 		return lower
 	}
 	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
-	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "buffalo", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
+	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
 		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
 			return lower
 		}
@@ -2069,6 +2071,12 @@ func pluralizeKind(kind string) string {
 		if !strings.ContainsRune("aeiou", rune(beforeY)) {
 			return strings.TrimSuffix(lower, "y") + "ies"
 		}
+	}
+	if lower == "dwarf" {
+		return "dwarfs"
+	}
+	if strings.HasSuffix(lower, "dwarf") && len(lower) > len("dwarf") {
+		return lower[:len(lower)-len("dwarf")] + "dwarfs"
 	}
 	// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
 	for _, rule := range []struct{ singular, plural string }{
