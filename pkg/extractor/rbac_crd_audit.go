@@ -377,9 +377,9 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 			continue
 		}
 		content := string(data)
-		contents[path] = content
-		packageDir := filepath.Dir(path)
-		filesByPackage[packageDir] = append(filesByPackage[packageDir], path)
+		contents[readPath] = content
+		packageDir := filepath.Dir(readPath)
+		filesByPackage[packageDir] = append(filesByPackage[packageDir], readPath)
 		lines := strings.Split(content, "\n")
 		for lineIndex, line := range lines {
 			line = strings.TrimSpace(line)
@@ -403,7 +403,7 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 						relative := filepath.ToSlash(relativePath(root, embedded))
 						if candidateSet[relative] {
 							embedFiles[relative] = append(embedFiles[relative], goEmbedReference{
-								Source:   path,
+								Source:   readPath,
 								Variable: variable,
 							})
 						}
