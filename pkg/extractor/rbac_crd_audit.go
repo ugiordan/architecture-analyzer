@@ -2153,9 +2153,6 @@ func isListWrapperType(typeSpec *ast.TypeSpec) bool {
 	if !ok || st.Fields == nil {
 		return false
 	}
-	hasItems := false
-	hasListMeta := false
-	hasObjectMeta := false
 	for _, field := range st.Fields.List {
 		if len(field.Names) == 0 {
 			typeName := ""
@@ -2167,28 +2164,21 @@ func isListWrapperType(typeSpec *ast.TypeSpec) bool {
 					typeName = ft.Sel.Name
 				}
 			}
-			if typeName == "ListMeta" {
-				hasListMeta = true
-			} else if typeName == "ObjectMeta" {
-				hasObjectMeta = true
+			if typeName == "ObjectMeta" {
+				return false
 			}
-		} else {
-			for _, name := range field.Names {
-				if name.Name == "Items" {
-					if _, ok := field.Type.(*ast.ArrayType); ok {
-						hasItems = true
-					}
+		}
+	}
+	for _, field := range st.Fields.List {
+		for _, name := range field.Names {
+			if name.Name == "Items" {
+				if _, ok := field.Type.(*ast.ArrayType); ok {
+					return true
 				}
 			}
 		}
 	}
-	if hasListMeta && hasItems {
-		return true
-	}
-	if hasObjectMeta {
-		return false
-	}
-	return hasItems && hasListMeta
+	return false
 }
 
 func (inventory *rbacCRDInventory) addGroup(group string) {
