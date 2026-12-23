@@ -97,7 +97,7 @@ func isTemplateItem(v string) bool {
 	if v == "" {
 		return false
 	}
-	if v == "template-value" {
+	if v == "__template_value__" {
 		return true
 	}
 	if strings.Contains(v, "$(") {

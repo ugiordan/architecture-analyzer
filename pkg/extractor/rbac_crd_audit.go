@@ -2110,6 +2110,9 @@ func pluralizeKind(kind string) string {
 	if lower == "chassis" {
 		return lower
 	}
+	if strings.HasSuffix(lower, "chassis") {
+		return lower
+	}
 	if strings.HasSuffix(lower, "sis") {
 		return lower[:len(lower)-2] + "es"
 	}
@@ -2549,7 +2552,7 @@ func (inventory *rbacCRDInventory) groupHasRBACResource(group string, resources 
 }
 
 func isDynamicRBACTemplateValue(value string) bool {
-	return strings.Contains(value, "template-value")
+	return strings.Contains(value, "__template_value__")
 }
 
 func containsDynamicRBACTemplateValue(values []string) bool {
