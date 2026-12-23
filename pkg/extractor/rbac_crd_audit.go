@@ -16,6 +16,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/gobuffalo/flect"
 	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
 )
@@ -345,30 +346,38 @@ func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
 		if err != nil {
 			continue
 		}
-		for lineNo, line := range strings.Split(string(data), "\n") {
-			match := kubebuilderAuditRBACRE.FindStringSubmatch(line)
-			if len(match) < 2 {
-				continue
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, readPath, data, parser.ParseComments)
+		if err != nil {
+			continue
+		}
+		for _, cg := range parsed.Comments {
+			for _, c := range cg.List {
+				match := kubebuilderAuditRBACRE.FindStringSubmatch(c.Text)
+				if len(match) < 2 {
+					continue
+				}
+				lineNo := fset.Position(c.Pos()).Line
+				fields := parseKubebuilderMarker(match[1])
+				groups := normalizeMarkerValues(fields["groups"])
+				resources := normalizeMarkerValues(fields["resources"])
+				if len(groups) == 0 {
+					continue
+				}
+				artifacts = append(artifacts, auditedRBACArtifact{
+					Name:   "kubebuilder RBAC marker",
+					Kind:   "Kubebuilder RBAC marker",
+					Source: filepath.ToSlash(relativePath(repoPath, path)),
+					Line:   lineNo,
+					Rules: []auditedRBACRule{{
+						APIGroups:     groups,
+						APIGroupsLine: repeatedLine(lineNo, len(groups)),
+						Resources:     resources,
+						Line:          lineNo,
+					}},
+					GoMarker: true,
+				})
 			}
-			fields := parseKubebuilderMarker(match[1])
-			groups := normalizeMarkerValues(fields["groups"])
-			resources := normalizeMarkerValues(fields["resources"])
-			if len(groups) == 0 {
-				continue
-			}
-			artifacts = append(artifacts, auditedRBACArtifact{
-				Name:   "kubebuilder RBAC marker",
-				Kind:   "Kubebuilder RBAC marker",
-				Source: filepath.ToSlash(relativePath(repoPath, path)),
-				Line:   lineNo + 1,
-				Rules: []auditedRBACRule{{
-					APIGroups:     groups,
-					APIGroupsLine: repeatedLine(lineNo+1, len(groups)),
-					Resources:     resources,
-					Line:          lineNo + 1,
-				}},
-				GoMarker: true,
-			})
 		}
 	}
 	return artifacts
@@ -888,8 +897,7 @@ func goCallConsumesEmbeddedValue(file *ast.File, call *ast.CallExpr, embedVariab
 func isRBACTemplateDiagnosticCall(name string) bool {
 	switch name {
 	case "Print", "Printf", "Println", "Debug", "Debugf", "Info", "Infof",
-		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf",
-		"Sprint", "Sprintf", "Sprintln":
+		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf":
 		return true
 	default:
 		return false
@@ -1292,6 +1300,92 @@ func collectKustomizeCRDFileReferences(repoPath string, files []string) kustomiz
 		references.resourceFiles[source] = true
 	}
 	return references
+}
+
+func isHiddenPathEmbedSelected(root, filePath string) bool {
+	rel, err := filepath.Rel(root, filePath)
+	if err != nil {
+		return false
+	}
+	rel = filepath.ToSlash(rel)
+	goFiles := findGoFiles(root)
+	for _, gf := range goFiles {
+		gfAbs := gf
+		if !filepath.IsAbs(gfAbs) {
+			if joined, ok := safeRepoJoin(root, gfAbs); ok {
+				gfAbs = joined
+			}
+		}
+		data, err := os.ReadFile(gfAbs)
+		if err != nil {
+			continue
+		}
+		gfRel, _ := filepath.Rel(root, gfAbs)
+		gfRel = filepath.ToSlash(gfRel)
+		packageDir := path.Dir(gfRel)
+		if packageDir == "." {
+			packageDir = ""
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			trim := strings.TrimSpace(line)
+			if !strings.HasPrefix(trim, "//go:embed ") {
+				continue
+			}
+			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
+				// Resolve pattern relative to package dir and check full path before hidden filtering
+				resolvedPat := pat.Path
+				if packageDir != "" && !path.IsAbs(resolvedPat) {
+					resolvedPat = path.Join(packageDir, resolvedPat)
+				}
+				if ok, _ := path.Match(resolvedPat, rel); ok {
+					return true
+				}
+				if matched, _ := filepath.Match(resolvedPat, rel); matched {
+					return true
+				}
+				// Directory prefix match must respect hidden-file filtering like goEmbedFiles.
+				// Only accept prefix if it is a path segment boundary and hidden segments are allowed.
+				checkPrefix := func(prefix string) bool {
+					if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
+						if !pat.IncludeHidden {
+							rest := strings.TrimPrefix(rel, prefix)
+							rest = strings.TrimPrefix(rest, "/")
+							for _, seg := range strings.Split(rest, "/") {
+								if seg == "" {
+									continue
+								}
+								if strings.HasPrefix(seg, ".") || strings.HasPrefix(seg, "_") {
+									return false
+								}
+							}
+						}
+						return true
+					}
+					return false
+				}
+				if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
+					return true
+				}
+				// Expand directory globs before checking hidden descendants (e.g., all:resources/*/roles).
+				if strings.ContainsAny(resolvedPat, "*?[") {
+					globPat := filepath.Join(root, filepath.FromSlash(resolvedPat))
+					if matches, _ := filepath.Glob(globPat); len(matches) > 0 {
+						for _, m := range matches {
+							if info, err := os.Stat(m); err != nil || !info.IsDir() {
+								continue
+							}
+							relMatch, _ := filepath.Rel(root, m)
+							relMatch = filepath.ToSlash(relMatch)
+							if checkPrefix(relMatch) {
+								return true
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return false
 }
 
 func isKustomizationAuditFile(path string) bool {
@@ -2286,12 +2380,12 @@ func pluralizeKind(kind string) string {
 			return lower[:len(lower)-len(rule.singular)] + rule.plural
 		}
 	}
-	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
+	for _, suffix := range []string{"x", "z", "ch", "sh"} {
 		if strings.HasSuffix(lower, suffix) {
 			return lower + "es"
 		}
 	}
-	return lower + "s"
+	return strings.ToLower(flect.Pluralize(kind))
 }
 
 func (inventory *rbacCRDInventory) addGroup(group string) {
