@@ -466,6 +466,9 @@ func goEmbedVariableName(lines []string, directiveLine int) string {
 	depth := 0
 	for i := 0; i < directiveLine; i++ {
 		trim := strings.TrimSpace(lines[i])
+		if idx := strings.Index(trim, "//"); idx >= 0 {
+			trim = strings.TrimSpace(trim[:idx])
+		}
 		if trim == "var (" || strings.HasPrefix(trim, "var (") || trim == "var(" || strings.HasPrefix(trim, "var(") {
 			depth++
 		} else if trim == ")" && depth > 0 {
@@ -1006,7 +1009,7 @@ func goCompositeHasEmbeddedFSPath(file *ast.File, literal *ast.CompositeLit, emb
 
 func goCallReadsEmbeddedFS(file *ast.File, call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string) bool {
 	name := goCallName(call)
-	usesGlob := name == "ParseFS" || name == "ParseGlob"
+	usesGlob := name == "ParseFS" || name == "ParseGlob" || name == "Glob"
 	var hasPath bool
 	if usesGlob {
 		hasPath = goNodeReferencesEmbeddedPathGlob(file, call, resourceConstant, resourcePath)
@@ -1217,6 +1220,14 @@ func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceCon
 					return !found
 				}
 				found = true
+			} else if cv := constantStringValue(file, value.Name); cv != "" {
+				if cv == resourcePath {
+					found = true
+				} else if matched, err := filepath.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				} else if matched, err := path.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				}
 			}
 		case *ast.BasicLit:
 			if value.Kind == token.STRING {
@@ -1235,6 +1246,40 @@ func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceCon
 		return !found
 	})
 	return found
+}
+
+func constantStringValue(file *ast.File, name string) string {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for idx, ident := range vs.Names {
+				if ident.Name != name {
+					continue
+				}
+				if idx < len(vs.Values) {
+					if lit, ok := vs.Values[idx].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
+							return unquoted
+						}
+					}
+				} else if len(vs.Values) > 0 {
+					if lit, ok := vs.Values[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
+							return unquoted
+						}
+					}
+				}
+			}
+		}
+	}
+	return ""
 }
 
 func normalizeMarkerValues(value interface{}) []string {
@@ -1481,14 +1526,33 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 	traversal.nodes++
 	traversal.active[doc] = true
 	defer delete(traversal.active, doc)
-	if yamlNodeString(value(doc, "kind")) == "List" {
+	kindPre := yamlNodeString(value(doc, "kind"))
+	listItemKind := ""
+	if strings.HasSuffix(kindPre, "List") && kindPre != "List" {
+		switch kindPre {
+		case "CustomResourceDefinitionList":
+			listItemKind = "CustomResourceDefinition"
+		case "RoleList":
+			listItemKind = "Role"
+		case "ClusterRoleList":
+			listItemKind = "ClusterRole"
+		case "ClusterServiceVersionList":
+			listItemKind = "ClusterServiceVersion"
+		}
+	}
+	if kindPre == "List" || listItemKind != "" {
 		for _, item := range yamlNodeSequence(value(doc, "items")) {
+			if listItemKind != "" && yamlNodeString(yamlNodeValue(item, "kind", traversal)) == "" {
+				if item.Content != nil {
+					item.Content = append([]*yaml.Node{{Kind: yaml.ScalarNode, Value: "kind"}, {Kind: yaml.ScalarNode, Value: listItemKind}}, item.Content...)
+				}
+			}
 			collectRBACAuditDocument(item, source, inventory, artifacts, patchRefs, traversal)
 		}
 		return
 	}
 
-	kind := yamlNodeString(value(doc, "kind"))
+	kind := kindPre
 	switch kind {
 	case "CustomResourceDefinition":
 		spec := value(doc, "spec")
