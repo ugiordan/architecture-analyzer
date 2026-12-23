@@ -1507,6 +1507,16 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 			return
 		}
 		if group != "" && plural != "" {
+			if isDynamicRBACTemplateValue(group) || isDynamicRBACTemplateValue(plural) {
+				inventory.crdCoverageIncomplete = true
+				inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
+					Source:                source,
+					CRDDefinitions:        true,
+					Reason:                "CRD group or plural contains unresolved template placeholder",
+					SuppressAbsenceChecks: true,
+				})
+				return
+			}
 			inventory.addCRD(auditedCRD{
 				Group:                group,
 				Plural:               plural,
@@ -1551,6 +1561,16 @@ func collectCSVOwnedCRDs(doc *yaml.Node, source string, inventory *rbacCRDInvent
 		nameNode := yamlNodeValue(item, "name", traversal)
 		plural, group := splitCRDName(yamlNodeString(nameNode))
 		if group == "" || plural == "" {
+			continue
+		}
+		if isDynamicRBACTemplateValue(group) || isDynamicRBACTemplateValue(plural) {
+			inventory.crdCoverageIncomplete = true
+			inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
+				Source:                source,
+				CRDDefinitions:        true,
+				Reason:                "CSV-owned CRD name contains unresolved template placeholder",
+				SuppressAbsenceChecks: true,
+			})
 			continue
 		}
 		inventory.addCRD(auditedCRD{
@@ -2427,9 +2447,6 @@ func (inventory *rbacCRDInventory) isOwnDomainGroup(group string) bool {
 	}
 	if isPlatformAPIGroup(group) {
 		return false
-	}
-	if inventory.hasGroup(group) {
-		return true
 	}
 	_, ok := inventory.ownDomains[apiGroupRegistrableDomain(group)]
 	return ok
