@@ -17,6 +17,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/gobuffalo/flect"
 	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
 )
@@ -269,30 +270,38 @@ func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
 		if err != nil {
 			continue
 		}
-		for lineNo, line := range strings.Split(string(data), "\n") {
-			match := kubebuilderAuditRBACRE.FindStringSubmatch(line)
-			if len(match) < 2 {
-				continue
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, readPath, data, parser.ParseComments)
+		if err != nil {
+			continue
+		}
+		for _, cg := range parsed.Comments {
+			for _, c := range cg.List {
+				match := kubebuilderAuditRBACRE.FindStringSubmatch(c.Text)
+				if len(match) < 2 {
+					continue
+				}
+				lineNo := fset.Position(c.Pos()).Line
+				fields := parseKubebuilderMarker(match[1])
+				groups := normalizeMarkerValues(fields["groups"])
+				resources := normalizeMarkerValues(fields["resources"])
+				if len(groups) == 0 {
+					continue
+				}
+				artifacts = append(artifacts, auditedRBACArtifact{
+					Name:   "kubebuilder RBAC marker",
+					Kind:   "Kubebuilder RBAC marker",
+					Source: filepath.ToSlash(relativePath(repoPath, path)),
+					Line:   lineNo,
+					Rules: []auditedRBACRule{{
+						APIGroups:     groups,
+						APIGroupsLine: repeatedLine(lineNo, len(groups)),
+						Resources:     resources,
+						Line:          lineNo,
+					}},
+					GoMarker: true,
+				})
 			}
-			fields := parseKubebuilderMarker(match[1])
-			groups := normalizeMarkerValues(fields["groups"])
-			resources := normalizeMarkerValues(fields["resources"])
-			if len(groups) == 0 {
-				continue
-			}
-			artifacts = append(artifacts, auditedRBACArtifact{
-				Name:   "kubebuilder RBAC marker",
-				Kind:   "Kubebuilder RBAC marker",
-				Source: filepath.ToSlash(relativePath(repoPath, path)),
-				Line:   lineNo + 1,
-				Rules: []auditedRBACRule{{
-					APIGroups:     groups,
-					APIGroupsLine: repeatedLine(lineNo+1, len(groups)),
-					Resources:     resources,
-					Line:          lineNo + 1,
-				}},
-				GoMarker: true,
-			})
 		}
 	}
 	return artifacts
@@ -1004,8 +1013,7 @@ func goCallConsumesEmbeddedValue(file *ast.File, call *ast.CallExpr, embedVariab
 func isRBACTemplateDiagnosticCall(name string) bool {
 	switch name {
 	case "Print", "Printf", "Println", "Debug", "Debugf", "Info", "Infof",
-		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf",
-		"Sprint", "Sprintf", "Sprintln":
+		"Warn", "Warnf", "Error", "Errorf", "Trace", "Tracef", "Fatal", "Fatalf":
 		return true
 	default:
 		return false
@@ -1357,6 +1365,22 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				}
 				if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
 					return true
+				}
+				// Expand directory globs before checking hidden descendants (e.g., all:resources/*/roles).
+				if strings.ContainsAny(resolvedPat, "*?[") {
+					globPat := filepath.Join(root, filepath.FromSlash(resolvedPat))
+					if matches, _ := filepath.Glob(globPat); len(matches) > 0 {
+						for _, m := range matches {
+							if info, err := os.Stat(m); err != nil || !info.IsDir() {
+								continue
+							}
+							relMatch, _ := filepath.Rel(root, m)
+							relMatch = filepath.ToSlash(relMatch)
+							if checkPrefix(relMatch) {
+								return true
+							}
+						}
+					}
 				}
 			}
 		}
@@ -2062,28 +2086,12 @@ func pluralizeKind(kind string) string {
 			return lower[:len(lower)-len(rule.singular)] + rule.plural
 		}
 	}
-		// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
-	for _, rule := range []struct{ singular, plural string }{
-		{"tive", "tives"},
-		{"eaf", "eaves"},
-		{"oaf", "oaves"},
-		{"afe", "aves"},
-		{"arf", "arves"},
-		{"rfe", "rves"},
-		{"rf", "rves"},
-		{"lf", "lves"},
-		{"fe", "ves"},
-	} {
-		if strings.HasSuffix(lower, rule.singular) {
-			return lower[:len(lower)-len(rule.singular)] + rule.plural
-		}
-	}
-	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
+	for _, suffix := range []string{"x", "z", "ch", "sh"} {
 		if strings.HasSuffix(lower, suffix) {
 			return lower + "es"
 		}
 	}
-	return lower + "s"
+	return strings.ToLower(flect.Pluralize(kind))
 }
 
 func isListWrapperType(typeSpec *ast.TypeSpec) bool {
