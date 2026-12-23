@@ -105,6 +105,22 @@ func goTypeIsListWrapper(
 	if !ok || structType.Fields == nil {
 		return false, true
 	}
+	for _, field := range structType.Fields.List {
+		if len(field.Names) == 0 {
+			typeName := ""
+			switch ft := field.Type.(type) {
+			case *ast.Ident:
+				typeName = ft.Name
+			case *ast.SelectorExpr:
+				if ft.Sel != nil {
+					typeName = ft.Sel.Name
+				}
+			}
+			if typeName == "ObjectMeta" {
+				return false, true
+			}
+		}
+	}
 	typeExpressions := goPackageTypeExpressions(packageFiles)
 	for _, field := range structType.Fields.List {
 		for _, fieldName := range field.Names {
