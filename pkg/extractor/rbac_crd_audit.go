@@ -1335,7 +1335,27 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 				if matched, _ := filepath.Match(resolvedPat, rel); matched {
 					return true
 				}
-				if strings.HasPrefix(rel, resolvedPat) || strings.HasPrefix(rel, strings.TrimSuffix(resolvedPat, "/*")) {
+				// Directory prefix match must respect hidden-file filtering like goEmbedFiles.
+				// Only accept prefix if it is a path segment boundary and hidden segments are allowed.
+				checkPrefix := func(prefix string) bool {
+					if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
+						if !pat.IncludeHidden {
+							rest := strings.TrimPrefix(rel, prefix)
+							rest = strings.TrimPrefix(rest, "/")
+							for _, seg := range strings.Split(rest, "/") {
+								if seg == "" {
+									continue
+								}
+								if strings.HasPrefix(seg, ".") || strings.HasPrefix(seg, "_") {
+									return false
+								}
+							}
+						}
+						return true
+					}
+					return false
+				}
+				if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
 					return true
 				}
 			}
@@ -1953,6 +1973,12 @@ func pluralizeKind(kind string) string {
 		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "buffalo": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {}, "software": {}, "hardware": {}, "feedback": {}, "research": {},
 	}[lower]; ok {
 		return lower
+	}
+	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
+	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "buffalo", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information", "software", "hardware", "feedback", "research"} {
+		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
+			return lower
+		}
 	}
 	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
 	// Keep in sync with controller-gen v0.17.3 expectations. Must run before lowercasing
