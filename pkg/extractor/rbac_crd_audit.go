@@ -2424,6 +2424,9 @@ func pluralizeKind(kind string) string {
 	if lower == "chassis" {
 		return lower
 	}
+	if strings.HasSuffix(lower, "chassis") {
+		return lower
+	}
 	if strings.HasSuffix(lower, "sis") {
 		return lower[:len(lower)-2] + "es"
 	}

@@ -366,7 +366,7 @@ func findTemplateFiles(repoPath string) []TemplateFile {
 }
 
 // parseTemplateYAML reads a Go template file (.tmpl), removes control and
-// standalone template actions, replaces value actions with "template-value",
+// standalone template actions, replaces value actions with "__template_value__",
 // and parses the result as YAML. Used for .yaml.tmpl files in operator repos that
 // define Kubernetes resources with Go template placeholders.
 func parseTemplateYAML(path string) []map[string]interface{} {
@@ -390,7 +390,7 @@ func parseYAMLOrTemplate(path string) []map[string]interface{} {
 }
 
 // stripGoTemplateDirectives removes control and standalone template actions,
-// replacing scalar value actions with "template-value".
+// replacing scalar value actions with "__template_value__".
 func stripGoTemplateDirectives(content string) string {
 	matches := goTemplateRE.FindAllStringIndex(content, -1)
 	if len(matches) == 0 {
@@ -406,7 +406,7 @@ func stripGoTemplateDirectives(content string) string {
 			!isGoTemplateNoOutputAction(match) &&
 			(goTemplateDirectiveCommand(match) != "template" ||
 				!isGoTemplateActionOnOwnLine(content, bounds[0], bounds[1])) {
-			result.WriteString("template-value")
+			result.WriteString("__template_value__")
 		}
 		offset = bounds[1]
 	}
