@@ -2409,20 +2409,16 @@ func pluralizeKind(kind string) string {
 	}
 	// -us -> -i plurals (flect v1.0.3) e.g., focus->foci, cactus->cacti, radius->radii
 	if _, ok := map[string]string{
-		"focus":    "foci",
-		"cactus":   "cacti",
-		"radius":   "radii",
-		"fungus":   "fungi",
-		"nucleus":  "nuclei",
-		"stimulus": "stimuli",
+		"focus":   "foci",
+		"cactus":  "cacti",
+		"radius":  "radii",
+		"nucleus": "nuclei",
 	}[lower]; ok {
 		return map[string]string{
-			"focus":    "foci",
-			"cactus":   "cacti",
-			"radius":   "radii",
-			"fungus":   "fungi",
-			"nucleus":  "nuclei",
-			"stimulus": "stimuli",
+			"focus":   "foci",
+			"cactus":  "cacti",
+			"radius":  "radii",
+			"nucleus": "nuclei",
 		}[lower]
 	}
 	if lower == "chassis" {
