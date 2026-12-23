@@ -2462,6 +2462,7 @@ func pluralizeKind(kind string) string {
 	return strings.ToLower(flect.Pluralize(kind))
 }
 
+
 func (inventory *rbacCRDInventory) addGroup(group string) {
 	if group == "" {
 		return
