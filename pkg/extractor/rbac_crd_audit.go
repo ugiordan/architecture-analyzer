@@ -1895,7 +1895,20 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 	defer delete(traversal.active, doc)
 	if yamlNodeString(value(doc, "kind")) == "List" {
 		for _, item := range yamlNodeSequence(value(doc, "items")) {
+<<<<<<< HEAD
 			collectRBACAuditDocument(item, source, inventory, artifacts, patchRefs, traversal)
+=======
+			resolved, _ := resolveYAMLNodeForAudit(item)
+			if resolved == nil {
+				continue
+			}
+			if listItemKind != "" && yamlNodeString(yamlNodeValue(resolved, "kind", traversal)) == "" {
+				if resolved.Content != nil {
+					resolved = &yaml.Node{Kind: yaml.MappingNode, Content: append([]*yaml.Node{{Kind: yaml.ScalarNode, Value: "kind"}, {Kind: yaml.ScalarNode, Value: listItemKind}}, resolved.Content...)}
+				}
+			}
+			collectRBACAuditDocument(resolved, source, inventory, artifacts, patchRefs, traversal)
+>>>>>>> feat/rbac-crd-audit-hardening
 		}
 		return
 	}
