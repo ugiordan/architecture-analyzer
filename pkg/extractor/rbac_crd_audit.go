@@ -266,12 +266,18 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 			collectRBACAuditDocument(doc, rel, inventory, &artifacts, &patchRefs, traversal)
 		}
 		if traversal.incomplete {
-			inventory.crdCoverageIncomplete = true
-			inventory.rbacCoverageIncomplete = true
+			crdIncomplete := strings.Contains(content, "kind: CustomResourceDefinition") || strings.Contains(content, "customresourcedefinition")
+			rbacIncomplete := !crdIncomplete || strings.Contains(content, "kind: Role") || strings.Contains(content, "kind: ClusterRole") || strings.Contains(content, "rules:")
+			if crdIncomplete {
+				inventory.crdCoverageIncomplete = true
+			}
+			if rbacIncomplete {
+				inventory.rbacCoverageIncomplete = true
+			}
 			inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
 				Source:                rel,
-				CRDDefinitions:        true,
-				RBACArtifacts:         true,
+				CRDDefinitions:        crdIncomplete,
+				RBACArtifacts:         rbacIncomplete,
 				Reason:                "recursive YAML aliases, merge lookups, or List nesting exceeded the audit traversal bound",
 				SuppressAbsenceChecks: true,
 			})
@@ -824,7 +830,7 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 =======
 			if ret, ok := n.(*ast.ReturnStmt); ok {
 				for _, expr := range ret.Results {
-					if goNodeReferencesIdentifier(file, expr, embedVariable) || (resourceConstant != "" && goNodeReferencesIdentifier(file, expr, resourceConstant)) {
+					if goNodeReferencesIdentifier(file, expr, embedVariable) {
 						found = true
 						return false
 					}
@@ -1607,6 +1613,10 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
+	// Populate cache on first miss
+	if _, ok := func() (bool, bool) { cachedEmbedMu.Lock(); defer cachedEmbedMu.Unlock(); _, ok := cachedEmbedData[root]; return ok, ok }(); !ok {
+		_ = getCachedEmbedEntries(root)
+	}
 	cachedEmbedMu.Lock()
 	_, cached := cachedEmbedData[root]
 	cachedEmbedMu.Unlock()
