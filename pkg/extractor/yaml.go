@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 )
@@ -364,11 +365,10 @@ func findTemplateFiles(repoPath string) []TemplateFile {
 	return result
 }
 
-// parseTemplateYAML reads a Go template file (.tmpl), strips template
-// directives (if/else/end become empty, value expressions become
-// "__template_value__"), and parses the result as YAML. Used for .yaml.tmpl
-// files in operator repos that define Kubernetes resources with Go
-// template placeholders.
+// parseTemplateYAML reads a Go template file (.tmpl), removes control and
+// standalone template actions, replaces value actions with "__template_value__",
+// and parses the result as YAML. Used for .yaml.tmpl files in operator repos that
+// define Kubernetes resources with Go template placeholders.
 func parseTemplateYAML(path string) []map[string]interface{} {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -389,23 +389,111 @@ func parseYAMLOrTemplate(path string) []map[string]interface{} {
 	return parseYAMLSafe(path)
 }
 
-// stripGoTemplateDirectives replaces Go template directives with either
-// empty strings (control flow) or "__template_value__" (expressions).
+// stripGoTemplateDirectives removes control and standalone template actions,
+// replacing scalar value actions with "__template_value__".
 func stripGoTemplateDirectives(content string) string {
-	return goTemplateRE.ReplaceAllStringFunc(content, func(match string) string {
-		trimmed := strings.TrimSpace(strings.TrimPrefix(strings.TrimSuffix(match, "}}"), "{{"))
-		trimmed = strings.TrimPrefix(trimmed, "-")
-		trimmed = strings.TrimSuffix(trimmed, "-")
-		trimmed = strings.TrimSpace(trimmed)
-		if strings.HasPrefix(trimmed, "if ") || strings.HasPrefix(trimmed, "else") ||
-			strings.HasPrefix(trimmed, "end") || strings.HasPrefix(trimmed, "range") ||
-			strings.HasPrefix(trimmed, "define") || strings.HasPrefix(trimmed, "template") ||
-			strings.HasPrefix(trimmed, "block") || strings.HasPrefix(trimmed, "with") ||
-			trimmed == "-" {
-			return ""
+	matches := goTemplateRE.FindAllStringIndex(content, -1)
+	if len(matches) == 0 {
+		return content
+	}
+	var result strings.Builder
+	result.Grow(len(content))
+	offset := 0
+	for _, bounds := range matches {
+		result.WriteString(content[offset:bounds[0]])
+		match := content[bounds[0]:bounds[1]]
+		if !isGoTemplateControlDirective(match) &&
+			!isGoTemplateNoOutputAction(match) &&
+			(goTemplateDirectiveCommand(match) != "template" ||
+				!isGoTemplateActionOnOwnLine(content, bounds[0], bounds[1])) {
+			result.WriteString("__template_value__")
 		}
-		return "__template_value__"
-	})
+		offset = bounds[1]
+	}
+	result.WriteString(content[offset:])
+	return result.String()
+}
+
+func isGoTemplateActionOnOwnLine(content string, start, end int) bool {
+	lineStart := strings.LastIndex(content[:start], "\n") + 1
+	lineEnd := len(content)
+	if newline := strings.IndexByte(content[end:], '\n'); newline >= 0 {
+		lineEnd = end + newline
+	}
+	suffix := content[end:lineEnd]
+	trimmedSuffix := strings.TrimSpace(suffix)
+	hasTrailingComment := trimmedSuffix != "" && strings.HasPrefix(trimmedSuffix, "#") &&
+		len(strings.TrimLeft(suffix, " \t")) < len(suffix)
+	return strings.TrimSpace(content[lineStart:start]) == "" &&
+		(trimmedSuffix == "" || hasTrailingComment)
+}
+
+func isGoTemplateControlDirective(match string) bool {
+	switch goTemplateDirectiveCommand(match) {
+	case "if", "else", "end", "range", "define", "with", "block":
+		return true
+	default:
+		return false
+	}
+}
+
+func isGoTemplateNoOutputAction(match string) bool {
+	body := goTemplateActionBody(match)
+	if strings.HasPrefix(body, "/*") {
+		return true
+	}
+	assignmentIndex := strings.Index(body, ":=")
+	assignmentLength := len(":=")
+	if assignmentIndex < 0 {
+		assignmentIndex = strings.IndexByte(body, '=')
+		assignmentLength = 1
+	}
+	if assignmentIndex <= 0 {
+		return false
+	}
+	for _, variable := range strings.Split(body[:assignmentIndex], ",") {
+		if !isGoTemplateVariable(variable) {
+			return false
+		}
+	}
+	return strings.TrimSpace(body[assignmentIndex+assignmentLength:]) != ""
+}
+
+func isGoTemplateVariable(value string) bool {
+	value = strings.TrimSpace(value)
+	if !strings.HasPrefix(value, "$") {
+		return false
+	}
+	identifier := []rune(value[1:])
+	if len(identifier) == 0 || identifier[0] != '_' && !unicode.IsLetter(identifier[0]) {
+		return false
+	}
+	for _, character := range identifier[1:] {
+		if character != '_' && !unicode.IsLetter(character) && !unicode.IsDigit(character) {
+			return false
+		}
+	}
+	return true
+}
+
+func goTemplateDirectiveCommand(match string) string {
+	trimmed := goTemplateActionBody(match)
+	fields := strings.Fields(trimmed)
+	if len(fields) == 0 {
+		return ""
+	}
+	command := fields[0]
+	if boundary := strings.IndexAny(command, "().,|:"); boundary >= 0 {
+		command = command[:boundary]
+	}
+	return command
+}
+
+func goTemplateActionBody(match string) string {
+	trimmed := strings.TrimSpace(strings.TrimPrefix(strings.TrimSuffix(match, "}}"), "{{"))
+	trimmed = strings.TrimPrefix(trimmed, "-")
+	trimmed = strings.TrimSuffix(trimmed, "-")
+	return strings.TrimSpace(trimmed)
 }
 
 // relativePath returns path relative to repoPath, falling back to the

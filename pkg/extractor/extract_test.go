@@ -485,6 +485,137 @@ func TestExtractDeployments(t *testing.T) {
 	}
 }
 
+func TestExtractDeploymentsKeepsTemplateActionBetweenMappingEntries(t *testing.T) {
+	root := t.TempDir()
+	deploymentPath := filepath.Join(root, "config", "manager", "deployment.yaml.tmpl")
+	mustMkdirAll(t, filepath.Dir(deploymentPath))
+	mustWriteFile(t, deploymentPath, `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: template-action-test
+spec:
+  selector:
+    matchLabels:
+      app: template-action-test
+  template:
+    metadata:
+      labels:
+        app: template-action-test
+        {{if(.Enabled)}}
+        version: stable
+        {{end}}
+        {{ template "extraLabels" . }} # optional labels
+        {{ template "defaultLabels" . }}
+    spec:
+      containers:
+      - name: manager
+        image: example.invalid/manager
+`)
+
+	deployments := extractDeployments(root)
+	if len(deployments) != 1 || deployments[0].Name != "template-action-test" {
+		t.Fatalf("deployments = %#v, want the templated deployment", deployments)
+	}
+}
+
+func TestExtractDeploymentsPreservesScalarTemplateInvocation(t *testing.T) {
+	root := t.TempDir()
+	deploymentPath := filepath.Join(root, "config", "manager", "deployment-scalar-name.yaml.tmpl")
+	mustMkdirAll(t, filepath.Dir(deploymentPath))
+	mustWriteFile(t, deploymentPath, `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ template "deploymentName" . }}
+spec:
+  selector:
+    matchLabels:
+      app: scalar-template-test
+  template:
+    metadata:
+      labels:
+        app: scalar-template-test
+    spec:
+      containers: []
+`)
+
+	deployments := extractDeployments(root)
+	if len(deployments) != 1 || deployments[0].Name != "__template_value__" {
+		t.Fatalf("deployments = %#v, want one deployment with symbolic template name", deployments)
+	}
+}
+
+func TestGoTemplateDirectiveCommandRespectsTokenBoundaries(t *testing.T) {
+	tests := []struct {
+		action  string
+		command string
+		control bool
+	}{
+		{action: `{{if(.Enabled)}}`, command: "if", control: true},
+		{action: `{{- if(.Enabled) -}}`, command: "if", control: true},
+		{action: `{{iffoo .Enabled}}`, command: "iffoo"},
+		{action: `{{template "labels" .}}`, command: "template"},
+	}
+	for _, test := range tests {
+		if got := goTemplateDirectiveCommand(test.action); got != test.command {
+			t.Errorf("goTemplateDirectiveCommand(%q) = %q, want %q", test.action, got, test.command)
+		}
+		if got := isGoTemplateControlDirective(test.action); got != test.control {
+			t.Errorf("isGoTemplateControlDirective(%q) = %t, want %t", test.action, got, test.control)
+		}
+	}
+}
+
+func TestGoTemplateNoOutputActionClassification(t *testing.T) {
+	tests := []struct {
+		name   string
+		action string
+		want   bool
+	}{
+		{name: "comment", action: `{{/* comment */}}`, want: true},
+		{name: "trimmed comment", action: `{{- /* trimmed comment */ -}}`, want: true},
+		{name: "declaration", action: `{{ $name := .Name }}`, want: true},
+		{name: "assignment", action: `{{ $name = .Name }}`, want: true},
+		{name: "multiple assignment", action: `{{ $name, $value := .Values }}`, want: true},
+		{name: "variable output", action: `{{ $name }}`, want: false},
+		{name: "function output", action: `{{ printf "%s" .Name }}`, want: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := isGoTemplateNoOutputAction(test.action); got != test.want {
+				t.Errorf("isGoTemplateNoOutputAction(%q) = %t, want %t", test.action, got, test.want)
+			}
+		})
+	}
+}
+
+func TestExtractDeploymentsSkipsGoTemplateNoOutputActions(t *testing.T) {
+	root := t.TempDir()
+	deploymentPath := filepath.Join(root, "config", "manager", "deployment-no-output-actions.yaml.tmpl")
+	mustMkdirAll(t, filepath.Dir(deploymentPath))
+	mustWriteFile(t, deploymentPath, `{{/* deployment metadata */}}
+{{ $deploymentName := .DeploymentName }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-output-actions-test
+spec:
+  selector:
+    matchLabels:
+      app: no-output-actions-test
+  template:
+    metadata:
+      labels:
+        app: no-output-actions-test
+    spec:
+      containers: []
+`)
+
+	deployments := extractDeployments(root)
+	if len(deployments) != 1 || deployments[0].Name != "no-output-actions-test" {
+		t.Fatalf("deployments = %#v, want the deployment after no-output actions", deployments)
+	}
+}
+
 func TestExtractDockerfiles(t *testing.T) {
 	root := setupTestRepo(t)
 	dfs := extractDockerfiles(root)
