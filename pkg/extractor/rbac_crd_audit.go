@@ -1073,7 +1073,38 @@ func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceCon
 		}
 		switch value := child.(type) {
 		case *ast.Ident:
+<<<<<<< HEAD
 			found = resourceConstant != "" && goIdentifierResolvesPackageName(file, value, resourceConstant)
+=======
+			if resourceConstant != "" && value.Name == resourceConstant {
+				if !goIdentResolvesToPackageVar(file, value, resourceConstant) {
+					return !found
+				}
+				found = true
+			} else if cv := constantStringValue(file, value.Name); cv != "" {
+				if !goIdentResolvesToPackageVar(file, value, value.Name) {
+					return !found
+				}
+				if cv == resourcePath {
+					found = true
+				} else if matched, err := filepath.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				} else if matched, err := path.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				}
+			} else if cv := packageConstantStringValue(file, value.Name); cv != "" {
+				if !goIdentResolvesToPackageVar(file, value, value.Name) {
+					return !found
+				}
+				if cv == resourcePath {
+					found = true
+				} else if matched, err := filepath.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				} else if matched, err := path.Match(cv, resourcePath); err == nil && matched {
+					found = true
+				}
+			}
+>>>>>>> feat/rbac-crd-audit-hardening
 		case *ast.BasicLit:
 			if value.Kind == token.STRING {
 				unquoted, err := strconv.Unquote(value.Value)
@@ -1093,6 +1124,72 @@ func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceCon
 	return found
 }
 
+<<<<<<< HEAD
+=======
+func constantStringValue(file *ast.File, name string) string {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for idx, ident := range vs.Names {
+				if ident.Name != name {
+					continue
+				}
+				if idx < len(vs.Values) {
+					if lit, ok := vs.Values[idx].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
+							return unquoted
+						}
+					}
+				} else if len(vs.Values) > 0 {
+					if lit, ok := vs.Values[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
+							return unquoted
+						}
+					}
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func packageConstantStringValue(file *ast.File, name string) string {
+	if file == nil {
+		return ""
+	}
+	pkg := file.Name.Name
+	for _, decl := range file.Decls {
+		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.CONST {
+			for _, spec := range gen.Specs {
+				if vs, ok := spec.(*ast.ValueSpec); ok {
+					for idx, ident := range vs.Names {
+						if ident.Name == name {
+							if idx < len(vs.Values) {
+								if lit, ok := vs.Values[idx].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+									if unquoted, err := strconv.Unquote(lit.Value); err == nil {
+										return unquoted
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	// Search sibling files in same package via global cache - use findGoFiles approximation
+	// Fallback: use embeddedResourceConstants logic which already scans package
+	return ""
+}
+
+>>>>>>> feat/rbac-crd-audit-hardening
 func normalizeMarkerValues(value interface{}) []string {
 	var items []string
 	switch values := value.(type) {
@@ -1375,8 +1472,14 @@ func collectKustomizeCRDFileReferences(repoPath string, files []string) kustomiz
 	return references
 }
 
-var cachedEmbedPatterns []string
-var cachedEmbedPatternsOnce sync.Once
+var cachedEmbedData = make(map[string][]cachedEmbedEntry)
+var cachedEmbedMu sync.Mutex
+
+type cachedEmbedEntry struct {
+	Pattern      string
+	IncludeHidden bool
+	PackageDir   string
+}
 
 func isHiddenPathEmbedSelected(root, filePath string) bool {
 	rel, err := filepath.Rel(root, filePath)
@@ -1384,17 +1487,54 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	patterns := getCachedEmbedPatterns(root)
-	if len(patterns) > 0 {
-		for _, pat := range patterns {
-			if ok, _ := path.Match(pat, rel); ok {
+	entries := getCachedEmbedEntries(root)
+	if entries != nil {
+		for _, e := range entries {
+			resolvedPat := e.Pattern
+			if e.PackageDir != "" && !path.IsAbs(resolvedPat) {
+				resolvedPat = path.Join(e.PackageDir, resolvedPat)
+			}
+			if ok, _ := path.Match(resolvedPat, rel); ok {
 				return true
 			}
-			if matched, _ := filepath.Match(pat, rel); matched {
+			if matched, _ := filepath.Match(resolvedPat, rel); matched {
 				return true
 			}
-			if rel == pat || strings.HasPrefix(rel, pat+"/") {
+			checkPrefix := func(prefix string) bool {
+				if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
+					if !e.IncludeHidden {
+						rest := strings.TrimPrefix(rel, prefix)
+						rest = strings.TrimPrefix(rest, "/")
+						for _, seg := range strings.Split(rest, "/") {
+							if seg == "" {
+								continue
+							}
+							if strings.HasPrefix(seg, ".") || strings.HasPrefix(seg, "_") {
+								return false
+							}
+						}
+					}
+					return true
+				}
+				return false
+			}
+			if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
 				return true
+			}
+			if strings.ContainsAny(resolvedPat, "*?[") {
+				globPat := filepath.Join(root, filepath.FromSlash(resolvedPat))
+				if matches, _ := filepath.Glob(globPat); len(matches) > 0 {
+					for _, m := range matches {
+						if info, err := os.Stat(m); err != nil || !info.IsDir() {
+							continue
+						}
+						relMatch, _ := filepath.Rel(root, m)
+						relMatch = filepath.ToSlash(relMatch)
+						if checkPrefix(relMatch) {
+							return true
+						}
+					}
+				}
 			}
 		}
 		return false
@@ -1479,6 +1619,7 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 	return false
 }
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 func isKustomizationAuditFile(path string) bool {
 	switch strings.ToLower(filepath.Base(path)) {
@@ -1743,8 +1884,54 @@ func auditPathWithinRoot(root, path string) bool {
 
 func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool, map[string]struct{}, []yamlLineRange) {
 =======
+=======
+func getCachedEmbedEntries(root string) []cachedEmbedEntry {
+	cachedEmbedMu.Lock()
+	defer cachedEmbedMu.Unlock()
+	if v, ok := cachedEmbedData[root]; ok {
+		return v
+	}
+	goFiles := findGoFiles(root)
+	var entries []cachedEmbedEntry
+	for _, gf := range goFiles {
+		gfAbs := gf
+		if !filepath.IsAbs(gfAbs) {
+			if joined, ok := safeRepoJoin(root, gfAbs); ok {
+				gfAbs = joined
+			}
+		}
+		data, err := os.ReadFile(gfAbs)
+		if err != nil {
+			continue
+		}
+		gfRel, _ := filepath.Rel(root, gfAbs)
+		gfRel = filepath.ToSlash(gfRel)
+		packageDir := path.Dir(gfRel)
+		if packageDir == "." {
+			packageDir = ""
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			trim := strings.TrimSpace(line)
+			if !strings.HasPrefix(trim, "//go:embed ") {
+				continue
+			}
+			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
+				entries = append(entries, cachedEmbedEntry{Pattern: pat.Path, IncludeHidden: pat.IncludeHidden, PackageDir: packageDir})
+			}
+		}
+	}
+	cachedEmbedData[root] = entries
+	return entries
+}
+
+>>>>>>> feat/rbac-crd-audit-hardening
 func getCachedEmbedPatterns(root string) []string {
-	return nil
+	entries := getCachedEmbedEntries(root)
+	var out []string
+	for _, e := range entries {
+		out = append(out, e.Pattern)
+	}
+	return out
 }
 
 func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool) {
