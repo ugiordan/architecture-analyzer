@@ -36,7 +36,7 @@ func TestIsTemplateItem(t *testing.T) {
 	}{
 		{"", false},
 		{"my-service", false},
-		{"template-value", true},
+		{"__template_value__", true},
 		{"$(SERVICE_PORT)", true},
 		{"some-$(VAR)-name", true},
 		{"${ENV_VAR}", true},
@@ -54,7 +54,7 @@ func TestIsTemplateItem(t *testing.T) {
 func TestComputeDataCoverage(t *testing.T) {
 	arch := &ComponentArchitecture{
 		CRDs:            []CRD{{Kind: "Foo"}, {Kind: "Bar"}, {Kind: "Baz"}},
-		Services:        []Service{{Name: "svc-1"}, {Name: "template-value"}},
+		Services:        []Service{{Name: "svc-1"}, {Name: "__template_value__"}},
 		Deployments:     []Deployment{},
 		NetworkPolicies: []NetworkPolicy{},
 		IngressRouting:  []IngressResource{{Kind: "HTTPRoute"}, {Kind: "VirtualService"}, {Kind: "Ingress"}, {Kind: "Route"}},

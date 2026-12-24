@@ -539,7 +539,7 @@ spec:
 `)
 
 	deployments := extractDeployments(root)
-	if len(deployments) != 1 || deployments[0].Name != "template-value" {
+	if len(deployments) != 1 || deployments[0].Name != "__template_value__" {
 		t.Fatalf("deployments = %#v, want one deployment with symbolic template name", deployments)
 	}
 }

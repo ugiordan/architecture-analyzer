@@ -193,7 +193,7 @@ func parseTemplateNetworkPolicies(repoPath, fpath string) []NetworkPolicy {
 			return ""
 		}
 		// Value expressions (.Name, .Spec.Port) -> placeholder
-		return "template-value"
+		return "__template_value__"
 	})
 
 	docs := parseYAMLFromBytes([]byte(cleaned))
