@@ -1566,12 +1566,16 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 	}
 	if kindPre == "List" || listItemKind != "" {
 		for _, item := range yamlNodeSequence(value(doc, "items")) {
-			if listItemKind != "" && yamlNodeString(yamlNodeValue(item, "kind", traversal)) == "" {
-				if item.Content != nil {
-					item.Content = append([]*yaml.Node{{Kind: yaml.ScalarNode, Value: "kind"}, {Kind: yaml.ScalarNode, Value: listItemKind}}, item.Content...)
+			resolved, _ := resolveYAMLNodeForAudit(item)
+			if resolved == nil {
+				continue
+			}
+			if listItemKind != "" && yamlNodeString(yamlNodeValue(resolved, "kind", traversal)) == "" {
+				if resolved.Content != nil {
+					resolved = &yaml.Node{Kind: yaml.MappingNode, Content: append([]*yaml.Node{{Kind: yaml.ScalarNode, Value: "kind"}, {Kind: yaml.ScalarNode, Value: listItemKind}}, resolved.Content...)}
 				}
 			}
-			collectRBACAuditDocument(item, source, inventory, artifacts, patchRefs, traversal)
+			collectRBACAuditDocument(resolved, source, inventory, artifacts, patchRefs, traversal)
 		}
 		return
 	}
