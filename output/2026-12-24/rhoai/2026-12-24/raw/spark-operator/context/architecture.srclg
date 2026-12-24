@@ -1,0 +1,1601 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/spark-operator">
+      <commit sha="4cceb8e18d1bfaca341d48ee931af3a7b05fe584"/>
+    </repository>
+    <component>spark-operator</component>
+    <extracted>2026-12-24T05:42:42Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="cmd/operator/controller/start.go" language="go">
+        <function name="newSparkApplicationReconcilerOptions" kind="function">
+          <source line="549"/>
+          <metrics complexity="3" lines="31"/>
+          <code><![CDATA[func newSparkApplicationReconcilerOptions() sparkapplication.Options {
+	var sparkApplicationMetrics *metrics.SparkApplicationMetrics
+	var sparkExecutorMetrics *metrics.SparkExecutorMetrics
+	if enableMetrics {
+		sparkApplicationMetrics = metrics.NewSparkApplicationMetrics(metricsPrefix, metricsLabels, metricsJobSubmitLatencyBuckets, metricsJobStartLatencyBuckets)
+		sparkApplicationMetrics.Register()
+		sparkExecutorMetrics = metrics.NewSparkExecutorMetrics(metricsPrefix, metricsLabels)
+		sparkExecutorMetrics.Register()
+	}
+	options := sparkapplication.Options{
+		Namespaces:                   namespaces,
+		NamespaceSelector:            namespaceSelector,
+		EnableUIService:              enableUIService,
+		IngressClassName:             ingressClassName,
+		IngressURLFormat:             ingressURLFormat,
+		IngressTLS:                   ingressTLS,
+		IngressAnnotations:           ingressAnnotations,
+		DefaultBatchScheduler:        defaultBatchScheduler,
+		DriverPodCreationGracePeriod: driverPodCreationGracePeriod,
+		SparkApplicationMetrics:      sparkApplicationMetrics,
+		SparkExecutorMetrics:         sparkExecutorMetrics,
+		MaxTrackedExecutorPerApp:     maxTrackedExecutorPerApp,
+		EnableDriverPDB:              enableDriverPDB,
+		DefaultTimeToLiveSeconds:     defaultTimeToLiveSeconds,
+		DefaultServiceAccount:        defaultServiceAccount,
+	}
+	if enableBatchScheduler {
+		options.KubeSchedulerNames = kubeSchedulerNames
+	}
+	return options
+}]]></code>
+        </function>
+        <function name="newScheduledSparkApplicationReconcilerOptions" kind="function">
+          <source line="581"/>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func newScheduledSparkApplicationReconcilerOptions() scheduledsparkapplication.Options {
+	options := scheduledsparkapplication.Options{
+		Namespaces:         namespaces,
+		NamespaceSelector:  namespaceSelector,
+		TimestampPrecision: scheduledSparkApplicationTimestampPrecision,
+	}
+	return options
+}]]></code>
+        </function>
+        <function name="newSparkConnectReconcilerOptions" kind="function">
+          <source line="590"/>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func newSparkConnectReconcilerOptions() sparkconnect.Options {
+	options := sparkconnect.Options{
+		Namespaces:            namespaces,
+		NamespaceSelector:     namespaceSelector,
+		DefaultServiceAccount: defaultServiceAccount,
+	}
+	return options
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/mutatingwebhookconfiguration/controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="certProvider" type="*certificate.Provider"/>
+            <param name="name" type="string"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewReconciler(client client.Client, certProvider *certificate.Provider, name string) *Reconciler {
+	return &Reconciler{
+		client:       client,
+		certProvider: certProvider,
+		name:         name,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="79"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger.Info("Updating CA bundle of MutatingWebhookConfiguration", "name", req.Name)
+	if err := r.updateMutatingWebhookConfiguration(ctx, req.NamespacedName); err != nil {
+		return ctrl.Result{Requeue: true}, err
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/scheduledsparkapplication/controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="90"/>
+          <params>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="client" type="client.Client"/>
+            <param name="recorder" type="events.EventRecorder"/>
+            <param name="clock" type="clock.Clock"/>
+            <param name="options" type="Options"/>
+          </params>
+          <metrics complexity="1" lines="15"/>
+          <code><![CDATA[func NewReconciler(
+	scheme *runtime.Scheme,
+	client client.Client,
+	recorder events.EventRecorder,
+	clock clock.Clock,
+	options Options,
+) *Reconciler {
+	return &Reconciler{
+		scheme:   scheme,
+		client:   client,
+		recorder: recorder,
+		clock:    clock,
+		options:  options,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="120"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="24" lines="108"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	key := req.NamespacedName
+	oldScheduledApp, err := r.getScheduledSparkApplication(ctx, key)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{Requeue: true}, err
+	}
+	scheduledApp := oldScheduledApp.DeepCopy()
+	logger.Info("Reconciling ScheduledSparkApplication", "name", scheduledApp.Name, "namespace", scheduledApp.Namespace, "state", scheduledApp.Status.ScheduleState)
+
+	if scheduledApp.Spec.Suspend != nil && *scheduledApp.Spec.Suspend {
+		return ctrl.Result{}, nil
+	}
+
+	timezone := scheduledApp.Spec.TimeZone
+	if timezone == "" {
+		timezone = "Local"
+	} else {
+		// Explicitly validate the timezone for a better user experience, but only if it's explicitly specified
+		_, err = time.LoadLocation(timezone)
+		if err != nil {
+			logger.Error(err, "Failed to load timezone location", "name", scheduledApp.Name, "namespace", scheduledApp.Namespace, "timezone", timezone)
+			scheduledApp.Status.ScheduleState = v1beta2.ScheduleStateFailedValidation
+			scheduledApp.Status.Reason = fmt.Sprintf("Invalid timezone: %v", err)
+			if updateErr := r.updateScheduledSparkApplicationStatus(ctx, scheduledApp); updateErr != nil {
+				return ctrl.Result{Requeue: true}, updateErr
+			}
+			return ctrl.Result{}, nil
+		}
+	}
+
+	// Ensure backwards compatibility if the schedule is relying on internal functionality of robfig/cron
+	cronSchedule := scheduledApp.Spec.Schedule
+	if !strings.HasPrefix(cronSchedule, "CRON_TZ=") && !strings.HasPrefix(cronSchedule, "TZ=") {
+		cronSchedule = fmt.Sprintf("CRON_TZ=%s %s", timezone, cronSchedule)
+	}
+
+	schedule, parseErr := cron.ParseStandard(cronSchedule)
+	if parseErr != nil {
+		logger.Error(parseErr, "Failed to parse schedule of ScheduledSparkApplication", "name", scheduledApp.Name, "namespace", scheduledApp.Namespace, "schedule", scheduledApp.Spec.Schedule)
+		scheduledApp.Status.ScheduleState = v1beta2.ScheduleStateFailedValidation
+		scheduledApp.Status.Reason = parseErr.Error()
+		if updateErr := r.updateScheduledSparkApplicationStatus(ctx, scheduledApp); updateErr != nil {
+			return ctrl.Result{Requeue: true}, updateErr
+		}
+		return ctrl.Result{}, nil
+	}
+
+	switch scheduledApp.Status.ScheduleState {
+	case v1beta2.ScheduleStateNew, v1beta2.ScheduleStateFailedValidation:
+		now := r.clock.Now()
+		oldNextRunTime := scheduledApp.Status.NextRun.Time
+		nextRunTime := schedule.Next(now)
+		if oldNextRunTime.IsZero() || nextRunTime.Before(oldNextRunTime) || scheduledApp.Status.ScheduleState == v1beta2.ScheduleStateFailedValidation {
+			scheduledApp.Status.NextRun = metav1.NewTime(nextRunTime)
+		}
+		scheduledApp.Status.ScheduleState = v1beta2.ScheduleStateScheduled
+		scheduledApp.Status.Reason = ""
+		if err := r.updateScheduledSparkApplicationStatus(ctx, scheduledApp); err != nil {
+			return ctrl.Result{Requeue: true}, err
+		}
+		return ctrl.Result{RequeueAfter: nextRunTime.Sub(now)}, nil
+	case v1beta2.ScheduleStateScheduled:
+		now := r.clock.Now()
+		nextRunTime := scheduledApp.Status.NextRun
+		if nextRunTime.IsZero() {
+			scheduledApp.Status.NextRun = metav1.NewTime(schedule.Next(now))
+			if err := r.updateScheduledSparkApplicationStatus(ctx, scheduledApp); err != nil {
+				return ctrl.Result{Requeue: true}, err
+			}
+			return ctrl.Result{RequeueAfter: schedule.Next(now).Sub(now)}, nil
+		}
+
+		if nextRunTime.After(now) {
+			return ctrl.Result{RequeueAfter: nextRunTime.Sub(now)}, nil
+		}
+
+		ok, err := r.shouldStartNextRun(scheduledApp)
+		if err != nil {
+			return ctrl.Result{Requeue: true}, err
+		}
+		if !ok {
+			return ctrl.Result{RequeueAfter: schedule.Next(now).Sub(now)}, nil
+		}
+
+		logger.Info("Next run of ScheduledSparkApplication is due", "name", scheduledApp.Name, "namespace", scheduledApp.Namespace)
+		app, err := r.startNextRun(scheduledApp, now)
+		if err != nil {
+			logger.Error(err, "Failed to start next run for ScheduledSparkApplication", "name", scheduledApp.Name, "namespace", scheduledApp.Namespace)
+			return ctrl.Result{RequeueAfter: schedule.Next(now).Sub(now)}, err
+		}
+
+		scheduledApp.Status.LastRun = metav1.NewTime(now)
+		scheduledApp.Status.LastRunName = app.Name
+		scheduledApp.Status.NextRun = metav1.NewTime(schedule.Next(now))
+		if err = r.checkAndUpdatePastRuns(ctx, scheduledApp); err != nil {
+			return ctrl.Result{Requeue: true}, err
+		}
+		if err := r.updateScheduledSparkApplicationStatus(ctx, scheduledApp); err != nil {
+			return ctrl.Result{Requeue: true}, err
+		}
+		return ctrl.Result{RequeueAfter: schedule.Next(now).Sub(now)}, nil
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/sparkapplication/controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="108"/>
+          <params>
+            <param name="manager" type="ctrl.Manager"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="client" type="client.Client"/>
+            <param name="recorder" type="events.EventRecorder"/>
+            <param name="registry" type="*scheduler.Registry"/>
+            <param name="submitter" type="SparkApplicationSubmitter"/>
+            <param name="options" type="Options"/>
+          </params>
+          <metrics complexity="1" lines="19"/>
+          <code><![CDATA[func NewReconciler(
+	manager ctrl.Manager,
+	scheme *runtime.Scheme,
+	client client.Client,
+	recorder events.EventRecorder,
+	registry *scheduler.Registry,
+	submitter SparkApplicationSubmitter,
+	options Options,
+) *Reconciler {
+	return &Reconciler{
+		manager:   manager,
+		scheme:    scheme,
+		client:    client,
+		recorder:  recorder,
+		registry:  registry,
+		submitter: submitter,
+		options:   options,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="201"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="24" lines="67"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	app, err := r.getSparkApplication(ctx, key)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{Requeue: true}, err
+	}
+
+	logger.Info("Reconciling SparkApplication", "state", app.Status.AppState.State)
+	defer logger.Info("Finished reconciling SparkApplication")
+
+	if app.Spec.ManagedBy != nil && *app.Spec.ManagedBy != common.SparkOperatorManagerName {
+		logger.Info(
+			"Skipping reconciliation: managed by external controller",
+			"managedBy", *app.Spec.ManagedBy,
+		)
+		return ctrl.Result{}, nil
+	}
+
+	// Check if the spark application is being deleted
+	if !app.DeletionTimestamp.IsZero() {
+		return r.handleSparkApplicationDeletion(ctx, req)
+	}
+
+	if ptr.Deref(app.Spec.Suspend, false) {
+		if !util.IsTerminated(app) &&
+			app.Status.AppState.State != v1beta2.ApplicationStateSuspended &&
+			app.Status.AppState.State != v1beta2.ApplicationStateSuspending {
+			return r.transitionToSuspending(ctx, req)
+		}
+	}
+
+	switch app.Status.AppState.State {
+	case v1beta2.ApplicationStateNew:
+		return r.reconcileNewSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateSubmitted:
+		return r.reconcileSubmittedSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateFailedSubmission:
+		return r.reconcileFailedSubmissionSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateRunning:
+		return r.reconcileRunningSparkApplication(ctx, req)
+	case v1beta2.ApplicationStatePendingRerun:
+		return r.reconcilePendingRerunSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateInvalidating:
+		return r.reconcileInvalidatingSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateSucceeding:
+		return r.reconcileSucceedingSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateFailing:
+		return r.reconcileFailingSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateCompleted:
+		return r.reconcileCompletedSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateFailed:
+		return r.reconcileFailedSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateUnknown:
+		return r.reconcileUnknownSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateSuspended:
+		return r.reconcileSuspendedSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateSuspending:
+		return r.reconcileSuspendingSparkApplication(ctx, req)
+	case v1beta2.ApplicationStateResuming:
+		return r.reconcileResumingSparkApplication(ctx, req)
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileNewSparkApplication" kind="function">
+          <source line="348"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="28"/>
+          <code><![CDATA[func (r *Reconciler) reconcileNewSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateNew {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			r.submitSparkApplication(ctx, app)
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{Requeue: true}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileSubmittedSparkApplication" kind="function">
+          <source line="377"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="17" lines="84"/>
+          <code><![CDATA[func (r *Reconciler) reconcileSubmittedSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateSubmitted {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if err := r.updateSparkApplicationState(ctx, app); err != nil {
+				return err
+			}
+
+			// Converge the driver PDB to spec on every Submitted-state pass.
+			// Bubbles up so controller-runtime backoff retries transient
+			// API failures.
+			if err := r.ensureDriverPDB(ctx, app); err != nil {
+				return fmt.Errorf("failed to ensure driver PDB: %v", err)
+			}
+
+			// Create web UI service for spark applications if enabled.
+			if r.options.EnableUIService {
+				service, err := r.createWebUIService(ctx, app)
+				if err != nil {
+					return fmt.Errorf("failed to create web UI service: %v", err)
+				}
+				app.Status.DriverInfo.WebUIServiceName = service.serviceName
+				app.Status.DriverInfo.WebUIPort = service.servicePort
+				app.Status.DriverInfo.WebUIAddress = fmt.Sprintf("%s:%d", service.serviceIP, app.Status.DriverInfo.WebUIPort)
+
+				// Create UI Ingress if ingress-format is set.
+				if r.options.IngressURLFormat != "" {
+					// We are going to want to use an ingress url.
+					ingressURL, err := getDriverIngressURL(r.options.IngressURLFormat, app)
+					if err != nil {
+						return fmt.Errorf("failed to get ingress url: %v", err)
+					}
+					ingress, err := r.createWebUIIngress(ctx, app, *service, ingressURL, r.options.IngressClassName, r.options.IngressTLS, r.options.IngressAnnotations)
+					if err != nil {
+						return fmt.Errorf("failed to create web UI ingress: %v", err)
+					}
+					app.Status.DriverInfo.WebUIIngressAddress = ingress.ingressURL.String()
+					app.Status.DriverInfo.WebUIIngressName = ingress.ingressName
+				}
+			}
+
+			for _, driverIngressConfiguration := range app.Spec.DriverIngressOptions {
+				service, err := r.createDriverIngressServiceFromConfiguration(ctx, app, &driverIngressConfiguration)
+				if err != nil {
+					return fmt.Errorf("failed to create driver ingress service for SparkApplication: %v", err)
+				}
+				// Create ingress if ingress-format is set.
+				if driverIngressConfiguration.IngressURLFormat != "" {
+					// We are going to want to use an ingress url.
+					ingressURL, err := getDriverIngressURL(driverIngressConfiguration.IngressURLFormat, app)
+					if err != nil {
+						return fmt.Errorf("failed to get driver ingress url: %v", err)
+					}
+					_, err = r.createDriverIngress(ctx, app, &driverIngressConfiguration, *service, ingressURL, r.options.IngressClassName, r.options.IngressTLS, r.options.IngressAnnotations)
+					if err != nil {
+						return fmt.Errorf("failed to create driver ingress: %v", err)
+					}
+				}
+			}
+
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileFailedSubmissionSparkApplication" kind="function">
+          <source line="462"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="10" lines="54"/>
+          <code><![CDATA[func (r *Reconciler) reconcileFailedSubmissionSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+
+	var result ctrl.Result
+
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateFailedSubmission {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if util.ShouldRetry(app) {
+				timeUntilNextRetryDue, err := util.TimeUntilNextRetryDue(app)
+				if err != nil {
+					return err
+				}
+				if timeUntilNextRetryDue <= 0 {
+					if r.validateSparkResourceDeletion(ctx, app) {
+						r.submitSparkApplication(ctx, app)
+					} else {
+						if err := r.deleteSparkResources(ctx, app); err != nil {
+							logger.Error(err, "failed to delete resources associated with SparkApplication")
+						}
+						return fmt.Errorf("resources associated with SparkApplication name: %s namespace: %s, needed to be deleted", app.Name, app.Namespace)
+					}
+				} else {
+					// If we're waiting before retrying then reconcile will not modify anything, so we need to requeue.
+					result.RequeueAfter = timeUntilNextRetryDue
+				}
+			} else {
+				app.Status.AppState.State = v1beta2.ApplicationStateFailed
+				app.Status.TerminationTime = metav1.Now()
+				r.recordSparkApplicationEvent(app)
+			}
+
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return result, retryErr
+	}
+	return result, nil
+}]]></code>
+        </function>
+        <function name="reconcileRunningSparkApplication" kind="function">
+          <source line="517"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="8" lines="46"/>
+          <code><![CDATA[func (r *Reconciler) reconcileRunningSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateRunning {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if err := r.updateSparkApplicationState(ctx, app); err != nil {
+				return err
+			}
+
+			// Converge the driver PDB to spec on every Running-state pass.
+			// Recovers PDBs missed because the operator was restarted with
+			// the gate flipped on after the app was already submitted, and
+			// picks up live spec flips on running apps.
+			if err := r.ensureDriverPDB(ctx, app); err != nil {
+				return fmt.Errorf("failed to ensure driver PDB: %v", err)
+			}
+
+			// Ensure the operand NetworkPolicies (gated on the OperandNetworkPolicy
+			// feature gate, off by default). No-op when the gate is disabled.
+			if err := networkpolicy.EnsureForSparkApplication(ctx, r.client, r.scheme, app, app.Status.SparkApplicationID); err != nil {
+				return fmt.Errorf("failed to ensure operand network policies: %v", err)
+			}
+
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcilePendingRerunSparkApplication" kind="function">
+          <source line="564"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="35"/>
+          <code><![CDATA[func (r *Reconciler) reconcilePendingRerunSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStatePendingRerun {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			logger.Info("Pending rerun SparkApplication", "state", app.Status.AppState.State)
+			if r.validateSparkResourceDeletion(ctx, app) {
+				logger.Info("Successfully deleted resources associated with SparkApplication", "state", app.Status.AppState.State)
+				r.recordSparkApplicationEvent(app)
+				r.submitSparkApplication(ctx, app)
+			} else {
+				logger.Info("Resources associated with SparkApplication still exist")
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileInvalidatingSparkApplication" kind="function">
+          <source line="600"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="34"/>
+          <code><![CDATA[func (r *Reconciler) reconcileInvalidatingSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateInvalidating {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			// Invalidate the current run and enqueue the SparkApplication for re-execution.
+			if err := r.deleteSparkResources(ctx, app); err != nil {
+				logger.Error(err, "Failed to delete resources associated with SparkApplication")
+			} else {
+				r.resetSparkApplicationStatus(app)
+				app.Status.AppState.State = v1beta2.ApplicationStatePendingRerun
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileSucceedingSparkApplication" kind="function">
+          <source line="635"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="7" lines="37"/>
+          <code><![CDATA[func (r *Reconciler) reconcileSucceedingSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateSucceeding {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if util.ShouldRetry(app) {
+				if err := r.deleteSparkResources(ctx, app); err != nil {
+					logger.Error(err, "failed to delete spark resources")
+					return err
+				}
+				r.resetSparkApplicationStatus(app)
+				app.Status.AppState.State = v1beta2.ApplicationStatePendingRerun
+			} else {
+				app.Status.AppState.State = v1beta2.ApplicationStateCompleted
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileFailingSparkApplication" kind="function">
+          <source line="673"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="9" lines="49"/>
+          <code><![CDATA[func (r *Reconciler) reconcileFailingSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+
+	var result ctrl.Result
+
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateFailing {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if util.ShouldRetry(app) {
+				timeUntilNextRetryDue, err := util.TimeUntilNextRetryDue(app)
+				if err != nil {
+					return err
+				}
+				if timeUntilNextRetryDue <= 0 {
+					if err := r.deleteSparkResources(ctx, app); err != nil {
+						logger.Error(err, "failed to delete spark resources")
+						return err
+					}
+					r.resetSparkApplicationStatus(app)
+					app.Status.AppState.State = v1beta2.ApplicationStatePendingRerun
+				} else {
+					// If we're waiting before retrying then reconcile will not modify anything, so we need to requeue.
+					result.RequeueAfter = timeUntilNextRetryDue
+				}
+			} else {
+				app.Status.AppState.State = v1beta2.ApplicationStateFailed
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return result, retryErr
+	}
+	return result, nil
+}]]></code>
+        </function>
+        <function name="reconcileCompletedSparkApplication" kind="function">
+          <source line="723"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *Reconciler) reconcileCompletedSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return r.reconcileTerminatedSparkApplication(ctx, req)
+}]]></code>
+        </function>
+        <function name="reconcileFailedSparkApplication" kind="function">
+          <source line="727"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func (r *Reconciler) reconcileFailedSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	return r.reconcileTerminatedSparkApplication(ctx, req)
+}]]></code>
+        </function>
+        <function name="reconcileTerminatedSparkApplication" kind="function">
+          <source line="731"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="11" lines="58"/>
+          <code><![CDATA[func (r *Reconciler) reconcileTerminatedSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	old, err := r.getSparkApplication(ctx, key)
+	if err != nil {
+		return ctrl.Result{Requeue: true}, err
+	}
+
+	app := old.DeepCopy()
+	if !util.IsTerminated(app) {
+		return ctrl.Result{}, nil
+	}
+
+	effectiveTTLSeconds, usedDefault := util.EffectiveTimeToLiveSeconds(app, r.options.DefaultTimeToLiveSeconds)
+
+	if util.IsExpired(app, effectiveTTLSeconds) {
+		if usedDefault {
+			logger.Info("Deleting expired SparkApplication using operator default TTL",
+				"ttlSeconds", *effectiveTTLSeconds, "state", app.Status.AppState.State)
+		} else {
+			logger.Info("Deleting expired SparkApplication", "state", app.Status.AppState.State)
+		}
+		if err := r.client.Delete(ctx, app); err != nil {
+			return ctrl.Result{Requeue: true}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.updateExecutorState(ctx, app); err != nil {
+		return ctrl.Result{Requeue: true}, err
+	}
+
+	if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+		return ctrl.Result{Requeue: true}, err
+	}
+
+	if err := r.cleanUpOnTermination(ctx, old, app); err != nil {
+		logger.Error(err, "Failed to clean up resources for SparkApplication", "state", old.Status.AppState.State)
+		return ctrl.Result{Requeue: true}, err
+	}
+
+	// If termination time or effective TTL is not set, will not requeue this application.
+	if app.Status.TerminationTime.IsZero() || effectiveTTLSeconds == nil || *effectiveTTLSeconds <= 0 {
+		return ctrl.Result{}, nil
+	}
+
+	// Otherwise, requeue the application for subsequent deletion.
+	now := time.Now()
+	ttl := time.Duration(*effectiveTTLSeconds) * time.Second
+	survival := now.Sub(app.Status.TerminationTime.Time)
+
+	// If survival time is greater than TTL, requeue the application immediately.
+	if survival >= ttl {
+		return ctrl.Result{Requeue: true}, nil
+	}
+	// Otherwise, requeue the application after (TTL - survival) seconds.
+	return ctrl.Result{RequeueAfter: ttl - survival}, nil
+}]]></code>
+        </function>
+        <function name="reconcileUnknownSparkApplication" kind="function">
+          <source line="790"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="30"/>
+          <code><![CDATA[func (r *Reconciler) reconcileUnknownSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateUnknown {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if err := r.updateSparkApplicationState(ctx, app); err != nil {
+				return err
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileSuspendingSparkApplication" kind="function">
+          <source line="821"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="6" lines="39"/>
+          <code><![CDATA[func (r *Reconciler) reconcileSuspendingSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateSuspending {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			r.recordSparkApplicationEvent(app)
+
+			if err := r.deleteSparkResources(ctx, app); err != nil {
+				logger.Error(err, "failed to delete spark resources")
+				return err
+			}
+
+			app.Status.AppState = v1beta2.ApplicationState{
+				State: v1beta2.ApplicationStateSuspended,
+			}
+			r.resetSparkApplicationStatus(app)
+
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileSuspendedSparkApplication" kind="function">
+          <source line="861"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="7" lines="39"/>
+          <code><![CDATA[func (r *Reconciler) reconcileSuspendedSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateSuspended {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			if r.validateSparkResourceDeletion(ctx, app) {
+				logger.Info("Successfully deleted resources associated with SparkApplication", "state", app.Status.AppState.State)
+				r.resetSparkApplicationStatus(app)
+				r.recordSparkApplicationEvent(app)
+				if !ptr.Deref(app.Spec.Suspend, false) {
+					app.Status.AppState = v1beta2.ApplicationState{
+						State: v1beta2.ApplicationStateResuming,
+					}
+				}
+			} else {
+				logger.Info("Resources associated with SparkApplication still exist")
+			}
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcileResumingSparkApplication" kind="function">
+          <source line="901"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="5" lines="30"/>
+          <code><![CDATA[func (r *Reconciler) reconcileResumingSparkApplication(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	key := req.NamespacedName
+	retryErr := retry.RetryOnConflict(
+		retry.DefaultRetry,
+		func() error {
+			old, err := r.getSparkApplication(ctx, key)
+			if err != nil {
+				return err
+			}
+			if old.Status.AppState.State != v1beta2.ApplicationStateResuming {
+				return nil
+			}
+			app := old.DeepCopy()
+
+			r.recordSparkApplicationEvent(app)
+
+			r.submitSparkApplication(ctx, app)
+			if err := r.updateSparkApplicationStatus(ctx, app); err != nil {
+				return err
+			}
+			return nil
+		},
+	)
+	if retryErr != nil {
+		logger.Error(retryErr, "Failed to reconcile SparkApplication")
+		return ctrl.Result{Requeue: true}, retryErr
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/sparkapplication/driver_pdb_test.go" language="go">
+        <function name="newPDBReconciler" kind="function">
+          <source line="71"/>
+          <params>
+            <param name="enableGate" type="bool"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func newPDBReconciler(enableGate bool) *sparkapplication.Reconciler {
+	return newPDBReconcilerWithOptions(pdbReconcilerOptions{enableGate: enableGate})
+}]]></code>
+        </function>
+        <function name="newPDBReconcilerWithOptions" kind="function">
+          <source line="75"/>
+          <params>
+            <param name="opts" type="pdbReconcilerOptions"/>
+          </params>
+          <metrics complexity="2" lines="24"/>
+          <code><![CDATA[func newPDBReconcilerWithOptions(opts pdbReconcilerOptions) *sparkapplication.Reconciler {
+	c := opts.clientOverride
+	if c == nil {
+		c = k8sClient
+	}
+	return sparkapplication.NewReconciler(
+		nil,
+		k8sClient.Scheme(),
+		c,
+		events.NewFakeRecorder(10),
+		nil,
+		&noopSubmitter{},
+		sparkapplication.Options{
+			EnableDriverPDB: opts.enableGate,
+			Namespaces:      []string{"default"},
+			// Generous grace period so updateDriverState in the Submitted
+			// state branch tolerates the in-grace "driver pod not found"
+			// error path. Tests that exercise the reconcile-loop ensure
+			// path put a Pending driver pod in place ahead of time, but
+			// the grace period covers any race where reconcile runs first.
+			DriverPodCreationGracePeriod: 5 * time.Minute,
+		},
+	)
+}]]></code>
+        </function>
+        <function name="reconcileApp" kind="function">
+          <source line="210"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="r" type="*sparkapplication.Reconciler"/>
+            <param name="app" type="*v1beta2.SparkApplication"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func reconcileApp(ctx context.Context, r *sparkapplication.Reconciler, app *v1beta2.SparkApplication) error {
+	_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: app.Name, Namespace: app.Namespace}})
+	return err
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/sparkconnect/reconciler.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="100"/>
+          <params>
+            <param name="manager" type="ctrl.Manager"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="client" type="client.Client"/>
+            <param name="recorder" type="events.EventRecorder"/>
+            <param name="options" type="Options"/>
+          </params>
+          <metrics complexity="1" lines="15"/>
+          <code><![CDATA[func NewReconciler(
+	manager ctrl.Manager,
+	scheme *runtime.Scheme,
+	client client.Client,
+	recorder events.EventRecorder,
+	options Options,
+) *Reconciler {
+	return &Reconciler{
+		manager:  manager,
+		scheme:   scheme,
+		client:   client,
+		recorder: recorder,
+		options:  options,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="218"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="11" lines="51"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (reconcile.Result, error) {
+	// Get SparkConnect object.
+	old := &v1alpha1.SparkConnect{}
+	if err := r.client.Get(ctx, req.NamespacedName, old); err != nil {
+		if errors.IsNotFound(err) {
+			return reconcile.Result{}, nil
+		}
+		return reconcile.Result{}, err
+	}
+
+	logger := ctrl.LoggerFrom(ctx)
+
+	// Deep copy the SparkConnect object.
+	conn := old.DeepCopy()
+	if !conn.DeletionTimestamp.IsZero() {
+		logger.Info("Skip reconciling SparkConnect in terminating state")
+		return ctrl.Result{}, nil
+	}
+
+	logger.Info("Reconciling SparkConnect")
+
+	if conn.Status.StartTime.IsZero() {
+		conn.Status.StartTime = metav1.Now()
+	}
+
+	if err := r.createOrUpdateConfigMap(ctx, conn); err != nil {
+		return reconcile.Result{}, err
+	}
+
+	if err := r.createOrUpdateServerPod(ctx, conn); err != nil {
+		return reconcile.Result{}, err
+	}
+
+	if err := r.createOrUpdateServerService(ctx, conn); err != nil {
+		return reconcile.Result{}, err
+	}
+
+	if err := networkpolicy.EnsureForSparkConnect(ctx, r.client, r.scheme, conn); err != nil {
+		return reconcile.Result{}, fmt.Errorf("failed to ensure operand network policies: %w", err)
+	}
+
+	if err := r.updateSparkConnectStatus(ctx, old, conn); err != nil {
+		if errors.IsConflict(err) {
+			logger.V(1).Info("conflict updating SparkConnect status")
+			return ctrl.Result{Requeue: true}, nil
+		}
+		return ctrl.Result{}, fmt.Errorf("failed to update SparkConnect status: %v", err)
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/validatingwebhookconfiguration/controller.go" language="go">
+        <function name="NewReconciler" kind="function">
+          <source line="51"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="certProvider" type="*certificate.Provider"/>
+            <param name="name" type="string"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewReconciler(client client.Client, certProvider *certificate.Provider, name string) *Reconciler {
+	return &Reconciler{
+		client:       client,
+		certProvider: certProvider,
+		name:         name,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="80"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger.Info("Updating CA bundle of ValidatingWebhookConfiguration", "name", req.Name)
+	if err := r.updateValidatingWebhookConfiguration(ctx, req.NamespacedName); err != nil {
+		return ctrl.Result{Requeue: true}, nil
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="pkg/tls/watcher.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="55"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="_" type="reconcile.Request"/>
+          </params>
+          <metrics complexity="6" lines="28"/>
+          <code><![CDATA[func (w *ProfileWatcher) Reconcile(ctx context.Context, _ reconcile.Request) (reconcile.Result, error) {
+	result, err := FetchTLSProfileWithClient(ctx, w.Client)
+	if err != nil {
+		// Denied reads and invalid profiles must not degrade into a guessed
+		// posture: trigger the restart path so startup fails closed.
+		watcherLog.Error(err, "TLS profile fetch failed, triggering restart to fail closed")
+		if w.onProfileChange != nil {
+			w.onProfileChange()
+		}
+		return reconcile.Result{}, nil
+	}
+	if !result.Fetched {
+		watcherLog.Info("TLS profile fetch did not succeed, retrying", "retryAfter", profileRetryInterval)
+		return reconcile.Result{RequeueAfter: profileRetryInterval}, nil
+	}
+
+	profileChanged := w.initialFallback || !reflect.DeepEqual(w.lastProfile, result.RawSpec)
+	w.initialFallback = false
+	if profileChanged {
+		watcherLog.Info("TLS security profile changed, triggering restart")
+		w.lastProfile = result.RawSpec
+		if w.onProfileChange != nil {
+			w.onProfileChange()
+		}
+	}
+
+	return reconcile.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="spark-operator-module/pkg/sparkoperatormodule/components.go" language="go">
+        <function name="reconcileComponent" kind="function">
+          <source line="30"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="cr" type="*platformv1alpha1.SparkOperator"/>
+            <param name="manifestDir" type="string"/>
+            <param name="comp" type="componentConfig"/>
+          </params>
+          <metrics complexity="7" lines="45"/>
+          <code><![CDATA[func (r *SparkOperatorModuleReconciler) reconcileComponent(ctx context.Context,
+	cr *platformv1alpha1.SparkOperator, manifestDir string, comp componentConfig) ([]unstructured.Unstructured, error) {
+
+	log := ctrl.LoggerFrom(ctx)
+
+	renderPath := filepath.Join(manifestDir, comp.name, comp.sourcePath)
+	if err := applyParams(renderPath, comp.imageMap); err != nil {
+		return nil, fmt.Errorf("applying %s image params: %w", comp.name, err)
+	}
+
+	namespace := r.getApplicationsNamespace(ctx)
+	resources, err := renderKustomize(renderPath, namespace)
+	if err != nil {
+		return nil, fmt.Errorf("rendering %s kustomize: %w", comp.name, err)
+	}
+	if err := applyMetricsPodMonitorServerNames(resources, namespace); err != nil {
+		return nil, fmt.Errorf("applying metrics PodMonitor server names: %w", err)
+	}
+
+	jobNamespaces := platformv1alpha1.ResolveJobNamespaces(cr)
+	if err := applyWebhookJobNamespaces(resources, jobNamespaces); err != nil {
+		return nil, fmt.Errorf("applying webhook job namespaces: %w", err)
+	}
+
+	controllerResources := platformv1alpha1.ResolveControllerResources(cr)
+	if err := applyControllerResources(resources, controllerResources); err != nil {
+		return nil, fmt.Errorf("applying controller resources: %w", err)
+	}
+
+	controllerConfiguration := platformv1alpha1.ResolveControllerConfiguration(cr)
+	if err := applyControllerConfiguration(resources, controllerConfiguration); err != nil {
+		return nil, fmt.Errorf("applying controller configuration: %w", err)
+	}
+
+	applyManagedByLabel(resources, SparkOperatorComponentName)
+	log.Info("rendered kustomize manifests",
+		"component", comp.name,
+		"resourceCount", len(resources),
+		"jobNamespaces", jobNamespaces,
+		"controllerResourcesSet", controllerResources != nil,
+		"controllerConfigurationSet", controllerConfiguration != nil,
+	)
+
+	return resources, nil
+}]]></code>
+        </function>
+      </file>
+      <file path="spark-operator-module/pkg/sparkoperatormodule/reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="60"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="10" lines="60"/>
+          <code><![CDATA[func (r *SparkOperatorModuleReconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ctrl.Result, retErr error) {
+	log := ctrl.LoggerFrom(ctx)
+
+	sparkOperator := &platformv1alpha1.SparkOperator{}
+	if err := r.Get(ctx, req.NamespacedName, sparkOperator); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	log.Info("reconciling SparkOperator CR", "name", sparkOperator.Name)
+
+	condMgr := newConditionManager(sparkOperator)
+	defer func() {
+		if err := r.updateStatus(ctx, sparkOperator, condMgr); err != nil && retErr == nil {
+			retErr = err
+		}
+	}()
+
+	if platformv1alpha1.GetManagementState(sparkOperator) == common.Removed {
+		comp := r.getComponentConfig(ctx)
+		if err := r.defaultCleanup(ctx, comp); err != nil {
+			applyProvisioningCondition(condMgr, map[string]error{comp.name: err})
+			return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		}
+		applyProvisioningCondition(condMgr, nil)
+		condMgr.ClearCondition(ConditionSparkOperatorReady)
+		condMgr.ClearCondition(string(common.ConditionTypeDegraded))
+		return ctrl.Result{}, nil
+	}
+
+	componentErrors := r.reconcile(ctx, sparkOperator)
+	applyProvisioningCondition(condMgr, componentErrors)
+	if len(componentErrors) > 0 {
+		var msgs []string
+		for _, name := range slices.Sorted(maps.Keys(componentErrors)) {
+			log.Error(componentErrors[name], "component reconciliation failed", "component", name)
+			msgs = append(msgs, name+": "+componentErrors[name].Error())
+		}
+		return ctrl.Result{}, fmt.Errorf("reconciliation failed: %s", strings.Join(msgs, "; "))
+	}
+
+	r.updateComponentReadiness(ctx, sparkOperator, condMgr)
+
+	if !condMgr.IsHappy() {
+		log.Info("not all components ready, requeueing")
+		return ctrl.Result{RequeueAfter: 15 * time.Second}, nil
+	}
+
+	platformVersion, err := r.getPlatformVersion(ctx)
+	if err != nil {
+		condMgr.MarkFalse(string(common.ConditionTypeProvisioningSucceeded),
+			conditions.WithReason("PlatformVersionUnavailable"),
+			conditions.WithMessage("%s", err.Error()))
+		return ctrl.Result{}, err
+	}
+
+	// Future upgrade work must complete above this line so failures retain the previous platform version.
+	r.setReleaseStatus(sparkOperator)
+	setPlatformRelease(sparkOperator, platformVersion)
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+        <function name="reconcile" kind="function">
+          <source line="121"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="sparkOperator" type="*platformv1alpha1.SparkOperator"/>
+          </params>
+          <metrics complexity="4" lines="26"/>
+          <code><![CDATA[func (r *SparkOperatorModuleReconciler) reconcile(ctx context.Context, sparkOperator *platformv1alpha1.SparkOperator) map[string]error {
+	log := ctrl.LoggerFrom(ctx)
+
+	comp := r.getComponentConfig(ctx)
+
+	manifestDir, err := r.ensureWorkDir()
+	if err != nil {
+		return map[string]error{comp.name: fmt.Errorf("preparing writable manifests: %w", err)}
+	}
+
+	resources, err := r.reconcileComponent(ctx, sparkOperator, manifestDir, comp)
+	if err != nil {
+		return map[string]error{comp.name: err}
+	}
+
+	if err := r.Deployer.Deploy(ctx, deploy.DeployInput{
+		Client:    r.Client,
+		Owner:     sparkOperator,
+		Resources: resources,
+	}); err != nil {
+		return map[string]error{"deploy": fmt.Errorf("applying resources: %w", err)}
+	}
+
+	log.Info("deployed all resources", "count", len(resources))
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <file path="spark-operator-module/pkg/sparkoperatormodule/reconciler_int_test.go" language="go">
+        <function name="TestReconcilerIntegration" kind="function">
+          <source line="24"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="4"/>
+          <code><![CDATA[func TestReconcilerIntegration(t *testing.T) {
+	RegisterFailHandler(Fail)
+	RunSpecs(t, "SparkOperatorModule Reconciler Integration Suite")
+}]]></code>
+        </function>
+      </file>
+      <resource kind="CustomResourceDefinition" name="SparkConnect">
+        <source file="config/crd/bases/sparkoperator.k8s.io_sparkconnects.yaml" line="0"/>
+        <api-group>sparkoperator.k8s.io</api-group>
+        <api-version>v1alpha1</api-version>
+        <scope>Namespaced</scope>
+        <field-count>110</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="ScheduledSparkApplication">
+        <source file="config/crd/bases/sparkoperator.k8s.io_scheduledsparkapplications.yaml" line="0"/>
+        <api-group>sparkoperator.k8s.io</api-group>
+        <api-version>v1beta2</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1742</field-count>
+      </resource>
+      <resource kind="CustomResourceDefinition" name="SparkApplication">
+        <source file="config/crd/bases/sparkoperator.k8s.io_sparkapplications.yaml" line="0"/>
+        <api-group>sparkoperator.k8s.io</api-group>
+        <api-version>v1beta2</api-version>
+        <scope>Namespaced</scope>
+        <field-count>1745</field-count>
+      </resource>
+      <resource kind="Service" name="spark-operator-controller-metrics">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets spark-operator-webhook, ports: metrics/%!d(float64=8080)</summary>
+      </resource>
+      <resource kind="Service" name="spark-operator-webhook-metrics">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets spark-operator-webhook, ports: metrics/%!d(float64=8080)</summary>
+      </resource>
+      <resource kind="Service" name="spark-operator-webhook-svc">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>targets spark-operator-webhook, ports: webhook/%!d(float64=443)</summary>
+      </resource>
+      <resource kind="Deployment" name="controller-manager">
+        <source file="config/default/manager_webhook_patch.yaml" line="0"/>
+        <summary>containers: manager</summary>
+      </resource>
+      <resource kind="Deployment" name="spark-operator-controller">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>containers: controller, sa=spark-operator-controller</summary>
+      </resource>
+      <resource kind="Deployment" name="spark-operator-module-controller-manager">
+        <source file="spark-operator-module/config/manager/manager.yaml" line="0"/>
+        <summary>containers: manager, sa=spark-operator-module-controller-manager</summary>
+      </resource>
+      <resource kind="Deployment" name="spark-operator-webhook">
+        <source file="kustomize:config/overlays/odh" line="0"/>
+        <summary>containers: webhook, sa=spark-operator-webhook</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_scheduledsparkapplications.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_sparkapplications.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="conversion-unknown">
+        <source file="config/crd/patches/webhook_in_sparkconnects.yaml" line="0"/>
+        <summary>conversion path=/convert</summary>
+      </resource>
+      <resource kind="Webhook" name="mutate-pod.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate--v1-pod</summary>
+      </resource>
+      <resource kind="Webhook" name="mutate-scheduledsparkapplication.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-sparkoperator-k8s-io-v1beta2-scheduledsparkapplication</summary>
+      </resource>
+      <resource kind="Webhook" name="mutate-sparkapplication.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-sparkoperator-k8s-io-v1beta2-sparkapplication</summary>
+      </resource>
+      <resource kind="Webhook" name="mutate-sparkconnect.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>mutating path=/mutate-sparkoperator-k8s-io-v1alpha1-sparkconnect</summary>
+      </resource>
+      <resource kind="Webhook" name="validate-scheduledsparkapplication.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-sparkoperator-k8s-io-v1beta2-scheduledsparkapplication</summary>
+      </resource>
+      <resource kind="Webhook" name="validate-sparkapplication.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-sparkoperator-k8s-io-v1beta2-sparkapplication</summary>
+      </resource>
+      <resource kind="Webhook" name="validate-sparkconnect.sparkoperator.k8s.io">
+        <source file="config/webhook/manifests.yaml" line="0"/>
+        <summary>validating path=/validate-sparkoperator-k8s-io-v1alpha1-sparkconnect</summary>
+      </resource>
+      <relationship kind="For">
+        <from function="Reconciler" file="internal/controller/sparkconnect/reconciler.go:134"/>
+        <to resource="api/v1alpha1/SparkConnect"/>
+      </relationship>
+      <relationship kind="For">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:26"/>
+        <to resource="apis/v1alpha1/SparkOperator"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:32"/>
+        <to resource="networking.k8s.io/v1/NetworkPolicy"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:35"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRole"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:37"/>
+        <to resource="admissionregistration.k8s.io/v1/MutatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:38"/>
+        <to resource="admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:39"/>
+        <to resource="apiextensions.k8s.io/v1/CustomResourceDefinition"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:31"/>
+        <to resource="apps/v1/Deployment"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:29"/>
+        <to resource="/v1/Service"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:30"/>
+        <to resource="/v1/ServiceAccount"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:36"/>
+        <to resource="rbac.authorization.k8s.io/v1/ClusterRoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:33"/>
+        <to resource="rbac.authorization.k8s.io/v1/Role"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:34"/>
+        <to resource="rbac.authorization.k8s.io/v1/RoleBinding"/>
+      </relationship>
+      <relationship kind="Owns">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:27"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="Watches">
+        <from function="SparkOperatorModuleReconciler" file="spark-operator-module/pkg/sparkoperatormodule/setup.go:28"/>
+        <to resource="/v1/ConfigMap"/>
+      </relationship>
+      <relationship kind="reconcile-step">
+        <from function="Reconciler" file="internal/controller/sparkapplication/controller.go"/>
+        <to function="handleSparkApplicationDeletion" file="internal/controller/sparkapplication/controller.go"/>
+      </relationship>
+      <relationship kind="resource_ops">
+        <from file="go_ast"/>
+        <to resource="programmatic"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

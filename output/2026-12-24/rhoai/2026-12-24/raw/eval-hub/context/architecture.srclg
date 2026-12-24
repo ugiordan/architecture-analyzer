@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/eval-hub">
+      <commit sha="1fe03a98b4373ba3414b6213a64a6966ff756450"/>
+    </repository>
+    <component>eval-hub</component>
+    <extracted>2026-12-24T05:46:10Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <finding id="CGA-A03-001" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/check_govulncheck_waivers.py" line="96"/>
+        <title>Factory function add_finding dispatches to: GateError,Vulnerability</title>
+        <description>Factory function add_finding dispatches to: GateError,Vulnerability</description>
+      </finding>
+      <finding id="CGA-A03-002" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/check_govulncheck_waivers.py" line="107"/>
+        <title>Factory function require_symbol_scan_level dispatches to: GateError,GateError</title>
+        <description>Factory function require_symbol_scan_level dispatches to: GateError,GateError</description>
+      </finding>
+      <finding id="CGA-A03-003" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/check_govulncheck_waivers.py" line="178"/>
+        <title>Factory function read_report dispatches to: Path,GateError,Report,GateError,GateError,GateError</title>
+        <description>Factory function read_report dispatches to: Path,GateError,Report,GateError,GateError,GateError</description>
+      </finding>
+      <finding id="CGA-A03-004" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/check_govulncheck_waivers.py" line="215"/>
+        <title>Factory function load_waivers dispatches to: Path,GateError,GateError,GateError,GateError,GateError,Waiver</title>
+        <description>Factory function load_waivers dispatches to: Path,GateError,GateError,GateError,GateError,GateError,Waiver</description>
+      </finding>
+      <finding id="CGA-A03-005" domain="architecture" severity="informational" rule="CGA-A03">
+        <source file="scripts/test_dev_generation.py" line="15"/>
+        <title>Factory function run_shell dispatches to: TemporaryDirectory,Path</title>
+        <description>Factory function run_shell dispatches to: TemporaryDirectory,Path</description>
+      </finding>
+      <relationship kind="external-api">
+        <from function="fetch_configmap_content" file="scripts/check_configmap_sync.py:50"/>
+        <to resource="requests"/>
+      </relationship>
+      <relationship kind="external-api">
+        <from function="fetch_remote_files" file="scripts/check_configmap_sync.py:36"/>
+        <to resource="requests"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="runS3" file="cmd/eval_runtime_init/main.go:160"/>
+        <to resource="s3"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

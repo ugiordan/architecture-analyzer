@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/rhods-operator">
+      <commit sha="681de534ba4288b397781f820d039c50c6b32911"/>
+    </repository>
+    <component>rhods-operator</component>
+    <extracted>2026-12-24T05:41:20Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="CGA-N01-001" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching labels.ODH.OwnedNamespace=labels.True without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching labels.ODH.OwnedNamespace=labels.True without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-002" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching labels.CustomizedAppNamespace=labels.True without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching labels.CustomizedAppNamespace=labels.True without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-003" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching network.openshift.io/policy-group=ingress without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching network.openshift.io/policy-group=ingress without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-004" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-host-network without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-host-network without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-005" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-006" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching network.openshift.io/policy-group=monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching network.openshift.io/policy-group=monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="CGA-N01-007" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-cluster-observability-operator without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" allows ingress from namespaces matching kubernetes.io/metadata.name=openshift-cluster-observability-operator without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="internal/controller/dscinitialization/utils.go:163"/>
+        <title>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "dscInit.Spec.ApplicationsNamespace" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="deny-all-cascade-test">
+        <source file="cmd/mcp-server/scenarios/cascading-failure-networkpolicy.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 0 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <issue>empty podSelector (applies to all pods in namespace)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="dscInit.Spec.ApplicationsNamespace">
+        <source file="internal/controller/dscinitialization/utils.go:163" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 7 ingress, 0 egress, 1 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <ingress-rule from="namespace:labels.ODH.OwnedNamespace=labels.True"/>
+        <ingress-rule from="namespace:labels.CustomizedAppNamespace=labels.True"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=ingress"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-host-network"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring"/>
+        <ingress-rule from="namespace:network.openshift.io/policy-group=monitoring"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-cluster-observability-operator"/>
+        <issue>programmatic NetworkPolicy created in Go source</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/tenant_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="160"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func (r *TenantReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ctx = oteljson.IntoContext(ctx)
+	result, err := r.reconcile(ctx, req)
+	if apierrors.IsConflict(err) && isMaasTenantConfigConflict(err, req) {
+		// Stale-cache conflict on the MaasTenantConfig itself: the in-memory object's
+		// UID/ResourceVersion diverged from etcd (e.g. deleted and recreated between
+		// Get and Status.Update). Retry after a short fixed delay without surfacing an
+		// error, so controller-runtime doesn't log "Reconciler error" or apply its
+		// exponential back-off; by then the informer has caught up and the next
+		// reconcile reads a fresh copy. Conflicts on child resources are propagated unchanged.
+		oteljson.FromContext(ctx).V(1).Info("requeuing after stale-cache conflict on MaasTenantConfig", "error", err)
+		return ctrl.Result{RequeueAfter: time.Second}, nil
+	}
+	return result, err
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

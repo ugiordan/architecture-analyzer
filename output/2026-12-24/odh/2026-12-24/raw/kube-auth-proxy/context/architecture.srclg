@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="opendatahub-io/kube-auth-proxy">
+      <commit sha="8a5faa42b538ac7bd2e32f8a0180347af56cd237"/>
+    </repository>
+    <component>kube-auth-proxy</component>
+    <extracted>2026-12-24T05:43:02Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <relationship kind="external-database">
+        <from function="buildClusterClient" file="pkg/sessions/redis/redis_store.go:147"/>
+        <to resource="redis"/>
+      </relationship>
+      <relationship kind="external-database">
+        <from function="buildSentinelClient" file="pkg/sessions/redis/redis_store.go:117"/>
+        <to resource="redis"/>
+      </relationship>
+      <relationship kind="external-database">
+        <from function="buildStandaloneClient" file="pkg/sessions/redis/redis_store.go:178"/>
+        <to resource="redis"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

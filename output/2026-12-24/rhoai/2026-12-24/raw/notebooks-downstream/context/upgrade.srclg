@@ -1,0 +1,811 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/notebooks-downstream">
+      <commit sha="8f013d48f20dfa211aeba1255bf38fdb07487d1a"/>
+    </repository>
+    <component>notebooks-downstream</component>
+    <extracted>2026-12-24T05:45:13Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" language="python">
+        <function name="convert_param_str_to_dict" kind="method">
+          <source line="338"/>
+          <receiver type="FileOpBase"/>
+          <params>
+            <param name="pipeline_parameters"/>
+          </params>
+          <metrics complexity="5" lines="11"/>
+          <code><![CDATA[    def convert_param_str_to_dict(self, pipeline_parameters: Optional[str] = None) -> Dict[str, Any]:
+        """Convert INOUT-separated string of pipeline parameters into a dictionary."""
+        parameter_dict = {}
+        if pipeline_parameters:
+            parameter_list = pipeline_parameters.split(INOUT_SEPARATOR)
+            for parameter in parameter_list:
+                param_name, value = parameter.split("=", 1)
+                if self.parameter_pass_method == "env" and (not value or not isinstance(value, str)):
+                    continue  # env vars must be non-empty strings
+                parameter_dict[param_name] = value
+        return parameter_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_notebook_to_html" kind="method">
+          <source line="398"/>
+          <receiver type="NotebookFileOp"/>
+          <params>
+            <param name="notebook_file"/>
+            <param name="html_file"/>
+          </params>
+          <metrics complexity="1" lines="22"/>
+          <code><![CDATA[    def convert_notebook_to_html(notebook_file: str, html_file: str) -> str:
+        """Function to convert a Jupyter notebook file (.ipynb) into an html file
+
+        :param notebook_file: object storage client
+        :param html_file: name of what the html output file should be
+        :return: html_file: the converted notebook in html format
+        """
+        import nbconvert
+        import nbformat
+
+        OpUtil.log_operation_info(f"converting from {notebook_file} to {html_file}")
+        t0 = time.time()
+        nb = nbformat.read(notebook_file, as_version=4)
+        html_exporter = nbconvert.HTMLExporter()
+        data, resources = html_exporter.from_notebook_node(nb)
+        with open(html_file, "w") as f:
+            f.write(data)
+            f.close()
+
+        duration = time.time() - t0
+        OpUtil.log_operation_info(f"{notebook_file} converted to {html_file}", duration)
+        return html_file]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/rocm-pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/minimal/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/rocm-tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.convert_param_str_to_dict" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="85" resolved="false"/>
+        <to function="convert_param_str_to_dict" file="runtimes/pytorch/ubi9-python-3.12/utils/bootstrapper.py" line="338"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/minimal/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/rocm-tensorflow/ubi9-python-3.12/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="384" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/tensorflow/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NotebookFileOp.convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="392" resolved="false"/>
+        <to function="convert_notebook_to_html" file="runtimes/datascience/ubi9-python-3.11/utils/bootstrapper.py" line="398"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/modelmesh-runtime-adapter">
+      <commit sha="a96240b026454ee22c54bd06bf14968f2a022bc9"/>
+    </repository>
+    <component>modelmesh-runtime-adapter</component>
+    <extracted>2026-12-24T05:47:02Z</extracted>
+    <layer name="architecture"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="architecture">
+      <relationship kind="external-grpc">
+        <from function="main" file="model-mesh-triton-adapter/triton/adapter_client/adapter_client.go:36"/>
+        <to resource="grpc"/>
+      </relationship>
+      <relationship kind="external-grpc">
+        <from function="main" file="model-mesh-triton-adapter/triton/mesh_client/mesh_client.go:36"/>
+        <to resource="grpc"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from file="pullman/storageproviders/azure/provider.go:42"/>
+        <to resource="azure-blob"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="newDownloader" file="pullman/storageproviders/gcs/downloader.go:50"/>
+        <to resource="gcs"/>
+      </relationship>
+      <relationship kind="external-object-storage">
+        <from function="newDownloader" file="pullman/storageproviders/gcs/downloader.go:52"/>
+        <to resource="gcs"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

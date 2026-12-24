@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/maassubscription_inferenceobjective_test.go" language="go">
+        <function name="reconcileIO" kind="function">
+          <source line="177"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func (e *ioEnv) reconcileIO(t *testing.T) (inferenceObjectivesResult, error) {
+	t.Helper()
+	sub := &maasv1alpha1.MaaSSubscription{}
+	if err := e.c.Get(context.Background(), types.NamespacedName{Namespace: ioNS, Name: ioSubName}, sub); err != nil {
+		t.Fatalf("Get subscription: %v", err)
+	}
+	return e.r.reconcileInferenceObjectives(context.Background(), logr.Discard(), sub)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

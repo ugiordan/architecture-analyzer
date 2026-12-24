@@ -1,0 +1,1803 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/feast">
+      <commit sha="470fb0c5bc2153553559c547512fc4a17e2cfd6d"/>
+    </repository>
+    <component>feast</component>
+    <extracted>2026-12-24T05:48:24Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="infra/feast-operator/cmd/main.go" line="80"/>
+        <title>Pre-release API usage: feastdevv1alpha1.AddToScheme at infra/feast-operator/cmd/main.go:80 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: feastdevv1alpha1.AddToScheme at infra/feast-operator/cmd/main.go:80 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="docs/tutorials/azure/data/data_generator.py" language="python">
+        <function name="_convert_event_timestamp" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="event_timestamp"/>
+            <param name="t"/>
+          </params>
+          <metrics complexity="5" lines="9"/>
+          <code><![CDATA[def _convert_event_timestamp(event_timestamp: pd.Timestamp, t: EventTimestampType):
+    if t == EventTimestampType.TZ_NAIVE:
+        return event_timestamp
+    elif t == EventTimestampType.TZ_AWARE_UTC:
+        return event_timestamp.replace(tzinfo=utc)
+    elif t == EventTimestampType.TZ_AWARE_FIXED_OFFSET:
+        return event_timestamp.replace(tzinfo=utc).astimezone(FixedOffset(60))
+    elif t == EventTimestampType.TZ_AWARE_US_PACIFIC:
+        return event_timestamp.replace(tzinfo=utc).astimezone(timezone("US/Pacific"))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="go/internal/feast/server/logging/memorybuffer.go" language="go">
+        <function name="convertToArrowRecord" kind="function">
+          <source line="131"/>
+          <metrics complexity="11" lines="60"/>
+          <code><![CDATA[func (b *MemoryBuffer) convertToArrowRecord() (arrow.Record, error) {
+	arrowMemory := memory.NewGoAllocator()
+	numRows := len(b.logs)
+
+	columns := make(map[string][]*types.Value)
+	fieldNameToIdx := make(map[string]int)
+	for idx, field := range b.arrowSchema.Fields() {
+		fieldNameToIdx[field.Name] = idx
+	}
+
+	builder := array.NewRecordBuilder(arrowMemory, b.arrowSchema)
+	defer builder.Release()
+
+	builder.Reserve(numRows)
+
+	for rowIdx, logRow := range b.logs {
+		for colIdx, joinKey := range b.schema.JoinKeys {
+			if _, ok := columns[joinKey]; !ok {
+				columns[joinKey] = make([]*types.Value, numRows)
+			}
+			columns[joinKey][rowIdx] = logRow.EntityValue[colIdx]
+		}
+		for colIdx, requestParam := range b.schema.RequestData {
+			if _, ok := columns[requestParam]; !ok {
+				columns[requestParam] = make([]*types.Value, numRows)
+			}
+			columns[requestParam][rowIdx] = logRow.RequestData[colIdx]
+		}
+		for colIdx, featureName := range b.schema.Features {
+			if _, ok := columns[featureName]; !ok {
+				columns[featureName] = make([]*types.Value, numRows)
+			}
+			columns[featureName][rowIdx] = logRow.FeatureValues[colIdx]
+
+			timestamp := arrow.Timestamp(logRow.EventTimestamps[colIdx].GetSeconds())
+			timestampFieldIdx := fieldNameToIdx[fmt.Sprintf("%s__timestamp", featureName)]
+			statusFieldIdx := fieldNameToIdx[fmt.Sprintf("%s__status", featureName)]
+
+			builder.Field(timestampFieldIdx).(*array.TimestampBuilder).UnsafeAppend(timestamp)
+			builder.Field(statusFieldIdx).(*array.Int32Builder).UnsafeAppend(int32(logRow.FeatureStatuses[colIdx]))
+		}
+
+		logTimestamp := arrow.Timestamp(logRow.LogTimestamp.UnixMicro())
+		logDate := arrow.Date32FromTime(logRow.LogTimestamp)
+
+		builder.Field(fieldNameToIdx[LOG_TIMESTAMP_FIELD]).(*array.TimestampBuilder).UnsafeAppend(logTimestamp)
+		builder.Field(fieldNameToIdx[LOG_DATE_FIELD]).(*array.Date32Builder).UnsafeAppend(logDate)
+		builder.Field(fieldNameToIdx[LOG_REQUEST_ID_FIELD]).(*array.StringBuilder).Append(logRow.RequestId)
+	}
+
+	for columnName, protoArray := range columns {
+		fieldIdx := fieldNameToIdx[columnName]
+		err := gotypes.CopyProtoValuesToArrowArray(builder.Field(fieldIdx), protoArray)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return builder.NewRecord(), nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="infra/feast-operator/cmd/main.go" language="go">
+        <function name="init" kind="function">
+          <source line="76"/>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func init() {
+	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
+	utilruntime.Must(configv1.Install(scheme))
+	utilruntime.Must(routev1.AddToScheme(scheme))
+	utilruntime.Must(feastdevv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(feastdevv1.AddToScheme(scheme))
+	// +kubebuilder:scaffold:scheme
+}]]></code>
+        </function>
+      </file>
+      <file path="infra/feast-operator/internal/controller/services/scaling.go" language="go">
+        <function name="convertMetrics" kind="function">
+          <source line="158"/>
+          <params>
+            <param name="metrics" type="[]autoscalingv2.MetricSpec"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func convertMetrics(metrics []autoscalingv2.MetricSpec) []hpaac.MetricSpecApplyConfiguration {
+	data, err := json.Marshal(metrics)
+	if err != nil {
+		return nil
+	}
+	var result []hpaac.MetricSpecApplyConfiguration
+	if err := json.Unmarshal(data, &result); err != nil {
+		return nil
+	}
+	return result
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertBehavior" kind="function">
+          <source line="172"/>
+          <params>
+            <param name="behavior" type="*autoscalingv2.HorizontalPodAutoscalerBehavior"/>
+          </params>
+          <metrics complexity="3" lines="11"/>
+          <code><![CDATA[func convertBehavior(behavior *autoscalingv2.HorizontalPodAutoscalerBehavior) *hpaac.HorizontalPodAutoscalerBehaviorApplyConfiguration {
+	data, err := json.Marshal(behavior)
+	if err != nil {
+		return nil
+	}
+	result := &hpaac.HorizontalPodAutoscalerBehaviorApplyConfiguration{}
+	if err := json.Unmarshal(data, result); err != nil {
+		return nil
+	}
+	return result
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/aggregation/tiling/tile_subtraction.py" language="python">
+        <function name="convert_cumulative_to_windowed" kind="function">
+          <source line="20"/>
+          <params>
+            <param name="tiles_df"/>
+            <param name="entity_keys"/>
+            <param name="timestamp_col"/>
+            <param name="window_size"/>
+            <param name="aggregations"/>
+          </params>
+          <metrics complexity="24" lines="152"/>
+          <code><![CDATA[def convert_cumulative_to_windowed(
+    tiles_df: pd.DataFrame,
+    entity_keys: List[str],
+    timestamp_col: str,
+    window_size: timedelta,
+    aggregations: List[Aggregation],
+) -> pd.DataFrame:
+    """
+    Convert cumulative tiles to windowed aggregations.
+
+    This function performs the core mathematical operation:
+        windowed_agg_at_T = cumulative_tile_at_T - cumulative_tile_at_(T-window_size)
+
+    For holistic aggregations (avg, std, var), it:
+    1. Subtracts intermediate representation (IR) components
+    2. Recomputes the final value from windowed IRs
+
+    max and min cannot be undone by subtraction, so their tiles hold per-hop
+    values and the windowed value is the max/min over the hops in the window.
+
+    Args:
+        tiles_df: DataFrame with cumulative tiles from orchestrator.
+                  Must contain: entity_keys, _tile_end, IR columns, feature columns
+        entity_keys: Entity column names for grouping
+        timestamp_col: Name of the timestamp column to create
+        window_size: Size of the time window for aggregations
+        aggregations: List of aggregation specifications
+
+    Returns:
+        DataFrame with windowed aggregations ready for online store.
+        Contains: entity_keys, timestamp_col, feature columns (no IR columns or tile metadata)
+    """
+    if tiles_df.empty:
+        return tiles_df
+
+    window_size_ms = int(window_size.total_seconds() * 1000)
+
+    windowed_results = []
+
+    # Group by entity keys to process each entity separately
+    for entity_group, group_df in tiles_df.groupby(entity_keys):
+        # Sort by _tile_end to ensure correct temporal ordering
+        group_df = group_df.sort_values("_tile_end").reset_index(drop=True)
+
+        # For each tile, compute windowed aggregation by subtracting previous tile
+        for idx, row in group_df.iterrows():
+            tile_end = int(row["_tile_end"])
+            window_start = tile_end - window_size_ms
+
+            exact_match = group_df[group_df["_tile_end"] == window_start]
+            if len(exact_match) > 0:
+                prev_tile = exact_match.iloc[0]
+                has_prev_tile = True
+            else:
+                # Only use exact matches to ensure correct window boundaries
+                # If no exact match exists, any previous tile would end before
+                # window_start, which would compute an incorrect window that's
+                # larger than requested
+                has_prev_tile = False
+
+            # Create windowed row (will contain windowed aggregations)
+            windowed_row = row.to_dict()
+
+            # Subtract previous tile values from current tile for each aggregation
+            for agg in aggregations:
+                feature_name = agg.resolved_name(window_size)
+                _, metadata = get_ir_metadata_for_aggregation(agg, feature_name)
+
+                if metadata.type == "algebraic":
+                    # For algebraic aggregations: sum and count can be subtracted
+                    if feature_name in group_df.columns:
+                        current_val = float(row[feature_name])
+
+                        if agg.function.lower() in ("max", "min"):
+                            # max/min cannot be subtracted: the tiles hold
+                            # per-hop values, so reduce the hops in the window
+                            in_window = group_df.loc[
+                                (group_df["_tile_end"] > window_start)
+                                & (group_df["_tile_end"] <= tile_end),
+                                feature_name,
+                            ]
+                            if agg.function.lower() == "max":
+                                windowed_row[feature_name] = float(in_window.max())
+                            else:
+                                windowed_row[feature_name] = float(in_window.min())
+                        else:
+                            # For sum and count: subtract previous from current
+                            if has_prev_tile and feature_name in prev_tile.index:
+                                prev_val = float(prev_tile[feature_name])
+                            else:
+                                prev_val = 0.0
+                            windowed_row[feature_name] = current_val - prev_val
+
+                elif metadata.type in ("holistic", "avg", "std", "var"):
+                    # For holistic aggregations:
+                    # 1. Subtract each IR component: windowed_IR = current_IR - previous_IR
+                    # 2. Recompute final value from windowed IRs
+                    if metadata.ir_columns:
+                        ir_column_names = metadata.ir_columns
+
+                        # Subtract each IR component
+                        for ir_col in ir_column_names:
+                            if ir_col in group_df.columns:
+                                current_ir = row[ir_col]
+                                if has_prev_tile and ir_col in prev_tile.index:
+                                    prev_ir = prev_tile[ir_col]
+                                else:
+                                    prev_ir = 0
+                                windowed_row[ir_col] = current_ir - prev_ir
+
+                        # Recompute final value from windowed IRs
+                        if len(ir_column_names) >= 2:
+                            sum_col = ir_column_names[
+                                0
+                            ]  # e.g., "_tail_avg_amount_3600s_sum"
+                            count_col = ir_column_names[
+                                1
+                            ]  # e.g., "_tail_avg_amount_3600s_count"
+
+                            sum_sq_col = (
+                                ir_column_names[2]
+                                if len(ir_column_names) >= 3
+                                else None
+                            )
+
+                            if sum_col in windowed_row and count_col in windowed_row:
+                                windowed_row[feature_name] = float(
+                                    compute_holistic_value_from_irs(
+                                        agg,
+                                        windowed_row[sum_col],
+                                        windowed_row[count_col],
+                                        windowed_row.get(sum_sq_col),
+                                    )
+                                )
+
+            # Set event_timestamp to the tile end time
+            windowed_row[timestamp_col] = pd.to_datetime(tile_end, unit="ms")
+
+            windowed_results.append(windowed_row)
+
+    if not windowed_results:
+        return pd.DataFrame()
+
+    # Create DataFrame from windowed results
+    result_df = pd.DataFrame(windowed_results)
+
+    # Drop internal tile metadata columns
+    cols_to_drop = ["_tile_start", "_tile_end", "_hop_interval"]
+    result_df = result_df.drop(
+        columns=[c for c in cols_to_drop if c in result_df.columns]
+    )
+    return result_df]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/driver_test_data.py" language="python">
+        <function name="_convert_event_timestamp" kind="function">
+          <source line="22"/>
+          <params>
+            <param name="event_timestamp"/>
+            <param name="t"/>
+          </params>
+          <metrics complexity="5" lines="13"/>
+          <code><![CDATA[def _convert_event_timestamp(event_timestamp: pd.Timestamp, t: EventTimestampType):
+    if t == EventTimestampType.TZ_NAIVE:
+        return event_timestamp
+    elif t == EventTimestampType.TZ_AWARE_UTC:
+        return event_timestamp.replace(tzinfo=timezone.utc)
+    elif t == EventTimestampType.TZ_AWARE_FIXED_OFFSET:
+        return event_timestamp.replace(tzinfo=timezone.utc).astimezone(
+            tz=timezone(timedelta(minutes=60))
+        )
+    elif t == EventTimestampType.TZ_AWARE_US_PACIFIC:
+        return event_timestamp.replace(tzinfo=timezone.utc).astimezone(
+            tz=ZoneInfo("US/Pacific")
+        )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/feature_server_utils.py" language="python">
+        <function name="convert_response_to_dict" kind="function">
+          <source line="36"/>
+          <params>
+            <param name="response"/>
+          </params>
+          <metrics complexity="4" lines="44"/>
+          <code><![CDATA[def convert_response_to_dict(response: GetOnlineFeaturesResponse) -> Dict[str, Any]:
+    """Convert GetOnlineFeaturesResponse to a JSON-serializable dict.
+
+    Matches the structure produced by MessageToDict(proto, preserving_proto_field_name=True)
+    with proto_json.patch() applied, with two intentional differences:
+
+    - double_val fields are returned as Python float objects (json.dumps uses Python 3.1+
+      shortest round-trip form, ~15-17 sig digits) rather than 18 fixed significant digits
+      (float_precision=18). Values are numerically identical; only the JSON string length
+      may differ. This is safe for all ML feature types and avoids unnecessary precision
+      overhead.
+    - Non-finite float values (NaN, +/-inf) are returned as the strings "NaN",
+      "Infinity" and "-Infinity" (the protobuf JSON mapping), because they are not
+      valid JSON numbers and would make JSONResponse fail the whole response.
+    """
+    result: Dict[str, Any] = {
+        "results": [
+            {
+                "values": [_value_to_native(v) for v in feature_vector.values],
+                "statuses": [
+                    _STATUS_NAMES.get(s, "INVALID") for s in feature_vector.statuses
+                ],
+                **(
+                    {
+                        "event_timestamps": [
+                            _timestamp_to_str(ts)
+                            for ts in feature_vector.event_timestamps
+                        ]
+                    }
+                    if feature_vector.event_timestamps
+                    else {}
+                ),
+            }
+            for feature_vector in response.results
+        ]
+    }
+
+    if response.HasField("metadata"):
+        result["metadata"] = _metadata_to_dict(response.metadata)
+
+    if response.status:
+        result["status"] = response.status
+
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/feature_store.py" language="python">
+        <function name="_validate_and_convert_input_data" kind="method">
+          <source line="3558"/>
+          <receiver type="FeatureStore"/>
+          <params>
+            <param name="df"/>
+            <param name="inputs"/>
+          </params>
+          <metrics complexity="12" lines="41"/>
+          <code><![CDATA[    def _validate_and_convert_input_data(
+        self,
+        df: Optional[pd.DataFrame],
+        inputs: Optional[Union[Dict[str, List[Any]], pd.DataFrame]],
+    ) -> Optional[pd.DataFrame]:
+        """
+        Validates input parameters and converts them to a pandas DataFrame.
+
+        Args:
+            df: Optional DataFrame input
+            inputs: Optional dictionary or DataFrame input
+
+        Returns:
+            Validated pandas DataFrame or None
+
+        Raises:
+            ValueError: If both df and inputs are provided
+            DataFrameSerializationError: If input data cannot be converted to DataFrame
+        """
+        if df is not None and inputs is not None:
+            raise ValueError("Both df and inputs cannot be provided at the same time.")
+
+        if df is None and inputs is not None:
+            if isinstance(inputs, dict) or isinstance(inputs, List):
+                try:
+                    return pd.DataFrame(inputs)
+                except Exception as _:
+                    raise DataFrameSerializationError(inputs)
+            elif isinstance(inputs, pd.DataFrame):
+                return inputs
+            else:
+                raise ValueError("inputs must be a dictionary or a pandas DataFrame.")
+
+        if df is not None and inputs is None:
+            if isinstance(df, dict) or isinstance(df, List):
+                try:
+                    return pd.DataFrame(df)
+                except Exception as _:
+                    raise DataFrameSerializationError(df)
+
+        return df]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/filter_models.py" language="python">
+        <function name="convert_dict_to_filter" kind="function">
+          <source line="87"/>
+          <params>
+            <param name="filter_dict"/>
+          </params>
+          <metrics complexity="2" lines="15"/>
+          <code><![CDATA[def convert_dict_to_filter(
+    filter_dict: Dict[str, Any],
+) -> Union[ComparisonFilter, CompoundFilter]:
+    """Convert a raw dict (e.g. from OpenAI-compatible JSON) into a typed filter object."""
+    filter_type = filter_dict.get("type")
+    if filter_type in ("and", "or"):
+        return CompoundFilter(
+            type=filter_type,
+            filters=[convert_dict_to_filter(f) for f in filter_dict["filters"]],
+        )
+    return ComparisonFilter(
+        type=filter_dict["type"],
+        key=filter_dict["key"],
+        value=filter_dict["value"],
+    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/infra/offline_stores/contrib/ray_offline_store/ray.py" language="python">
+        <function name="_convert_feature_column_types" kind="function">
+          <source line="289"/>
+          <params>
+            <param name="data"/>
+            <param name="feature_views"/>
+          </params>
+          <metrics complexity="6" lines="40"/>
+          <code><![CDATA[def _convert_feature_column_types(
+    data: Union[pd.DataFrame, Dataset], feature_views: List[FeatureView]
+) -> Union[pd.DataFrame, Dataset]:
+    """
+    Convert feature columns to appropriate pandas types using Feast's type mapping utilities.
+    Works with both pandas DataFrames and Ray Datasets.
+    Args:
+        data: DataFrame or Ray Dataset containing feature data
+        feature_views: List of feature views with type information
+    Returns:
+        DataFrame or Dataset with properly converted feature column types
+    """
+
+    def convert_batch(batch: pd.DataFrame) -> pd.DataFrame:
+        batch = batch.copy()
+
+        for fv in feature_views:
+            for feature in fv.features:
+                feat_name = feature.name
+                if feat_name not in batch.columns:
+                    continue
+                try:
+                    value_type = feature.dtype.to_value_type()
+                    if value_type.name.endswith("_LIST"):
+                        batch[feat_name] = convert_array_column(
+                            batch[feat_name], value_type
+                        )
+                    else:
+                        target_pandas_type = feast_value_type_to_pandas_type(value_type)
+                        batch[feat_name] = convert_scalar_column(
+                            batch[feat_name], value_type, target_pandas_type
+                        )
+                except Exception as e:
+                    logger.warning(
+                        f"Failed to convert feature {feat_name} to proper type: {e}"
+                    )
+                    continue
+        return batch
+
+    return _apply_to_data(data, convert_batch)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_batch" kind="function">
+          <source line="302"/>
+          <params>
+            <param name="batch"/>
+          </params>
+          <metrics complexity="6" lines="25"/>
+          <code><![CDATA[    def convert_batch(batch: pd.DataFrame) -> pd.DataFrame:
+        batch = batch.copy()
+
+        for fv in feature_views:
+            for feature in fv.features:
+                feat_name = feature.name
+                if feat_name not in batch.columns:
+                    continue
+                try:
+                    value_type = feature.dtype.to_value_type()
+                    if value_type.name.endswith("_LIST"):
+                        batch[feat_name] = convert_array_column(
+                            batch[feat_name], value_type
+                        )
+                    else:
+                        target_pandas_type = feast_value_type_to_pandas_type(value_type)
+                        batch[feat_name] = convert_scalar_column(
+                            batch[feat_name], value_type, target_pandas_type
+                        )
+                except Exception as e:
+                    logger.warning(
+                        f"Failed to convert feature {feat_name} to proper type: {e}"
+                    )
+                    continue
+        return batch]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/infra/online_stores/aerospike_online_store/aerospike.py" language="python">
+        <function name="_convert_raw_docs_to_proto" kind="method">
+          <source line="803"/>
+          <receiver type="AerospikeOnlineStore"/>
+          <params>
+            <param name="ids"/>
+            <param name="docs"/>
+            <param name="table"/>
+          </params>
+          <metrics complexity="7" lines="68"/>
+          <code><![CDATA[    def _convert_raw_docs_to_proto(
+        ids: List[bytes],
+        docs: Dict[bytes, Dict[str, Any]],
+        table: FeatureView,
+    ) -> List[Tuple[Optional[datetime], Optional[Dict[str, ValueProto]]]]:
+        """Convert raw feature maps into ordered proto rows.
+
+        The heavy lifting is done by
+        :func:`feast.type_map.python_values_to_proto_values`, which is
+        column-oriented and expects a list of values of a single type. This
+        helper transforms the row-oriented Aerospike lookup result into
+        columns, converts each column once, then reassembles rows — mirroring
+        the MongoDB online store's reshape so we amortize the python→proto
+        cost across the whole batch.
+
+        Args:
+            ids: serialized entity-key bytes, in the order requested.
+            docs: ``{entity_id_bytes: {"features": {<fv>: {...}},
+                "event_timestamps": {<fv>: datetime}}}``. Missing keys denote
+                "record not found".
+            table: FeatureView being read; provides feature name → type.
+
+        Returns:
+            A list of ``(event_timestamp, feature_dict)`` the same length as
+            ``ids`` (``(None, None)`` for entities that had no data for this
+            feature view).
+        """
+        feature_type_map = {
+            feature.name: feature.dtype.to_value_type() for feature in table.features
+        }
+
+        raw_feature_columns: Dict[str, List[Any]] = {
+            feature_name: [] for feature_name in feature_type_map
+        }
+        for entity_id in ids:
+            doc = docs.get(entity_id)
+            feature_dict = doc.get("features", {}).get(table.name, {}) if doc else {}
+            for feature_name in feature_type_map:
+                raw_feature_columns[feature_name].append(
+                    feature_dict.get(feature_name, None)
+                )
+
+        proto_feature_columns = {
+            feature_name: python_values_to_proto_values(
+                raw_values, feature_type=feature_type_map[feature_name]
+            )
+            for feature_name, raw_values in raw_feature_columns.items()
+        }
+
+        results: List[Tuple[Optional[datetime], Optional[Dict[str, ValueProto]]]] = []
+        for i, entity_id in enumerate(ids):
+            doc = docs.get(entity_id)
+            if doc is None:
+                results.append((None, None))
+                continue
+
+            fv_features = doc.get("features", {}).get(table.name)
+            if fv_features is None:
+                results.append((None, None))
+                continue
+
+            ts = doc.get("event_timestamps", {}).get(table.name)
+            row_features = {
+                feature_name: proto_feature_columns[feature_name][i]
+                for feature_name in proto_feature_columns
+            }
+            results.append((ts, row_features))
+        return results]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" language="python">
+        <function name="_convert_raw_docs_to_proto" kind="method">
+          <source line="693"/>
+          <receiver type="MongoDBOnlineStore"/>
+          <params>
+            <param name="ids"/>
+            <param name="docs"/>
+            <param name="table"/>
+          </params>
+          <metrics complexity="8" lines="74"/>
+          <code><![CDATA[    def _convert_raw_docs_to_proto(
+        ids: list[bytes], docs: dict[bytes, Any], table: FeatureView
+    ) -> List[Tuple[Optional[datetime], Optional[dict[str, ValueProto]]]]:
+        """Optimized converting values in documents retrieved from MongoDB (BSON) into ValueProto types.
+
+        The conversion itself is done in feast.type_map.python_values_to_proto_values.
+        The issue we have is that it is column-oriented, expecting a list of proto values with a single type.
+        MongoDB lookups are row-oriented. Plus, we need to ensure ordering of ids.
+        So we transform twice to minimize calls to the python/proto converter.
+
+        Luckily, the table, a FeatureView, provides a map from feature name to proto type
+        so we don't have to infer types for each feature value.
+
+        Args:
+            ids: sorted list of the serialized entity ids requested.
+            docs: results of collection find.
+            table: The FeatureView of the read, providing the types.
+        Returns:
+            List of tuples (event_timestamp, feature_dict) for each entity key
+        """
+        feature_type_map = {
+            feature.name: feature.dtype.to_value_type() for feature in table.features
+        }
+
+        # Step 1: Extract raw values column-wise (aligned by ordered ids)
+        # We need to maintain alignment, so we append None for missing features
+        raw_feature_columns: Dict[str, List[Any]] = {
+            feature_name: [] for feature_name in feature_type_map
+        }
+
+        for entity_id in ids:
+            doc = docs.get(entity_id)
+            feature_dict = doc.get("features", {}).get(table.name, {}) if doc else {}
+
+            # For each expected feature, append its value or None
+            for feature_name in feature_type_map:
+                raw_feature_columns[feature_name].append(
+                    feature_dict.get(feature_name, None)
+                )
+
+        # Step 2: Convert per feature
+        proto_feature_columns = {}
+        for feature_name, raw_values in raw_feature_columns.items():
+            proto_feature_columns[feature_name] = python_values_to_proto_values(
+                raw_values,
+                feature_type=feature_type_map[feature_name],
+            )
+
+        # Step 3: Reassemble row-wise
+        results: List[Tuple[Optional[datetime], Optional[Dict[str, ValueProto]]]] = []
+
+        for i, entity_id in enumerate(ids):
+            doc = docs.get(entity_id)
+
+            if doc is None:
+                results.append((None, None))
+                continue
+
+            # Entity document exists (written by some other feature view), but
+            # this specific feature view was never written → treat as not found.
+            fv_features = doc.get("features", {}).get(table.name)
+            if fv_features is None:
+                results.append((None, None))
+                continue
+
+            ts = doc.get("event_timestamps", {}).get(table.name)
+
+            row_features = {
+                feature_name: proto_feature_columns[feature_name][i]
+                for feature_name in proto_feature_columns
+            }
+
+            results.append((ts, row_features))
+        return results]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/infra/online_stores/redis.py" language="python">
+        <function name="_convert_redis_values_to_protobuf" kind="method">
+          <source line="936"/>
+          <receiver type="RedisOnlineStore"/>
+          <params>
+            <param name="redis_values"/>
+            <param name="feature_view"/>
+            <param name="requested_features"/>
+          </params>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[    def _convert_redis_values_to_protobuf(
+        self,
+        redis_values: Sequence[Sequence[Optional[ByteString]]],
+        feature_view: str,
+        requested_features: List[str],
+    ) -> List[Tuple[Optional[datetime], Optional[Dict[str, ValueProto]]]]:
+        return [
+            self._get_features_for_entity(values, feature_view, requested_features)
+            for values in redis_values
+        ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/infra/online_stores/sqlite.py" language="python">
+        <function name="convert_date" kind="function">
+          <source line="94"/>
+          <params>
+            <param name="val"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[def convert_date(val: bytes):
+    """Convert ISO 8601 date to datetime.date object."""
+    return date.fromisoformat(val.decode())]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_datetime" kind="function">
+          <source line="99"/>
+          <params>
+            <param name="val"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[def convert_datetime(val: bytes):
+    """Convert ISO 8601 datetime to datetime.datetime object."""
+    return datetime.fromisoformat(val.decode())]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_timestamp" kind="function">
+          <source line="104"/>
+          <params>
+            <param name="val"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[def convert_timestamp(val: bytes):
+    """Convert Unix epoch timestamp to datetime.datetime object."""
+    return datetime.fromtimestamp(int(val))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/online_response.py" language="python">
+        <function name="_convert_uuids_for_arrow" kind="function">
+          <source line="196"/>
+          <params>
+            <param name="result"/>
+          </params>
+          <metrics complexity="15" lines="26"/>
+          <code><![CDATA[def _convert_uuids_for_arrow(result: Dict[str, List[Any]]) -> Dict[str, List[Any]]:
+    """Convert uuid.UUID objects and sets to Arrow-compatible types."""
+    for key, values in result.items():
+        first_valid = next((v for v in values if v is not None), None)
+        if isinstance(first_valid, uuid_module.UUID):
+            result[key] = [
+                str(v) if isinstance(v, uuid_module.UUID) else v for v in values
+            ]
+        elif isinstance(first_valid, list):
+            inner = next((e for e in first_valid if e is not None), None)
+            if isinstance(inner, uuid_module.UUID):
+                result[key] = [
+                    [str(e) if isinstance(e, uuid_module.UUID) else e for e in v]
+                    if isinstance(v, list)
+                    else v
+                    for v in values
+                ]
+        elif isinstance(first_valid, set):
+            inner = next((e for e in first_valid if e is not None), None)
+            if isinstance(inner, uuid_module.UUID):
+                result[key] = [
+                    [str(e) for e in v] if isinstance(v, set) else v for v in values
+                ]
+            else:
+                result[key] = [list(v) if isinstance(v, set) else v for v in values]
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/openlineage/store.py" language="python">
+        <function name="_migrate_schema" kind="method">
+          <source line="58"/>
+          <receiver type="OpenLineageStore"/>
+          <metrics complexity="5" lines="41"/>
+          <code><![CDATA[    def _migrate_schema(self):
+        """Add columns introduced after the initial schema.
+
+        ``create_all`` only creates missing *tables*; it does not add
+        columns to tables that already exist.  This method inspects the
+        live schema and issues ``ALTER TABLE … ADD COLUMN`` for any
+        missing columns so that upgrades are non-destructive.
+        """
+        from sqlalchemy import inspect as sa_inspect
+        from sqlalchemy import text
+
+        inspector = sa_inspect(self._engine)
+
+        migrations: List[tuple] = [
+            # (table_name, column_name, column_type_sql)
+            ("openlineage_datasets", "owner_name", "VARCHAR(512)"),
+            ("openlineage_datasets", "owner_type", "VARCHAR(100)"),
+            ("openlineage_datasets", "lifecycle_state", "VARCHAR(50)"),
+            ("openlineage_datasets", "current_version", "INTEGER"),
+            ("openlineage_runs", "parent_run_id", "VARCHAR(255)"),
+            ("openlineage_runs", "root_run_id", "VARCHAR(255)"),
+        ]
+
+        for table_name, col_name, col_type in migrations:
+            if not inspector.has_table(table_name):
+                continue
+            existing_cols = {c["name"] for c in inspector.get_columns(table_name)}
+            if col_name not in existing_cols:
+                try:
+                    with self._engine.begin() as conn:
+                        conn.execute(
+                            text(
+                                f"ALTER TABLE {table_name} "
+                                f"ADD COLUMN {col_name} {col_type}"
+                            )
+                        )
+                    logger.info(f"Migrated: added {col_name} to {table_name}")
+                except Exception as e:
+                    logger.warning(
+                        f"Migration skipped for {table_name}.{col_name}: {e}"
+                    )]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/type_map.py" language="python">
+        <function name="_convert_value_type_str_to_value_type" kind="function">
+          <source line="583"/>
+          <params>
+            <param name="type_str"/>
+          </params>
+          <metrics complexity="1" lines="52"/>
+          <code><![CDATA[def _convert_value_type_str_to_value_type(type_str: str) -> ValueType:
+    type_map = {
+        "UNKNOWN": ValueType.UNKNOWN,
+        "BYTES": ValueType.BYTES,
+        "STRING": ValueType.STRING,
+        "INT32": ValueType.INT32,
+        "INT64": ValueType.INT64,
+        "DOUBLE": ValueType.DOUBLE,
+        "FLOAT": ValueType.FLOAT,
+        "FLOAT32": ValueType.FLOAT,
+        "BOOL": ValueType.BOOL,
+        "NULL": ValueType.NULL,
+        "UNIX_TIMESTAMP": ValueType.UNIX_TIMESTAMP,
+        "BYTES_LIST": ValueType.BYTES_LIST,
+        "STRING_LIST": ValueType.STRING_LIST,
+        "INT32_LIST": ValueType.INT32_LIST,
+        "INT64_LIST": ValueType.INT64_LIST,
+        "DOUBLE_LIST": ValueType.DOUBLE_LIST,
+        "FLOAT_LIST": ValueType.FLOAT_LIST,
+        "BOOL_LIST": ValueType.BOOL_LIST,
+        "UNIX_TIMESTAMP_LIST": ValueType.UNIX_TIMESTAMP_LIST,
+        "MAP": ValueType.MAP,
+        "MAP_LIST": ValueType.MAP_LIST,
+        "JSON": ValueType.JSON,
+        "JSON_LIST": ValueType.JSON_LIST,
+        "STRUCT": ValueType.STRUCT,
+        "STRUCT_LIST": ValueType.STRUCT_LIST,
+        "BYTES_SET": ValueType.BYTES_SET,
+        "STRING_SET": ValueType.STRING_SET,
+        "INT32_SET": ValueType.INT32_SET,
+        "INT64_SET": ValueType.INT64_SET,
+        "DOUBLE_SET": ValueType.DOUBLE_SET,
+        "FLOAT_SET": ValueType.FLOAT_SET,
+        "BOOL_SET": ValueType.BOOL_SET,
+        "UNIX_TIMESTAMP_SET": ValueType.UNIX_TIMESTAMP_SET,
+        "UUID": ValueType.UUID,
+        "TIME_UUID": ValueType.TIME_UUID,
+        "UUID_LIST": ValueType.UUID_LIST,
+        "TIME_UUID_LIST": ValueType.TIME_UUID_LIST,
+        "UUID_SET": ValueType.UUID_SET,
+        "TIME_UUID_SET": ValueType.TIME_UUID_SET,
+        "VALUE_LIST": ValueType.VALUE_LIST,
+        "VALUE_SET": ValueType.VALUE_SET,
+        "DECIMAL": ValueType.DECIMAL,
+        "DECIMAL_LIST": ValueType.DECIMAL_LIST,
+        "DECIMAL_SET": ValueType.DECIMAL_SET,
+        "SCALAR_MAP": ValueType.SCALAR_MAP,
+        "ZONED_TIMESTAMP": ValueType.ZONED_TIMESTAMP,
+        "PDF_BYTES": ValueType.PDF_BYTES,
+        "IMAGE_BYTES": ValueType.IMAGE_BYTES,
+    }
+    return type_map.get(type_str, ValueType.STRING)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_timestamp_collection_to_proto" kind="function">
+          <source line="787"/>
+          <params>
+            <param name="values"/>
+            <param name="proto_field"/>
+            <param name="proto_type"/>
+          </params>
+          <metrics complexity="3" lines="30"/>
+          <code><![CDATA[def _convert_timestamp_collection_to_proto(
+    values: List[Any],
+    proto_field: str,
+    proto_type: type,
+) -> List[ProtoValue]:
+    """Convert timestamp collection values (list or set) to proto.
+
+    Args:
+        values: List of timestamp collections to convert.
+        proto_field: The proto field name (e.g., 'unix_timestamp_list_val').
+        proto_type: The proto type class (e.g., Int64List).
+
+    Returns:
+        List of ProtoValue with converted timestamps.
+    """
+    result = []
+    for value in values:
+        if value is not None:
+            result.append(
+                ProtoValue(
+                    **{
+                        proto_field: proto_type(
+                            val=_python_datetime_to_int_timestamp(value)
+                        )
+                    }  # type: ignore
+                )
+            )
+        else:
+            result.append(ProtoValue())
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_bool_collection_to_proto" kind="function">
+          <source line="819"/>
+          <params>
+            <param name="values"/>
+            <param name="proto_field"/>
+            <param name="proto_type"/>
+          </params>
+          <metrics complexity="3" lines="27"/>
+          <code><![CDATA[def _convert_bool_collection_to_proto(
+    values: List[Any],
+    proto_field: str,
+    proto_type: type,
+) -> List[ProtoValue]:
+    """Convert boolean collection values (list or set) to proto.
+
+    ProtoValue does not support direct conversion of np.bool_, so we need to
+    explicitly convert each element to Python bool.
+
+    Args:
+        values: List of boolean collections to convert.
+        proto_field: The proto field name (e.g., 'bool_list_val').
+        proto_type: The proto type class (e.g., BoolList).
+
+    Returns:
+        List of ProtoValue with converted booleans.
+    """
+    result = []
+    for value in values:
+        if value is not None:
+            result.append(
+                ProtoValue(**{proto_field: proto_type(val=[bool(e) for e in value])})  # type: ignore
+            )
+        else:
+            result.append(ProtoValue())
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_set_to_list" kind="function">
+          <source line="910"/>
+          <params>
+            <param name="value"/>
+          </params>
+          <metrics complexity="4" lines="8"/>
+          <code><![CDATA[    def convert_set_to_list(value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, set):
+            return list(value)
+        if isinstance(value, (list, tuple, np.ndarray)):
+            return list(set(value))
+        return value]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_list_values_to_proto" kind="function">
+          <source line="1035"/>
+          <params>
+            <param name="feast_value_type"/>
+            <param name="values"/>
+            <param name="sample"/>
+          </params>
+          <metrics complexity="18" lines="98"/>
+          <code><![CDATA[def _convert_list_values_to_proto(
+    feast_value_type: ValueType,
+    values: List[Any],
+    sample: Any,
+) -> List[ProtoValue]:
+    """Convert list-type values to proto.
+
+    Args:
+        feast_value_type: The target list value type.
+        values: List of list values to convert.
+        sample: First non-empty value for type checking.
+
+    Returns:
+        List of ProtoValue.
+    """
+    if feast_value_type not in PYTHON_LIST_VALUE_TYPE_TO_PROTO_VALUE:
+        raise Exception(f"Unsupported list type: {feast_value_type}")
+
+    proto_type, field_name, valid_types = PYTHON_LIST_VALUE_TYPE_TO_PROTO_VALUE[
+        feast_value_type
+    ]
+
+    values = [
+        _sanitize_list_value(v, feast_value_type) if v is not None else v
+        for v in values
+    ]
+    if sample is not None:
+        sample = _sanitize_list_value(sample, feast_value_type)
+
+    # Bytes to array type conversion
+    if isinstance(sample, (bytes, bytearray)):
+        if feast_value_type == ValueType.BYTES_LIST:
+            raise _type_err(sample, ValueType.BYTES_LIST)
+
+        json_sample = json.loads(sample)
+        if isinstance(json_sample, list):
+            json_values = [
+                json.loads(value) if value is not None else None for value in values
+            ]
+            if feast_value_type == ValueType.BOOL_LIST:
+                json_values = [
+                    [bool(item) for item in list_item]
+                    if list_item is not None
+                    else None
+                    for list_item in json_values
+                ]
+            return [
+                ProtoValue(**{field_name: proto_type(val=v)})  # type: ignore[arg-type]
+                if v is not None
+                else ProtoValue()
+                for v in json_values
+            ]
+        raise _type_err(sample, valid_types[0])
+
+    # Validate item types using shared helper
+    _validate_collection_item_types(sample, valid_types, feast_value_type)
+
+    # Handle special types using shared helpers
+    if feast_value_type == ValueType.UNIX_TIMESTAMP_LIST:
+        return _convert_timestamp_collection_to_proto(
+            values, "unix_timestamp_list_val", Int64List
+        )
+    if feast_value_type == ValueType.BOOL_LIST:
+        return _convert_bool_collection_to_proto(values, field_name, proto_type)
+
+    if feast_value_type in (ValueType.UUID_LIST, ValueType.TIME_UUID_LIST):
+        # uuid.UUID objects must be converted to str for StringList proto.
+        return [
+            (
+                ProtoValue(
+                    **{field_name: proto_type(val=[str(e) for e in value])}  # type: ignore[arg-type, misc]
+                )
+                if value is not None
+                else ProtoValue()
+            )
+            for value in values
+        ]
+
+    if feast_value_type == ValueType.DECIMAL_LIST:
+        # decimal.Decimal objects must be converted to str for StringList proto.
+        return [
+            (
+                ProtoValue(
+                    **{field_name: proto_type(val=[str(e) for e in value])}  # type: ignore[arg-type, misc]
+                )
+                if value is not None
+                else ProtoValue()
+            )
+            for value in values
+        ]
+
+    # Generic list conversion
+    return [
+        ProtoValue(**{field_name: proto_type(val=value)})  # type: ignore[arg-type]
+        if value is not None
+        else ProtoValue()
+        for value in values
+    ]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_scalar_values_to_proto" kind="function">
+          <source line="1154"/>
+          <params>
+            <param name="feast_value_type"/>
+            <param name="values"/>
+            <param name="sample"/>
+          </params>
+          <metrics complexity="25" lines="123"/>
+          <code><![CDATA[def _convert_scalar_values_to_proto(
+    feast_value_type: ValueType,
+    values: List[Any],
+    sample: Any,
+) -> List[ProtoValue]:
+    """Convert scalar-type values to proto.
+
+    Args:
+        feast_value_type: The target scalar value type.
+        values: List of scalar values to convert.
+        sample: First non-empty value for type checking.
+
+    Returns:
+        List of ProtoValue.
+    """
+    if sample is None:
+        # All input values are None
+        return [ProtoValue()] * len(values)
+
+    if feast_value_type == ValueType.UNIX_TIMESTAMP:
+        out: List[Any] = [None] * len(values)
+        clean_indices: List[int] = []
+        clean_values: List[Any] = []
+        for i, value in enumerate(values):
+            if _is_array_like(value) or value is None:
+                out[i] = ProtoValue()
+            else:
+                clean_indices.append(i)
+                clean_values.append(value)
+        if clean_values:
+            timestamps = _python_datetime_to_int_timestamp(clean_values)
+            for i, ts in zip(clean_indices, timestamps):
+                out[i] = ProtoValue(unix_timestamp_val=ts)  # type: ignore
+        return out
+
+    if feast_value_type == ValueType.ZONED_TIMESTAMP:
+        # Lossless zoned datetime: store the UTC instant plus the originating zone.
+        # Only datetime values are accepted; a naive datetime keeps zone="" (UTC).
+        out = []
+        for value in values:
+            if _is_array_like(value) or value is None or pd.isnull(value):
+                out.append(ProtoValue())
+            elif isinstance(value, datetime):
+                # A naive datetime is interpreted as UTC for the instant, but keeps
+                # zone="" (the "unzoned" sentinel, which decode maps back to UTC).
+                dt = (
+                    value
+                    if value.tzinfo is not None
+                    else value.replace(tzinfo=timezone.utc)
+                )
+                out.append(
+                    ProtoValue(
+                        zoned_timestamp_val=ZonedTimestamp(
+                            unix_timestamp=_datetime_to_unix_seconds(dt),
+                            zone=_zone_name(value.tzinfo),
+                        )
+                    )  # type: ignore
+                )
+            else:
+                raise TypeError(
+                    f"ZONED_TIMESTAMP expects datetime values, got {type(value)}"
+                )
+        return out
+
+    field_name, func, valid_scalar_types = PYTHON_SCALAR_VALUE_TYPE_TO_PROTO_VALUE[
+        feast_value_type
+    ]
+
+    # Validate scalar types.  The caller guarantees that *sample* is not
+    # array-like (array-like values are filtered out when picking the sample
+    # for scalar columns in python_values_to_proto_values).
+    if valid_scalar_types:
+        try:
+            is_zero = sample == 0 or sample == 0.0
+        except (ValueError, TypeError):
+            is_zero = False
+        if is_zero and feast_value_type != ValueType.BOOL:
+            # Numpy converts 0 to int, but column type may be float
+            allowed_types = {np.int64, int, np.float64, float, decimal.Decimal}
+            assert type(sample) in allowed_types, (
+                f"Type `{type(sample)}` not in {allowed_types}"
+            )
+        else:
+            assert type(sample) in valid_scalar_types, (
+                f"Type `{type(sample)}` not in {valid_scalar_types}"
+            )
+
+    # Handle BOOL specially due to np.bool_ conversion requirement
+    if feast_value_type == ValueType.BOOL:
+        out = []
+        for value in values:
+            if _is_array_like(value):
+                # Array-like value in a scalar BOOL column: treat as null.
+                out.append(ProtoValue())
+            elif not pd.isnull(value):
+                out.append(
+                    ProtoValue(
+                        **{
+                            field_name: func(
+                                bool(value) if type(value) is np.bool_ else value
+                            )
+                        }
+                    )  # type: ignore
+                )
+            else:
+                out.append(ProtoValue())
+        return out
+
+    # Generic scalar conversion
+    out = []
+    for value in values:
+        if isinstance(value, ProtoValue):
+            out.append(value)
+        elif _is_array_like(value):
+            # Array-like value in a scalar column: always treat as null.
+            # pd.isnull() is vectorised and would return an ndarray here,
+            # making `not pd.isnull(value)` raise ValueError.
+            out.append(ProtoValue())
+        elif not pd.isnull(value):
+            out.append(ProtoValue(**{field_name: func(value)}))
+        else:
+            out.append(ProtoValue())
+    return out]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_nested_collection_to_proto" kind="function">
+          <source line="1449"/>
+          <params>
+            <param name="feast_value_type"/>
+            <param name="values"/>
+          </params>
+          <metrics complexity="8" lines="40"/>
+          <code><![CDATA[def _convert_nested_collection_to_proto(
+    feast_value_type: ValueType, values: List[Any]
+) -> List[ProtoValue]:
+    """Convert nested collection values (list-of-lists, list-of-sets, etc.) to proto."""
+    val_attr = "list_val" if feast_value_type == ValueType.VALUE_LIST else "set_val"
+
+    result = []
+    for value in values:
+        if value is None:
+            result.append(ProtoValue())
+        else:
+            inner_values = []
+            for inner_collection in value:
+                if inner_collection is None:
+                    inner_values.append(ProtoValue())
+                else:
+                    inner_list = list(inner_collection)
+                    if len(inner_list) == 0:
+                        # Empty inner collection: store as empty ProtoValue
+                        inner_values.append(ProtoValue())
+                    elif any(
+                        isinstance(item, (list, set, tuple, np.ndarray))
+                        for item in inner_list
+                    ):
+                        # Deeper nesting (3+ levels): recurse using VALUE_LIST
+                        inner_proto = _convert_nested_collection_to_proto(
+                            ValueType.VALUE_LIST, [inner_list]
+                        )
+                        inner_values.append(inner_proto[0])
+                    else:
+                        # Leaf level: wrap as a single list-typed Value
+                        proto_vals = python_values_to_proto_values(
+                            [inner_list], ValueType.UNKNOWN
+                        )
+                        inner_values.append(proto_vals[0])
+            repeated = RepeatedValue(val=inner_values)
+            proto = ProtoValue()
+            getattr(proto, val_attr).CopyFrom(repeated)
+            result.append(proto)
+    return result]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_value_name_to_snowflake_udf" kind="function">
+          <source line="1956"/>
+          <params>
+            <param name="value_name"/>
+            <param name="project_name"/>
+          </params>
+          <metrics complexity="1" lines="29"/>
+          <code><![CDATA[def _convert_value_name_to_snowflake_udf(value_name: str, project_name: str) -> str:
+    name_map = {
+        "BYTES": f"feast_{project_name}_snowflake_binary_to_bytes_proto",
+        "STRING": f"feast_{project_name}_snowflake_varchar_to_string_proto",
+        "INT32": f"feast_{project_name}_snowflake_number_to_int32_proto",
+        "INT64": f"feast_{project_name}_snowflake_number_to_int64_proto",
+        "DOUBLE": f"feast_{project_name}_snowflake_float_to_double_proto",
+        "FLOAT": f"feast_{project_name}_snowflake_float_to_double_proto",
+        "BOOL": f"feast_{project_name}_snowflake_boolean_to_bool_proto",
+        "UNIX_TIMESTAMP": f"feast_{project_name}_snowflake_timestamp_to_unix_timestamp_proto",
+        "BYTES_LIST": f"feast_{project_name}_snowflake_array_bytes_to_list_bytes_proto",
+        "STRING_LIST": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "INT32_LIST": f"feast_{project_name}_snowflake_array_number_to_list_int32_proto",
+        "INT64_LIST": f"feast_{project_name}_snowflake_array_number_to_list_int64_proto",
+        "DOUBLE_LIST": f"feast_{project_name}_snowflake_array_float_to_list_double_proto",
+        "FLOAT_LIST": f"feast_{project_name}_snowflake_array_float_to_list_double_proto",
+        "BOOL_LIST": f"feast_{project_name}_snowflake_array_boolean_to_list_bool_proto",
+        "UNIX_TIMESTAMP_LIST": f"feast_{project_name}_snowflake_array_timestamp_to_list_unix_timestamp_proto",
+        "UUID": f"feast_{project_name}_snowflake_varchar_to_string_proto",
+        "TIME_UUID": f"feast_{project_name}_snowflake_varchar_to_string_proto",
+        "UUID_LIST": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "TIME_UUID_LIST": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "UUID_SET": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "TIME_UUID_SET": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "DECIMAL": f"feast_{project_name}_snowflake_varchar_to_string_proto",
+        "DECIMAL_LIST": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+        "DECIMAL_SET": f"feast_{project_name}_snowflake_array_varchar_to_list_string_proto",
+    }
+    return name_map[value_name].upper()]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_scalar_column" kind="function">
+          <source line="2496"/>
+          <params>
+            <param name="series"/>
+            <param name="value_type"/>
+            <param name="target_pandas_type"/>
+          </params>
+          <metrics complexity="9" lines="22"/>
+          <code><![CDATA[def convert_scalar_column(
+    series: pd.Series, value_type: ValueType, target_pandas_type: str
+) -> pd.Series:
+    """Convert a scalar feature column to the appropriate pandas type."""
+    if value_type == ValueType.INT32:
+        return pd.to_numeric(series, errors="coerce").astype("Int32")
+    elif value_type == ValueType.INT64:
+        return pd.to_numeric(series, errors="coerce").astype("Int64")
+    elif value_type in [ValueType.FLOAT, ValueType.DOUBLE]:
+        return pd.to_numeric(series, errors="coerce").astype("float64")
+    elif value_type == ValueType.BOOL:
+        return series.astype("boolean")
+    elif value_type == ValueType.STRING:
+        return series.astype("string")
+    elif value_type in [ValueType.UUID, ValueType.TIME_UUID]:
+        return series.astype("string")
+    elif value_type == ValueType.UNIX_TIMESTAMP:
+        return pd.to_datetime(series, unit="s", errors="coerce")
+    elif value_type in (ValueType.JSON, ValueType.STRUCT, ValueType.MAP):
+        return series
+    else:
+        return series.astype(target_pandas_type)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_array_column" kind="function">
+          <source line="2520"/>
+          <params>
+            <param name="series"/>
+            <param name="value_type"/>
+          </params>
+          <metrics complexity="4" lines="37"/>
+          <code><![CDATA[def convert_array_column(series: pd.Series, value_type: ValueType) -> pd.Series:
+    """Convert an array feature column to the appropriate type with proper empty array handling."""
+    base_type_map = {
+        ValueType.INT32_LIST: np.int32,
+        ValueType.INT64_LIST: np.int64,
+        ValueType.FLOAT_LIST: np.float32,
+        ValueType.DOUBLE_LIST: np.float64,
+        ValueType.BOOL_LIST: np.bool_,
+        ValueType.STRING_LIST: object,
+        ValueType.BYTES_LIST: object,
+        ValueType.UNIX_TIMESTAMP_LIST: "datetime64[s]",
+        ValueType.UUID_LIST: object,
+        ValueType.TIME_UUID_LIST: object,
+        ValueType.BYTES_SET: object,
+        ValueType.STRING_SET: object,
+        ValueType.INT32_SET: np.int32,
+        ValueType.INT64_SET: np.int64,
+        ValueType.FLOAT_SET: np.float32,
+        ValueType.DOUBLE_SET: np.float64,
+        ValueType.BOOL_SET: np.bool_,
+        ValueType.UNIX_TIMESTAMP_SET: "datetime64[s]",
+        ValueType.UUID_SET: object,
+        ValueType.TIME_UUID_SET: object,
+    }
+
+    target_dtype = base_type_map.get(value_type, object)
+
+    def convert_array_item(item) -> Union[np.ndarray, Any]:
+        if item is None or (isinstance(item, list) and len(item) == 0):
+            if target_dtype == object:
+                return np.empty(0, dtype=object)
+            else:
+                return np.empty(0, dtype=target_dtype)  # type: ignore
+        else:
+            return item
+
+    return series.apply(convert_array_item)]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convert_array_item" kind="function">
+          <source line="2547"/>
+          <params>
+            <param name="item"/>
+          </params>
+          <metrics complexity="4" lines="8"/>
+          <code><![CDATA[    def convert_array_item(item) -> Union[np.ndarray, Any]:
+        if item is None or (isinstance(item, list) and len(item) == 0):
+            if target_dtype == object:
+                return np.empty(0, dtype=object)
+            else:
+                return np.empty(0, dtype=target_dtype)  # type: ignore
+        else:
+            return item]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="sdk/python/feast/utils.py" language="python">
+        <function name="_convert_arrow_to_proto" kind="function">
+          <source line="555"/>
+          <params>
+            <param name="table"/>
+            <param name="feature_view"/>
+            <param name="join_keys"/>
+          </params>
+          <metrics complexity="2" lines="17"/>
+          <code><![CDATA[def _convert_arrow_to_proto(
+    table: Union[pyarrow.Table, pyarrow.RecordBatch],
+    feature_view: Union["FeatureView", "BaseFeatureView", "OnDemandFeatureView"],
+    join_keys: Dict[str, ValueType],
+) -> List[Tuple[EntityKeyProto, Dict[str, ValueProto], datetime, Optional[datetime]]]:
+    # This is a workaround for isinstance(feature_view, OnDemandFeatureView), which triggers a circular import
+    # Check for source_request_sources or source_feature_view_projections attributes to identify ODFVs
+    # Validate before branching so both regular and on-demand feature views are covered.
+    _validate_vector_field_lengths(table, feature_view)
+
+    if (
+        getattr(feature_view, "source_request_sources", None) is not None
+        or getattr(feature_view, "source_feature_view_projections", None) is not None
+    ):
+        return _convert_arrow_odfv_to_proto(table, feature_view, join_keys)  # type: ignore[arg-type]
+    else:
+        return _convert_arrow_fv_to_proto(table, feature_view, join_keys)  # type: ignore[arg-type]]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_arrow_fv_to_proto" kind="function">
+          <source line="574"/>
+          <params>
+            <param name="table"/>
+            <param name="feature_view"/>
+            <param name="join_keys"/>
+          </params>
+          <metrics complexity="4" lines="62"/>
+          <code><![CDATA[def _convert_arrow_fv_to_proto(
+    table: Union[pyarrow.Table, pyarrow.RecordBatch],
+    feature_view: "FeatureView",
+    join_keys: Dict[str, ValueType],
+) -> List[Tuple[EntityKeyProto, Dict[str, ValueProto], datetime, Optional[datetime]]]:
+    # A Table can hold several record batches (for example a query result fetched in
+    # batches); convert each of them. A RecordBatch avoids ChunkedArrays, which
+    # guarantees `zero_copy_only` is available.
+    if isinstance(table, pyarrow.Table):
+        return [
+            row
+            for batch in table.to_batches()
+            for row in _convert_arrow_fv_to_proto(batch, feature_view, join_keys)
+        ]
+
+    if feature_view.batch_source is None:
+        raise ValueError(
+            f"Feature view '{feature_view.name}' has no batch_source and cannot be converted to proto."
+        )
+
+    # TODO: This will break if the feature view has aggregations or transformations
+    columns = [
+        (field.name, field.dtype.to_value_type()) for field in feature_view.features
+    ] + list(join_keys.items())
+
+    proto_values_by_column = _columns_to_proto_values(
+        table, columns, allow_missing=False
+    )
+
+    entity_keys = _build_entity_keys(table.num_rows, join_keys, proto_values_by_column)
+
+    # Serialize the features per row
+    feature_dict = {
+        feature.name: proto_values_by_column[feature.name]
+        for feature in feature_view.features
+    }
+    features = [dict(zip(feature_dict, vars)) for vars in zip(*feature_dict.values())]
+
+    # Convert event_timestamps
+    event_timestamps = [
+        _coerce_datetime(val)
+        for val in pd.to_datetime(
+            table.column(feature_view.batch_source.timestamp_field).to_numpy(
+                zero_copy_only=False
+            )
+        )
+    ]
+
+    # Convert created_timestamps if they exist
+    if feature_view.batch_source.created_timestamp_column:
+        created_timestamps = [
+            _coerce_datetime(val)
+            for val in pd.to_datetime(
+                table.column(
+                    feature_view.batch_source.created_timestamp_column
+                ).to_numpy(zero_copy_only=False)
+            )
+        ]
+    else:
+        created_timestamps = [None] * table.num_rows
+
+    return list(zip(entity_keys, features, event_timestamps, created_timestamps))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_arrow_odfv_to_proto" kind="function">
+          <source line="638"/>
+          <params>
+            <param name="table"/>
+            <param name="feature_view"/>
+            <param name="join_keys"/>
+          </params>
+          <metrics complexity="13" lines="74"/>
+          <code><![CDATA[def _convert_arrow_odfv_to_proto(
+    table: Union[pyarrow.Table, pyarrow.RecordBatch],
+    feature_view: "OnDemandFeatureView",
+    join_keys: Dict[str, ValueType],
+) -> List[Tuple[EntityKeyProto, Dict[str, ValueProto], datetime, Optional[datetime]]]:
+    # A Table can hold several record batches (for example a query result fetched in
+    # batches); convert each of them. A RecordBatch avoids ChunkedArrays, which
+    # guarantees `zero_copy_only` is available.
+    if isinstance(table, pyarrow.Table):
+        return [
+            row
+            for batch in table.to_batches()
+            for row in _convert_arrow_odfv_to_proto(batch, feature_view, join_keys)
+        ]
+
+    columns = [
+        (field.name, field.dtype.to_value_type()) for field in feature_view.features
+    ] + list(join_keys.items())
+
+    # Convert columns that exist in the table
+    proto_values_by_column = _columns_to_proto_values(
+        table, columns, allow_missing=True
+    )
+
+    # Ensure join keys are included, creating null values if missing from table
+    for join_key, value_type in join_keys.items():
+        if join_key not in proto_values_by_column:
+            if join_key in table.column_names:
+                proto_values_by_column[join_key] = python_values_to_proto_values(
+                    table.column(join_key).to_numpy(zero_copy_only=False), value_type
+                )
+            else:
+                # Create null proto values directly (no need to build a PyArrow array)
+                proto_values_by_column[join_key] = python_values_to_proto_values(
+                    [None] * table.num_rows, value_type
+                )
+
+    # Cache column names set to avoid recreating list in loop
+    column_names = {c[0] for c in columns}
+
+    # Adding On Demand Features that are missing from proto_values
+    for feature in feature_view.features:
+        if feature.name in column_names and feature.name not in proto_values_by_column:
+            # Create null proto values directly (more efficient than building PyArrow array)
+            proto_values_by_column[feature.name] = python_values_to_proto_values(
+                [None] * table.num_rows, feature.dtype.to_value_type()
+            )
+
+    entity_keys = _build_entity_keys(table.num_rows, join_keys, proto_values_by_column)
+
+    # Serialize the features per row
+    feature_dict = {
+        feature.name: proto_values_by_column[feature.name]
+        for feature in feature_view.features
+        if feature.name in proto_values_by_column
+    }
+    if feature_view.write_to_online_store:
+        table_columns = {col.name for col in table.schema}
+        for feature in feature_view.schema:
+            if feature.name not in feature_dict and feature.name in table_columns:
+                feature_dict[feature.name] = proto_values_by_column[feature.name]
+
+    features = [dict(zip(feature_dict, vars)) for vars in zip(*feature_dict.values())]
+
+    # We need to artificially add event_timestamps and created_timestamps
+    now = _utc_now()
+    event_timestamps = [
+        _coerce_datetime(pd.Timestamp(now)) for _ in range(table.num_rows)
+    ]
+
+    # setting them equivalent
+    created_timestamps = event_timestamps
+
+    return list(zip(entity_keys, features, event_timestamps, created_timestamps))]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="_convert_entity_key_to_proto_to_dict" kind="function">
+          <source line="1331"/>
+          <params>
+            <param name="entity_key_vals"/>
+          </params>
+          <metrics complexity="5" lines="14"/>
+          <code><![CDATA[def _convert_entity_key_to_proto_to_dict(
+    entity_key_vals: List[EntityKeyProto],
+) -> Dict[str, List[ValueProto]]:
+    entity_dict: Dict[str, List[ValueProto]] = {}
+    for entity_key_val in entity_key_vals:
+        if entity_key_val is not None:
+            for join_key, entity_value in zip(
+                entity_key_val.join_keys, entity_key_val.entity_values
+            ):
+                if join_key not in entity_dict:
+                    entity_dict[join_key] = []
+                    # python_entity_value = _proto_value_to_value_type(entity_value)
+                    entity_dict[join_key].append(entity_value)
+    return entity_dict]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="_convert_nested_collection_to_proto" file="sdk/python/feast/type_map.py" line="1295" resolved="false"/>
+        <to function="_convert_nested_collection_to_proto" file="sdk/python/feast/type_map.py" line="1449"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_event_timestamp" file="docs/tutorials/azure/data/data_generator.py" line="58" resolved="false"/>
+        <to function="_convert_event_timestamp" file="docs/tutorials/azure/data/data_generator.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_timestamp_collection_to_proto" file="sdk/python/feast/type_map.py" line="953" resolved="false"/>
+        <to function="_convert_timestamp_collection_to_proto" file="sdk/python/feast/type_map.py" line="787"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="1021" resolved="false"/>
+        <to function="_convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="936"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="1142" resolved="false"/>
+        <to function="_convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="936"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_dict_to_filter" file="sdk/python/feast/filter_models.py" line="95" resolved="false"/>
+        <to function="convert_dict_to_filter" file="sdk/python/feast/filter_models.py" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_event_timestamp" file="sdk/python/feast/driver_test_data.py" line="340" resolved="false"/>
+        <to function="_convert_event_timestamp" file="sdk/python/feast/driver_test_data.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/aerospike_online_store/aerospike.py" line="728" resolved="false"/>
+        <to function="_convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/aerospike_online_store/aerospike.py" line="803"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_event_timestamp" file="sdk/python/feast/driver_test_data.py" line="68" resolved="false"/>
+        <to function="_convert_event_timestamp" file="sdk/python/feast/driver_test_data.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertBehavior" file="infra/feast-operator/internal/controller/services/scaling.go" line="134" resolved="false"/>
+        <to function="convertBehavior" file="infra/feast-operator/internal/controller/services/scaling.go" line="172"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_arrow_fv_to_proto" file="sdk/python/feast/utils.py" line="571" resolved="false"/>
+        <to function="_convert_arrow_fv_to_proto" file="sdk/python/feast/utils.py" line="574"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_arrow_odfv_to_proto" file="sdk/python/feast/utils.py" line="650" resolved="false"/>
+        <to function="_convert_arrow_odfv_to_proto" file="sdk/python/feast/utils.py" line="638"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_list_values_to_proto" file="sdk/python/feast/type_map.py" line="1427" resolved="false"/>
+        <to function="_convert_list_values_to_proto" file="sdk/python/feast/type_map.py" line="1035"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_set_to_list" file="sdk/python/feast/type_map.py" line="919" resolved="false"/>
+        <to function="convert_set_to_list" file="sdk/python/feast/type_map.py" line="910"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._migrate_schema" file="sdk/python/feast/openlineage/store.py" line="55" resolved="false"/>
+        <to function="_migrate_schema" file="sdk/python/feast/openlineage/store.py" line="58"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" line="288" resolved="false"/>
+        <to function="_convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" line="693"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="993" resolved="false"/>
+        <to function="_convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="936"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" line="814" resolved="false"/>
+        <to function="_convert_raw_docs_to_proto" file="sdk/python/feast/infra/online_stores/mongodb_online_store/mongodb.py" line="693"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._validate_and_convert_input_data" file="sdk/python/feast/feature_store.py" line="3812" resolved="false"/>
+        <to function="_validate_and_convert_input_data" file="sdk/python/feast/feature_store.py" line="3558"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_uuids_for_arrow" file="sdk/python/feast/online_response.py" line="140" resolved="false"/>
+        <to function="_convert_uuids_for_arrow" file="sdk/python/feast/online_response.py" line="196"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_bool_collection_to_proto" file="sdk/python/feast/type_map.py" line="957" resolved="false"/>
+        <to function="_convert_bool_collection_to_proto" file="sdk/python/feast/type_map.py" line="819"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convert_dict_to_filter" file="sdk/python/feast/feature_store.py" line="4627" resolved="false"/>
+        <to function="convert_dict_to_filter" file="sdk/python/feast/filter_models.py" line="87"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="1077" resolved="false"/>
+        <to function="_convert_redis_values_to_protobuf" file="sdk/python/feast/infra/online_stores/redis.py" line="936"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_arrow_odfv_to_proto" file="sdk/python/feast/utils.py" line="569" resolved="false"/>
+        <to function="_convert_arrow_odfv_to_proto" file="sdk/python/feast/utils.py" line="638"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_timestamp_collection_to_proto" file="sdk/python/feast/type_map.py" line="1094" resolved="false"/>
+        <to function="_convert_timestamp_collection_to_proto" file="sdk/python/feast/type_map.py" line="787"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="b.convertToArrowRecord" file="go/internal/feast/server/logging/memorybuffer.go" line="76" resolved="false"/>
+        <to function="convertToArrowRecord" file="go/internal/feast/server/logging/memorybuffer.go" line="131"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_bool_collection_to_proto" file="sdk/python/feast/type_map.py" line="1098" resolved="false"/>
+        <to function="_convert_bool_collection_to_proto" file="sdk/python/feast/type_map.py" line="819"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_event_timestamp" file="docs/tutorials/azure/data/data_generator.py" line="72" resolved="false"/>
+        <to function="_convert_event_timestamp" file="docs/tutorials/azure/data/data_generator.py" line="22"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_arrow_fv_to_proto" file="sdk/python/feast/utils.py" line="586" resolved="false"/>
+        <to function="_convert_arrow_fv_to_proto" file="sdk/python/feast/utils.py" line="574"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_feature_column_types" file="sdk/python/feast/infra/offline_stores/contrib/ray_offline_store/ray.py" line="2655" resolved="false"/>
+        <to function="_convert_feature_column_types" file="sdk/python/feast/infra/offline_stores/contrib/ray_offline_store/ray.py" line="289"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="b.convertToArrowRecord" file="go/internal/feast/server/logging/memorybuffer_test.go" line="158" resolved="false"/>
+        <to function="convertToArrowRecord" file="go/internal/feast/server/logging/memorybuffer.go" line="131"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_nested_collection_to_proto" file="sdk/python/feast/type_map.py" line="1474" resolved="false"/>
+        <to function="_convert_nested_collection_to_proto" file="sdk/python/feast/type_map.py" line="1449"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="_convert_scalar_values_to_proto" file="sdk/python/feast/type_map.py" line="1444" resolved="false"/>
+        <to function="_convert_scalar_values_to_proto" file="sdk/python/feast/type_map.py" line="1154"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertMetrics" file="infra/feast-operator/internal/controller/services/scaling.go" line="128" resolved="false"/>
+        <to function="convertMetrics" file="infra/feast-operator/internal/controller/services/scaling.go" line="158"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>
