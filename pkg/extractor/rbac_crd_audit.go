@@ -195,12 +195,18 @@ func evalRepositoryRBACCRDContext(repoPath string) ([]SecurityAnnotation, []RBAC
 }
 
 func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACArtifact, []staleCRDPatchReference) {
+<<<<<<< HEAD
 	if absolute, err := filepath.Abs(repoPath); err == nil {
 		repoPath = absolute
 		if resolved, err := filepath.EvalSymlinks(absolute); err == nil {
 			repoPath = resolved
 		}
 	}
+=======
+	cachedEmbedMu.Lock()
+	cachedEmbedData = make(map[string][]cachedEmbedEntry)
+	cachedEmbedMu.Unlock()
+>>>>>>> feat/rbac-crd-audit-hardening
 	inventory := &rbacCRDInventory{
 		groups:                      make(map[string]struct{}),
 		resources:                   make(map[string]map[string]struct{}),
@@ -1164,7 +1170,6 @@ func packageConstantStringValue(file *ast.File, name string) string {
 	if file == nil {
 		return ""
 	}
-	pkg := file.Name.Name
 	for _, decl := range file.Decls {
 		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.CONST {
 			for _, spec := range gen.Specs {
