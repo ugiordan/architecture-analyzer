@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 
 	sitter "github.com/smacker/go-tree-sitter"
 	"github.com/smacker/go-tree-sitter/golang"
@@ -140,6 +141,15 @@ func (gp *GoParser) walkDepth(node *sitter.Node, src []byte, file string, result
 	}
 }
 
+// isExportedName reports whether a Go identifier is exported (leading
+// uppercase letter).
+func isExportedName(name string) bool {
+	for _, r := range name {
+		return unicode.IsUpper(r)
+	}
+	return false
+}
+
 func (gp *GoParser) extractFunction(node *sitter.Node, src []byte, file string, result *ParseResult) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
@@ -160,6 +170,8 @@ func (gp *GoParser) extractFunction(node *sitter.Node, src []byte, file string, 
 		Annotations: make(map[string]bool),
 		Properties:  make(map[string]string),
 	}
+	fn.Doc = goDocComment(node, src)
+	fn.IsExported = isExportedName(name)
 
 	params := node.ChildByFieldName("parameters")
 	if params != nil {

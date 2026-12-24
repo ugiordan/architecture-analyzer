@@ -16,6 +16,16 @@ type ParseResult struct {
 	Parameters     []*graph.Node
 	BasicBlocks    []*graph.Node
 	Classes        []*graph.Node
+
+	// IncludeEdges maps a source file to the files it unconditionally
+	// includes (quoted #include, resolved against the includer's
+	// directory). Populated by the C parser so translation-unit
+	// reasoning works even for files with no function nodes.
+	IncludeEdges map[string][]string
+	// CondIncludeEdges maps a source file to the files it conditionally
+	// includes (#if/#ifdef guarded): possible, but not proven, members
+	// of the file's translation unit.
+	CondIncludeEdges map[string][]string
 }
 
 // Parser extracts code property graph nodes and edges from source files.

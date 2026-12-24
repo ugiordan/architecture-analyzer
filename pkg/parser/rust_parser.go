@@ -27,12 +27,12 @@ var rustHTTPMethods = map[string]bool{
 
 // rustDBPatterns maps Rust DB call/macro patterns to read/write classification.
 var rustDBPatterns = map[string]string{
-	"diesel::insert_into":   "write",
-	"diesel::update":        "write",
-	"diesel::delete":        "write",
-	"sqlx::query":           "read",
-	"sqlx::query_as":        "read",
-	"sqlx::query_scalar":    "read",
+	"diesel::insert_into": "write",
+	"diesel::update":      "write",
+	"diesel::delete":      "write",
+	"sqlx::query":         "read",
+	"sqlx::query_as":      "read",
+	"sqlx::query_scalar":  "read",
 }
 
 // RustParser extracts code property graph nodes from Rust source files using tree-sitter.
@@ -203,7 +203,13 @@ func (rp *RustParser) extractFunction(node *sitter.Node, src []byte, file, implT
 				fn.IsExtern = true
 			}
 		}
+		if child.Type() == "visibility_modifier" {
+			if strings.TrimSpace(child.Content(src)) == "pub" {
+				fn.IsExported = true
+			}
+		}
 	}
+	fn.Doc = rustDocComment(node, src)
 
 	// Extract parameter names from the parameters node
 	params := node.ChildByFieldName("parameters")
@@ -509,14 +515,14 @@ func (rp *RustParser) extractStructExpression(node *sitter.Node, src []byte, fil
 	col := int(node.StartPoint().Column)
 
 	sl := &graph.Node{
-		ID:         NodeID(graph.NodeStructLiteral, name, file, line, col),
-		Kind:       graph.NodeStructLiteral,
-		Name:       name,
-		File:       file,
-		Line:       line,
-		Column:     col,
-		EndLine:    int(node.EndPoint().Row) + 1,
-		Language:   "rust",
+		ID:       NodeID(graph.NodeStructLiteral, name, file, line, col),
+		Kind:     graph.NodeStructLiteral,
+		Name:     name,
+		File:     file,
+		Line:     line,
+		Column:   col,
+		EndLine:  int(node.EndPoint().Row) + 1,
+		Language: "rust",
 		Properties: map[string]string{
 			"type":   name,
 			"fields": strings.Join(fieldNames, ","),
