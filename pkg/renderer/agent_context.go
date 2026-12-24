@@ -74,13 +74,12 @@ func renderComponentAgentContextPage(data map[string]interface{}, component stri
 	if len(areas) > 0 {
 		writeContextSectionHeader(&b, "Source Areas", len(areas), getInt(ctx, "source_areas_truncated"), " directories")
 		b.WriteString("Directories are grouped from parsed source locations. Open a directory to see its representative symbols, ranked by reconciler/root status, resolved caller count, then complexity. This is a navigation aid, not a semantic module classification.\n\n")
-		b.WriteString("| Directory | Files | Functions | Exported | Tests | Languages |\n|-----------|-------|-----------|----------|-------|-----------|\n")
+		b.WriteString("| Directory | Files | Functions | Tests | Languages |\n|-----------|-------|-----------|-------|-----------|\n")
 		for _, area := range areas {
-			b.WriteString(fmt.Sprintf("| `%s` | %d | %d | %d | %d | %s |\n",
+			b.WriteString(fmt.Sprintf("| `%s` | %d | %d | %d | %s |\n",
 				sanitizeMdValue(getStr(area, "path", "")),
 				getInt(area, "source_files"),
 				getInt(area, "functions"),
-				getInt(area, "exported"),
 				getInt(area, "test_functions"),
 				escapeMdCell(strings.Join(getStringSlice(area, "languages"), ", ")),
 			))
@@ -94,7 +93,7 @@ func renderComponentAgentContextPage(data map[string]interface{}, component stri
 			b.WriteString("<details markdown>\n")
 			b.WriteString(fmt.Sprintf("<summary><code>%s</code> · %d symbol(s)</summary>\n\n",
 				html.EscapeString(getStr(area, "path", "")), len(symbols)))
-			b.WriteString("| Symbol | Pub | Callers | Complexity | Annotations | Doc | Source |\n|--------|-----|---------|------------|-------------|-----|--------|\n")
+			b.WriteString("| Symbol | Callers | Complexity | Annotations | Source |\n|--------|---------|------------|-------------|--------|\n")
 			for _, symbol := range symbols {
 				complexity := getInt(symbol, "complexity")
 				complexityStr := ""
@@ -106,17 +105,11 @@ func renderComponentAgentContextPage(data map[string]interface{}, component stri
 				for i, annotation := range annotations {
 					cleaned[i] = "`" + sanitizeMdValue(annotation) + "`"
 				}
-				pub := ""
-				if getBool(symbol, "exported", false) {
-					pub = "✓"
-				}
-				b.WriteString(fmt.Sprintf("| `%s` | %s | %d | %s | %s | %s | %s |\n",
+				b.WriteString(fmt.Sprintf("| `%s` | %d | %s | %s | %s |\n",
 					sanitizeMdValue(getStr(symbol, "name", "")),
-					pub,
 					getInt(symbol, "callers"),
 					complexityStr,
 					escapeMdCell(strings.Join(cleaned, ", ")),
-					escapeMdCell(truncateForTable(getStr(symbol, "doc", ""))),
 					sourceLink(data, getStr(symbol, "source", "")),
 				))
 			}
@@ -130,15 +123,14 @@ func renderComponentAgentContextPage(data map[string]interface{}, component stri
 
 	if entryPoints := getSlice(ctx, "entry_points"); len(entryPoints) > 0 {
 		writeContextSectionHeader(&b, "Entry Points", len(entryPoints), getInt(ctx, "entry_points_truncated"), "")
-		b.WriteString("| Kind | Name | Method | Path | Trust | Doc | Source |\n|------|------|--------|------|-------|-----|--------|\n")
+		b.WriteString("| Kind | Name | Method | Path | Trust | Source |\n|------|------|--------|------|-------|--------|\n")
 		for _, entry := range entryPoints {
-			b.WriteString(fmt.Sprintf("| %s | `%s` | %s | `%s` | %s | %s | %s |\n",
+			b.WriteString(fmt.Sprintf("| %s | `%s` | %s | `%s` | %s | %s |\n",
 				escapeMdCell(getStr(entry, "kind", "")),
 				sanitizeMdValue(getStr(entry, "name", "")),
 				escapeMdCell(getStr(entry, "method", "")),
 				sanitizeMdValue(getStr(entry, "path", "")),
 				escapeMdCell(getStr(entry, "trust_level", "")),
-				escapeMdCell(truncateForTable(getStr(entry, "doc", ""))),
 				sourceLink(data, getStr(entry, "source", "")),
 			))
 		}
@@ -285,13 +277,4 @@ func writeContextSectionHeader(b *strings.Builder, title string, shown, omitted 
 		b.WriteString(fmt.Sprintf(" shown, %d omitted", omitted))
 	}
 	b.WriteString(")\n\n")
-}
-
-// truncateForTable shortens doc text for display inside a table cell.
-func truncateForTable(doc string) string {
-	runes := []rune(doc)
-	if len(runes) > 120 {
-		return string(runes[:120]) + "…"
-	}
-	return doc
 }

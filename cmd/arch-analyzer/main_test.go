@@ -131,20 +131,3 @@ func TestReorderArgs(t *testing.T) {
 		})
 	}
 }
-
-func TestValidateVersionLabelRejectsLatest(t *testing.T) {
-	if err := validateVersionLabel("latest"); err == nil {
-		t.Error(`"latest" must be rejected: it is reserved for the snapshots manifest directory`)
-	}
-	if err := validateVersionLabel("v2.15.0"); err != nil {
-		t.Errorf("normal label rejected: %v", err)
-	}
-}
-
-func TestValidateVersionLabelRejectsLatestVariants(t *testing.T) {
-	for _, label := range []string{"latest", "Latest", "LATEST", "latest.", "latest..."} {
-		if err := validateVersionLabel(label); err == nil {
-			t.Errorf("%q must be rejected as reserved", label)
-		}
-	}
-}

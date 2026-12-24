@@ -31,11 +31,10 @@ func TestRenderComponentAgentContextPage(t *testing.T) {
 				"name": "go", "source_files": 2, "functions": 3, "test_functions": 1,
 			}},
 			"source_areas": []interface{}{map[string]interface{}{
-				"path": "pkg", "source_files": 2, "functions": 3, "exported": 1, "test_functions": 1,
+				"path": "pkg", "source_files": 2, "functions": 3, "test_functions": 1,
 				"languages": []interface{}{"go"},
 				"symbols": []interface{}{map[string]interface{}{
 					"name": "Serve", "source": "pkg/server.go:12", "callers": 1,
-					"doc": "Serve handles the readiness probe.", "exported": true,
 				}},
 			}},
 			"entry_points": []interface{}{map[string]interface{}{
@@ -64,9 +63,6 @@ func TestRenderComponentAgentContextPage(t *testing.T) {
 		"Untrusted Repository Text",
 		"Source Areas (1 directories)",
 		"<details markdown>",
-		"| Symbol | Pub |",
-		"Serve handles the readiness probe.",
-		"✓",
 		"`pkg/server.go:12`",
 		"https://github.com/example/demo/blob/abc123/pkg/server.go#L12",
 		"GET /ready",

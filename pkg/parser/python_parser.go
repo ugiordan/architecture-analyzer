@@ -126,21 +126,21 @@ func (pp *PythonParser) ParseFile(path string, content []byte) (*ParseResult, er
 
 	result := &ParseResult{}
 	root := tree.RootNode()
-	pp.walk(root, content, path, "", result, false)
+	pp.walk(root, content, path, "", result)
 	return result, nil
 }
 
 // walk recursively traverses the AST. className tracks the enclosing class for method extraction.
-func (pp *PythonParser) walk(node *sitter.Node, src []byte, file, className string, result *ParseResult, inFunction bool) {
+func (pp *PythonParser) walk(node *sitter.Node, src []byte, file, className string, result *ParseResult) {
 	switch node.Type() {
 	case "function_definition":
-		pp.extractFunction(node, src, file, className, nil, result, inFunction)
+		pp.extractFunction(node, src, file, className, nil, result)
 		return // children handled inside extractFunction
 	case "decorated_definition":
-		pp.extractDecorated(node, src, file, className, result, inFunction)
+		pp.extractDecorated(node, src, file, className, result)
 		return // children handled inside extractDecorated
 	case "class_definition":
-		pp.extractClass(node, src, file, result, inFunction)
+		pp.extractClass(node, src, file, result)
 		return // children handled inside extractClass
 	case "call":
 		pp.extractCallSite(node, src, file, result)
@@ -149,14 +149,14 @@ func (pp *PythonParser) walk(node *sitter.Node, src []byte, file, className stri
 	for i := 0; i < int(node.ChildCount()); i++ {
 		child := node.Child(i)
 		if child != nil {
-			pp.walk(child, src, file, className, result, inFunction)
+			pp.walk(child, src, file, className, result)
 		}
 	}
 }
 
 // extractClass processes a class_definition node: emits a Class node with base
 // classes, then walks the body with the class name set so methods get TypeName.
-func (pp *PythonParser) extractClass(node *sitter.Node, src []byte, file string, result *ParseResult, inFunction bool) {
+func (pp *PythonParser) extractClass(node *sitter.Node, src []byte, file string, result *ParseResult) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -198,14 +198,14 @@ func (pp *PythonParser) extractClass(node *sitter.Node, src []byte, file string,
 	for i := 0; i < int(body.ChildCount()); i++ {
 		child := body.Child(i)
 		if child != nil {
-			pp.walk(child, src, file, clsName, result, inFunction)
+			pp.walk(child, src, file, clsName, result)
 		}
 	}
 }
 
 // extractDecorated handles a decorated_definition node: collects decorators, then
 // delegates to extractFunction for the inner function_definition.
-func (pp *PythonParser) extractDecorated(node *sitter.Node, src []byte, file, className string, result *ParseResult, inFunction bool) {
+func (pp *PythonParser) extractDecorated(node *sitter.Node, src []byte, file, className string, result *ParseResult) {
 	var decorators []string
 	var fnNode *sitter.Node
 
@@ -223,12 +223,12 @@ func (pp *PythonParser) extractDecorated(node *sitter.Node, src []byte, file, cl
 	}
 
 	if fnNode != nil {
-		pp.extractFunction(fnNode, src, file, className, decorators, result, inFunction)
+		pp.extractFunction(fnNode, src, file, className, decorators, result)
 	}
 }
 
 // extractFunction creates a Function node and checks decorators for HTTP route patterns.
-func (pp *PythonParser) extractFunction(node *sitter.Node, src []byte, file, className string, decorators []string, result *ParseResult, inFunction bool) {
+func (pp *PythonParser) extractFunction(node *sitter.Node, src []byte, file, className string, decorators []string, result *ParseResult) {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		return
@@ -256,10 +256,6 @@ func (pp *PythonParser) extractFunction(node *sitter.Node, src []byte, file, cla
 	if body != nil {
 		fn.Complexity = computePythonComplexity(body)
 	}
-	fn.Doc = pythonDocstring(body, src)
-	// Only module-level and class-level functions are API surface; a
-	// function local to another function is not exported.
-	fn.IsExported = !strings.HasPrefix(name, "_") && !inFunction
 	result.Functions = append(result.Functions, fn)
 
 	// Extract parameter names
@@ -318,7 +314,7 @@ func (pp *PythonParser) extractFunction(node *sitter.Node, src []byte, file, cla
 		for i := 0; i < int(body.ChildCount()); i++ {
 			child := body.Child(i)
 			if child != nil {
-				pp.walk(child, src, file, className, result, true)
+				pp.walk(child, src, file, className, result)
 			}
 		}
 	}

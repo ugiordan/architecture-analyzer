@@ -59,14 +59,6 @@ func validateVersionLabel(label string) error {
 	if !versionLabelRe.MatchString(label) {
 		return fmt.Errorf("invalid version label %q: must match %s", label, versionLabelRe.String())
 	}
-	// "latest" is reserved for the stable manifest directory on the
-	// snapshots branch; a labeled run must not collide with it. Reject
-	// case variants and trailing-dot forms: publishing checkouts can be
-	// case-insensitive and some filesystems strip trailing periods.
-	trimmed := strings.TrimRight(strings.TrimRight(label, "."), " ")
-	if strings.EqualFold(label, "latest") || strings.EqualFold(trimmed, "latest") {
-		return fmt.Errorf("invalid version label %q: reserved", label)
-	}
 	return nil
 }
 
@@ -912,7 +904,6 @@ func cmdFullAnalysis(args []string) error {
 	importSARIF := fs.String("import-sarif", "", "Comma-separated SARIF files to ingest after building graph")
 	aliases := fs.String("aliases", "", "Comma-separated component aliases (e.g. rhods-operator,RHODS)")
 	extractorsList := fs.String("extractors", "", "Comma-separated extractor groups to run (default: all). Available: "+strings.Join(extractor.ExtractorGroupNames(), ", "))
-	agentContextProfile := fs.String("agent-context-profile", "standard", "Agent-context sidecar size profile (brief, standard, deep)")
 	fs.Parse(reorderArgs(fs, args))
 
 	if fs.NArg() < 1 {
@@ -1079,15 +1070,12 @@ func cmdFullAnalysis(args []string) error {
 		}
 	}
 
-	agentContext, agentCtxErr := agentcontext.BuildWithProfile(repoPath, archResult, cpg, *agentContextProfile)
-	if agentCtxErr != nil {
-		return fmt.Errorf("agent context: %w", agentCtxErr)
-	}
+	agentContext := agentcontext.Build(repoPath, archResult, cpg)
 	agentContextPath := filepath.Join(outDir, "agent-context.json")
 	if err := writeJSON(agentContextPath, agentContext); err != nil {
 		return fmt.Errorf("writing agent context: %w", err)
 	}
-	fmt.Printf("Agent context written to: %s (profile: %s)\n", agentContextPath, agentContext.Profile)
+	fmt.Printf("Agent context written to: %s\n", agentContextPath)
 
 	// Schema extraction
 	fmt.Println("\n=== CRD Schema Extraction ===")

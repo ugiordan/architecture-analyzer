@@ -4,15 +4,15 @@ package graph
 type NodeKind string
 
 const (
-	NodeFunction        NodeKind = "Function"
-	NodeParameter       NodeKind = "Parameter"
-	NodeVariable        NodeKind = "Variable"
-	NodeCallSite        NodeKind = "CallSite"
-	NodeLiteral         NodeKind = "Literal"
-	NodeHTTPEndpoint    NodeKind = "HTTPEndpoint"
-	NodeDBOperation     NodeKind = "DBOperation"
-	NodeExternalCall    NodeKind = "ExternalCall"
-	NodeK8sResource     NodeKind = "K8sResource"
+	NodeFunction      NodeKind = "Function"
+	NodeParameter     NodeKind = "Parameter"
+	NodeVariable      NodeKind = "Variable"
+	NodeCallSite      NodeKind = "CallSite"
+	NodeLiteral       NodeKind = "Literal"
+	NodeHTTPEndpoint  NodeKind = "HTTPEndpoint"
+	NodeDBOperation   NodeKind = "DBOperation"
+	NodeExternalCall  NodeKind = "ExternalCall"
+	NodeK8sResource   NodeKind = "K8sResource"
 	NodeStructLiteral   NodeKind = "StructLiteral"
 	NodeExternalFinding NodeKind = "ExternalFinding"
 	NodeBasicBlock      NodeKind = "BasicBlock"
@@ -52,10 +52,6 @@ type Node struct {
 	IsTest     bool     `json:"is_test,omitempty"`
 	IsUnsafe   bool     `json:"is_unsafe,omitempty"`
 	IsExtern   bool     `json:"is_extern,omitempty"`
-
-	// Documentation and visibility (populated by parsers)
-	Doc        string `json:"doc,omitempty"`
-	IsExported bool   `json:"is_exported,omitempty"`
 
 	// Call site fields
 	CallTarget string `json:"call_target,omitempty"`
