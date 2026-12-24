@@ -38,6 +38,7 @@ type ComponentArchitecture struct {
 	SchemaVersion   string             `json:"schema_version"`
 	CRDs            []CRD              `json:"crds,omitempty"`
 	RBAC            *RBACData          `json:"rbac,omitempty"`
+	RBACAPIInventory         []RBACAPIResource         `json:"rbac_api_inventory,omitempty"`
 	Services        []Service          `json:"services,omitempty"`
 	Deployments     []Deployment       `json:"deployments,omitempty"`
 	NetworkPolicies []NetworkPolicy    `json:"network_policies,omitempty"`

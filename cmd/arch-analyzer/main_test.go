@@ -8,8 +8,43 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/ugiordan/architecture-analyzer/pkg/extractor"
 	"github.com/ugiordan/architecture-analyzer/pkg/query"
 )
+
+func TestSecurityAnnotationsToFindingsPreservesRBACRuleLocation(t *testing.T) {
+	findings := securityAnnotationsToFindings([]extractor.SecurityAnnotation{{
+		Type:        "RBAC_DEAD_API_GROUP",
+		Severity:    "high",
+		Source:      "internal/controller/services/auth/resources/role.tmpl.yaml",
+		Line:        18,
+		Description: "RBAC rule references an API group this repository does not define.",
+	}})
+	if len(findings) != 1 {
+		t.Fatalf("findings = %d, want 1", len(findings))
+	}
+	if findings[0].RuleID != "SEC-RBAC-001" || findings[0].Line != 18 ||
+		findings[0].File != "internal/controller/services/auth/resources/role.tmpl.yaml" {
+		t.Errorf("finding = %#v", findings[0])
+	}
+}
+
+func TestFindingsForContextExcludesConvertedSecurityAnnotations(t *testing.T) {
+	findings := append(
+		[]query.Finding{{RuleID: "CGA-001", Domain: "security"}},
+		securityAnnotationsToFindings([]extractor.SecurityAnnotation{{
+			Type:        "RBAC_DEAD_API_GROUP",
+			Severity:    "high",
+			Source:      "role.tmpl.yaml",
+			Line:        18,
+			Description: "RBAC rule uses an undefined API group.",
+		}})...,
+	)
+	contextFindings := findingsForContext(findings)
+	if len(contextFindings) != 1 || contextFindings[0].RuleID != "CGA-001" {
+		t.Fatalf("context findings = %#v, want only the CPG finding", contextFindings)
+	}
+}
 
 func TestNormalizeFindingsWritesEmptyArray(t *testing.T) {
 	encoded, err := json.Marshal(normalizeFindings(nil))

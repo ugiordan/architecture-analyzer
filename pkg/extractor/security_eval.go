@@ -26,15 +26,15 @@ func safeRepoJoin(repoPath, file string) (string, bool) {
 
 var sensitiveRBACResources = map[string]bool{
 	"secrets":                    true,
-	"configmaps":                true,
-	"clusterrolebindings":       true,
+	"configmaps":                 true,
+	"clusterrolebindings":        true,
 	"securitycontextconstraints": true,
-	"roles":                     true,
-	"clusterroles":              true,
-	"rolebindings":              true,
-	"serviceaccounts":           true,
-	"pods/exec":                 true,
-	"nodes":                     true,
+	"roles":                      true,
+	"clusterroles":               true,
+	"rolebindings":               true,
+	"serviceaccounts":            true,
+	"pods/exec":                  true,
+	"nodes":                      true,
 }
 
 var mutatingVerbs = map[string]bool{
@@ -52,7 +52,11 @@ var imageFieldRE = regexp.MustCompile(`(?i)(image|container[_-]?image|runtime[_-
 func EvaluateSecurityAnnotations(arch *ComponentArchitecture, repoPath string) []SecurityAnnotation {
 	var annotations []SecurityAnnotation
 	annotations = append(annotations, evalRBACScope(arch)...)
-	annotations = append(annotations, evalRepositoryRBACCRDConsistency(repoPath)...)
+	rbacCRDFindings, rbacAPIInventory := evalRepositoryRBACCRDContext(repoPath)
+	annotations = append(annotations, rbacCRDFindings...)
+	if arch != nil {
+		arch.RBACAPIInventory = rbacAPIInventory
+	}
 	annotations = append(annotations, evalSecretExposureInArgs(arch)...)
 	annotations = append(annotations, evalRouteNoTLS(arch)...)
 	annotations = append(annotations, evalCRDConfusedDeputy(arch, repoPath)...)

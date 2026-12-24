@@ -62,7 +62,6 @@ func NewSecuritySelector(repoPath string) *SecuritySelector {
 	}
 }
 
-
 func (s *SecuritySelector) Select(cpg *graph.CPG, arch *extractor.ComponentArchitecture, findings []query.Finding, extractionAnnotations []extractor.SecurityAnnotation) (*srclang.Layer, []srclang.Warning) {
 	layer := &srclang.Layer{Name: "security"}
 	var warnings []srclang.Warning
@@ -72,6 +71,7 @@ func (s *SecuritySelector) Select(cpg *graph.CPG, arch *extractor.ComponentArchi
 	s.addSecurityFunctions(cpg, layer, &warnings)
 	s.addFindingReferencedFunctions(cpg, layer, &warnings)
 	if arch != nil {
+		s.addCRDInventory(arch, layer)
 		s.addRBAC(arch, layer)
 		s.addNetworkPolicies(arch, layer)
 	}
@@ -116,7 +116,7 @@ func (s *SecuritySelector) addSecurityFunctions(cpg *graph.CPG, layer *srclang.L
 		}
 
 		if node.EndLine > 0 && node.Line > 0 {
-			fullPath, ok := safeJoin(s.repoPath,file)
+			fullPath, ok := safeJoin(s.repoPath, file)
 			if !ok {
 				*warnings = append(*warnings, srclang.Warning{
 					File:    file,
@@ -229,7 +229,7 @@ func (s *SecuritySelector) addFindingReferencedFunctions(cpg *graph.CPG, layer *
 			fn.Complexity = node.Complexity
 		}
 		if node.EndLine > 0 && node.Line > 0 {
-			fullPath, ok := safeJoin(s.repoPath,node.File)
+			fullPath, ok := safeJoin(s.repoPath, node.File)
 			if !ok {
 				*warnings = append(*warnings, srclang.Warning{
 					File:    node.File,
@@ -303,6 +303,46 @@ func (s *SecuritySelector) addRBAC(arch *extractor.ComponentArchitecture, layer 
 		res.Children = append(res.Children, rbacRuleChildren(r.Rules)...)
 		res.Children = append(res.Children, rbacBindingChildren(bindingsByRole["Role/"+r.Name])...)
 		layer.Resources = append(layer.Resources, res)
+	}
+}
+
+func (s *SecuritySelector) addCRDInventory(arch *extractor.ComponentArchitecture, layer *srclang.Layer) {
+	for _, api := range arch.RBACAPIInventory {
+		kind := "CustomResourceDefinition"
+		name := api.Plural
+		summary := ""
+		if api.Kind != "" {
+			summary = "kind=" + api.Kind
+		}
+		if name == "" {
+			kind = "APIGroup"
+			name = api.Group
+			if api.OwnedByRepo {
+				summary = "repository-declared API group"
+			} else {
+				summary = "prefetched or external operand API group"
+			}
+		}
+		origin := "repository"
+		if !api.OwnedByRepo {
+			origin = "prefetched or external operand"
+		}
+		resource := srclang.Resource{
+			Kind:       kind,
+			Name:       name,
+			SourceFile: api.Source,
+			SourceLine: api.Line,
+			APIGroup:   api.Group,
+			Scope:      api.Scope,
+			Origin:     origin,
+			Summary:    summary,
+		}
+		for _, subresource := range api.Subresources {
+			resource.Children = append(resource.Children, srclang.ResourceChild{
+				XMLContent: `<subresource name="` + xmlEscAttr(subresource) + `"/>`,
+			})
+		}
+		layer.Resources = append(layer.Resources, resource)
 	}
 }
 
@@ -857,6 +897,7 @@ func convertSecurityAnnotations(annotations []extractor.SecurityAnnotation) []sr
 			Severity:    a.Severity,
 			Rule:        a.Type,
 			SourceFile:  a.Source,
+			SourceLine:  a.Line,
 			Title:       a.Description,
 			Description: a.Description,
 		})

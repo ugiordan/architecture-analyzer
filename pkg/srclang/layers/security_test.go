@@ -15,7 +15,7 @@ func TestSecuritySelector_SelectsWebhookHandlers(t *testing.T) {
 	cpg.AddNode(&graph.Node{
 		ID: "fn1", Kind: graph.NodeFunction, Name: "Reconcile",
 		File: "controller.go", Line: 10, EndLine: 50,
-		Language: "go",
+		Language:    "go",
 		Annotations: map[string]bool{"webhook_handler": true},
 	})
 	cpg.AddNode(&graph.Node{
@@ -368,6 +368,7 @@ func TestSecuritySelector_IncludesExtractionAnnotations(t *testing.T) {
 			Type:        "RBAC_CLUSTER_SCOPE_SENSITIVE",
 			Severity:    "high",
 			Source:      "config/rbac/role.yaml",
+			Line:        18,
 			Description: "ClusterRole grants cluster-wide secrets CRUD",
 		},
 		{
@@ -396,11 +397,65 @@ func TestSecuritySelector_IncludesExtractionAnnotations(t *testing.T) {
 	if layer.Findings[0].Severity != "high" {
 		t.Errorf("finding[0] severity = %q, want %q", layer.Findings[0].Severity, "high")
 	}
+	if layer.Findings[0].SourceLine != 18 {
+		t.Errorf("finding[0] source line = %d, want 18", layer.Findings[0].SourceLine)
+	}
 	if layer.Findings[1].Rule != "SECRET_IN_CONTAINER_ARGS" {
 		t.Errorf("finding[1] rule = %q, want %q", layer.Findings[1].Rule, "SECRET_IN_CONTAINER_ARGS")
 	}
 	if layer.Findings[1].Severity != "medium" {
 		t.Errorf("finding[1] severity = %q, want %q", layer.Findings[1].Severity, "medium")
+	}
+}
+
+func TestSecuritySelector_IncludesRBACAPIInventory(t *testing.T) {
+	arch := &extractor.ComponentArchitecture{
+		RBACAPIInventory: []extractor.RBACAPIResource{
+			{
+				Group:        "services.platform.opendatahub.io",
+				Plural:       "auths",
+				Kind:         "Auth",
+				Scope:        "Namespaced",
+				Subresources: []string{"status"},
+				Source:       "config/crd/bases/auths.yaml",
+				Line:         18,
+				OwnedByRepo:  true,
+			},
+			{
+				Group:       "nim.opendatahub.io",
+				Plural:      "accounts",
+				Kind:        "Account",
+				Source:      "opt/manifests/nim/crd.yaml",
+				OwnedByRepo: false,
+			},
+			{
+				Group:       "upstream.example.net",
+				OwnedByRepo: false,
+			},
+		},
+	}
+	sel := NewSecuritySelector(t.TempDir())
+	layer, _ := sel.Select(graph.NewCPG(), arch, nil, nil)
+
+	var authFound, nimFound, externalGroupFound bool
+	for _, resource := range layer.Resources {
+		if resource.Name == "auths" && resource.APIGroup == "services.platform.opendatahub.io" {
+			authFound = resource.Kind == "CustomResourceDefinition" &&
+				resource.Scope == "Namespaced" && resource.SourceFile == "config/crd/bases/auths.yaml" &&
+				resource.SourceLine == 18 && resource.Origin == "repository" &&
+				len(resource.Children) == 1 &&
+				resource.Children[0].XMLContent == `<subresource name="status"/>`
+		}
+		if resource.Name == "accounts" && resource.APIGroup == "nim.opendatahub.io" {
+			nimFound = resource.Origin == "prefetched or external operand"
+		}
+		if resource.Name == "upstream.example.net" && resource.APIGroup == "upstream.example.net" {
+			externalGroupFound = resource.Kind == "APIGroup" &&
+				resource.Summary == "prefetched or external operand API group"
+		}
+	}
+	if !authFound || !nimFound || !externalGroupFound {
+		t.Errorf("RBAC API inventory context missing: auths=%t nim=%t externalGroup=%t", authFound, nimFound, externalGroupFound)
 	}
 }
 
@@ -447,7 +502,7 @@ func TestSecuritySelector_FindingReferencedFunctions(t *testing.T) {
 	cpg.AddNode(&graph.Node{
 		ID: "fn2", Kind: graph.NodeFunction, Name: "HandleWebhook",
 		File: "webhook.go", Line: 5, EndLine: 20,
-		Language: "go",
+		Language:    "go",
 		Annotations: map[string]bool{"webhook_handler": true},
 	})
 
@@ -483,7 +538,7 @@ func TestSecuritySelector_FindingReferencedFunctions_NoDuplicates(t *testing.T) 
 	cpg.AddNode(&graph.Node{
 		ID: "fn1", Kind: graph.NodeFunction, Name: "AuthCheck",
 		File: "auth.go", Line: 10, EndLine: 30,
-		Language: "go",
+		Language:    "go",
 		Annotations: map[string]bool{"auth_check": true},
 	})
 
