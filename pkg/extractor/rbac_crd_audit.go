@@ -814,12 +814,33 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 				(!isCall || diagnosticCall || isRBACTemplateDiagnosticValueConversion(call)) {
 				return true
 			}
+<<<<<<< HEAD
 			switch expression := node.(type) {
 			case *ast.CallExpr:
 				found = goCallReadsEmbeddedFS(file, expression, embedVariable, resourceConstant, resourcePath) ||
 					(singleValue && goCallConsumesEmbeddedValue(file, expression, embedVariable))
 			case *ast.CompositeLit:
 				found = goCompositeRegistersEmbeddedTemplate(file, expression, embedVariable, resourceConstant, resourcePath)
+=======
+			if ret, ok := n.(*ast.ReturnStmt); ok {
+				for _, expr := range ret.Results {
+					if goNodeReferencesIdentifier(file, expr, embedVariable) || (resourceConstant != "" && goNodeReferencesIdentifier(file, expr, resourceConstant)) {
+						found = true
+						return false
+					}
+				}
+			}
+		}
+		// Recurse with correct diagnostic context.
+		nextDiagnostic := inDiagnostic
+		if call, ok := n.(*ast.CallExpr); ok && isRBACTemplateDiagnosticCall(goCallName(call)) {
+			nextDiagnostic = true
+		}
+		children := collectChildNodes(n)
+		for _, child := range children {
+			if !walk(child, nextDiagnostic) && found {
+				return false
+>>>>>>> feat/rbac-crd-audit-hardening
 			}
 			return !found
 		})
@@ -842,6 +863,100 @@ func isRBACTemplateDiagnosticValueConversion(call *ast.CallExpr) bool {
 			(function.Sel.Name == "Sprint" || function.Sel.Name == "Sprintf" ||
 				function.Sel.Name == "Sprintln")
 	default:
+<<<<<<< HEAD
+=======
+		// Fallback: use ast.Inspect to collect immediate children.
+		ast.Inspect(n, func(child ast.Node) bool {
+			if child == n {
+				return true
+			}
+			children = append(children, child)
+			return false
+		})
+	}
+	return children
+}
+
+func isEmbedStringVariable(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			valueSpec, ok := spec.(*ast.ValueSpec)
+			if !ok {
+				continue
+			}
+			for _, ident := range valueSpec.Names {
+				if ident.Name != name {
+					continue
+				}
+				// //go:embed string or []byte
+				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && (identVal.Name == "string" || isStringAlias(file, identVal.Name)) {
+					return true
+				}
+				if arr, ok := valueSpec.Type.(*ast.ArrayType); ok {
+					if elt, ok := arr.Elt.(*ast.Ident); ok && (elt.Name == "byte" || isStringAlias(file, elt.Name)) {
+						return true
+					}
+				}
+				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && isByteSliceAlias(file, identVal.Name) {
+					return true
+				}
+				// Check type from source if Type is nil (e.g., var x = "foo" without explicit type)
+				// Fall back to inspecting values for string literal.
+				return false
+			}
+		}
+	}
+	return false
+}
+
+func isStringAlias(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			ts, ok := spec.(*ast.TypeSpec)
+			if !ok || ts.Name.Name != name {
+				continue
+			}
+			if ident, ok := ts.Type.(*ast.Ident); ok && ident.Name == "string" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isByteSliceAlias(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			ts, ok := spec.(*ast.TypeSpec)
+			if !ok || ts.Name.Name != name {
+				continue
+			}
+			if arr, ok := ts.Type.(*ast.ArrayType); ok {
+				if ident, ok := arr.Elt.(*ast.Ident); ok && ident.Name == "byte" {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func isEmbedStringVariableSource(source, name string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, 0)
+	if err != nil {
+>>>>>>> feat/rbac-crd-audit-hardening
 		return false
 	}
 }
