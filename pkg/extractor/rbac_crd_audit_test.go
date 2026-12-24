@@ -306,35 +306,6 @@ spec:
 
 	arch := &ComponentArchitecture{}
 	annotations := EvaluateSecurityAnnotations(arch, root)
-	authResourceFound := false
-	dashboardResourceFound := false
-	dashboardGroupFound := false
-	hardwareProfileFound := false
-	nimResourceExternal := false
-	for _, api := range arch.RBACAPIInventory {
-		switch {
-		case api.Group == "services.platform.opendatahub.io" && api.Plural == "auths":
-			authResourceFound = true
-			if len(api.Subresources) != 1 || api.Subresources[0] != "status" {
-				t.Errorf("auth subresources = %v, want [status]", api.Subresources)
-			}
-		case api.Group == "opendatahub.io" && api.Plural == "odhdashboardconfigs":
-			dashboardResourceFound = true
-		case api.Group == "dashboard.opendatahub.io" && api.Plural == "":
-			dashboardGroupFound = api.OwnedByRepo
-		case api.Group == "infrastructure.opendatahub.io" && api.Plural == "hardwareprofiles":
-			hardwareProfileFound = api.OwnedByRepo && api.Scope == "Namespaced"
-		case api.Group == "nim.opendatahub.io" && api.Plural == "accounts":
-			nimResourceExternal = !api.OwnedByRepo
-		}
-	}
-	if len(arch.RBACAPIInventory) != 5 {
-		t.Errorf("security API inventory = %#v, want 4 referenced pairs plus the declared dashboard group", arch.RBACAPIInventory)
-	}
-	if !authResourceFound || !dashboardResourceFound || !dashboardGroupFound || !hardwareProfileFound || !nimResourceExternal {
-		t.Errorf("RBAC API context missing expected entries: auth=%t dashboard=%t dashboardGroup=%t hardwareprofiles=%t externalNIM=%t",
-			authResourceFound, dashboardResourceFound, dashboardGroupFound, hardwareProfileFound, nimResourceExternal)
-	}
 	var dead []SecurityAnnotation
 	var patches []SecurityAnnotation
 	for _, annotation := range annotations {

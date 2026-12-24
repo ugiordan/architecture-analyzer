@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -16,9 +15,6 @@ import (
 	"strings"
 	"unicode"
 
-	"sync"
-
-	"github.com/gobuffalo/flect"
 	"golang.org/x/net/publicsuffix"
 	"gopkg.in/yaml.v3"
 )
@@ -35,7 +31,7 @@ var (
 	apiGroupMarkerRE       = regexp.MustCompile(`\+groupName\s*=\s*([A-Za-z0-9.-]+)`)
 	apiGroupValueRE        = regexp.MustCompile(`Group\s*:\s*"([A-Za-z0-9.-]+)"`)
 	groupNameValueRE       = regexp.MustCompile(`GroupName\s*=\s*"([A-Za-z0-9.-]+)"`)
-	kubebuilderAuditRBACRE = regexp.MustCompile(`^//\s*\+kubebuilder:rbac:(.+)`)
+	kubebuilderAuditRBACRE = regexp.MustCompile(`//\s*\+kubebuilder:rbac:(.+)`)
 )
 
 type auditedCRD struct {
@@ -195,18 +191,12 @@ func evalRepositoryRBACCRDContext(repoPath string) ([]SecurityAnnotation, []RBAC
 }
 
 func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACArtifact, []staleCRDPatchReference) {
-<<<<<<< HEAD
 	if absolute, err := filepath.Abs(repoPath); err == nil {
 		repoPath = absolute
 		if resolved, err := filepath.EvalSymlinks(absolute); err == nil {
 			repoPath = resolved
 		}
 	}
-=======
-	cachedEmbedMu.Lock()
-	cachedEmbedData = make(map[string][]cachedEmbedEntry)
-	cachedEmbedMu.Unlock()
->>>>>>> feat/rbac-crd-audit-hardening
 	inventory := &rbacCRDInventory{
 		groups:                      make(map[string]struct{}),
 		resources:                   make(map[string]map[string]struct{}),
@@ -266,18 +256,12 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 			collectRBACAuditDocument(doc, rel, inventory, &artifacts, &patchRefs, traversal)
 		}
 		if traversal.incomplete {
-			crdIncomplete := strings.Contains(content, "kind: CustomResourceDefinition") || strings.Contains(content, "customresourcedefinition")
-			rbacIncomplete := !crdIncomplete || strings.Contains(content, "kind: Role") || strings.Contains(content, "kind: ClusterRole") || strings.Contains(content, "rules:")
-			if crdIncomplete {
-				inventory.crdCoverageIncomplete = true
-			}
-			if rbacIncomplete {
-				inventory.rbacCoverageIncomplete = true
-			}
+			inventory.crdCoverageIncomplete = true
+			inventory.rbacCoverageIncomplete = true
 			inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{
 				Source:                rel,
-				CRDDefinitions:        crdIncomplete,
-				RBACArtifacts:         rbacIncomplete,
+				CRDDefinitions:        true,
+				RBACArtifacts:         true,
 				Reason:                "recursive YAML aliases, merge lookups, or List nesting exceeded the audit traversal bound",
 				SuppressAbsenceChecks: true,
 			})
@@ -285,15 +269,7 @@ func collectRBACCRDAuditData(repoPath string) (*rbacCRDInventory, []auditedRBACA
 	}
 
 	collectGoAPIsForRBACAudit(repoPath, inventory)
-	if m, inc := collectGoRBACMarkerArtifacts(repoPath); len(m) > 0 || len(inc) > 0 {
-		artifacts = append(artifacts, m...)
-		for _, f := range inc {
-			inventory.rbacCoverageIncomplete = true
-			incomplete := f
-			incomplete.CRDDefinitions = false
-			inventory.incompleteFiles = append(inventory.incompleteFiles, incomplete)
-		}
-	}
+	artifacts = append(artifacts, collectGoRBACMarkerArtifacts(repoPath)...)
 	var runtimeCandidates []string
 	for _, artifact := range artifacts {
 		if artifact.RuntimeCandidate {
@@ -336,11 +312,11 @@ func incompleteAuditCoverage(source, content string) (bool, bool) {
 		return true, true
 	}
 	crdDefinitions := isKustomizationAuditFile(source) ||
-		strings.Contains("/"+source, "/crd/") || strings.Contains("/"+source, "/crds/") ||
+		strings.Contains(source, "/crd/") || strings.Contains(source, "/crds/") ||
 		strings.Contains(filepath.Base(source), "crd") ||
 		strings.Contains(content, "customresourcedefinition") ||
 		strings.Contains(content, "customresourcedefinitions:")
-	rbacArtifacts := strings.Contains("/"+source, "/rbac/") ||
+	rbacArtifacts := strings.Contains(source, "/rbac/") ||
 		strings.Contains(filepath.Base(source), "role") ||
 		strings.Contains(filepath.Base(source), "permission") ||
 		strings.Contains(filepath.Base(source), "clusterserviceversion") ||
@@ -350,9 +326,8 @@ func incompleteAuditCoverage(source, content string) (bool, bool) {
 	return crdDefinitions, rbacArtifacts
 }
 
-func collectGoRBACMarkerArtifacts(repoPath string) ([]auditedRBACArtifact, []incompleteAuditFile) {
+func collectGoRBACMarkerArtifacts(repoPath string) []auditedRBACArtifact {
 	var artifacts []auditedRBACArtifact
-	var incomplete []incompleteAuditFile
 	for _, path := range findGoFiles(repoPath) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -367,57 +342,35 @@ func collectGoRBACMarkerArtifacts(repoPath string) ([]auditedRBACArtifact, []inc
 		}
 		data, err := os.ReadFile(readPath)
 		if err != nil {
-			incomplete = append(incomplete, incompleteAuditFile{
-				Source: filepath.ToSlash(relativePath(repoPath, path)),
-				CRDDefinitions: true,
-				RBACArtifacts: true,
-				Reason: "Go RBAC marker source could not be read: " + err.Error(),
-				SuppressAbsenceChecks: true,
-			})
 			continue
 		}
-		fset := token.NewFileSet()
-		parsed, err := parser.ParseFile(fset, readPath, data, parser.ParseComments)
-		if err != nil {
-			incomplete = append(incomplete, incompleteAuditFile{
-				Source: filepath.ToSlash(relativePath(repoPath, path)),
-				CRDDefinitions: true,
-				RBACArtifacts: true,
-				Reason: "Go RBAC marker source could not be parsed: " + err.Error(),
-				SuppressAbsenceChecks: true,
-			})
-			continue
-		}
-		for _, cg := range parsed.Comments {
-			for _, c := range cg.List {
-				match := kubebuilderAuditRBACRE.FindStringSubmatch(c.Text)
-				if len(match) < 2 {
-					continue
-				}
-				lineNo := fset.Position(c.Pos()).Line
-				fields := parseKubebuilderMarker(match[1])
-				groups := normalizeMarkerValues(fields["groups"])
-				resources := normalizeMarkerValues(fields["resources"])
-				if len(groups) == 0 {
-					continue
-				}
-				artifacts = append(artifacts, auditedRBACArtifact{
-					Name:   "kubebuilder RBAC marker",
-					Kind:   "Kubebuilder RBAC marker",
-					Source: filepath.ToSlash(relativePath(repoPath, path)),
-					Line:   lineNo,
-					Rules: []auditedRBACRule{{
-						APIGroups:     groups,
-						APIGroupsLine: repeatedLine(lineNo, len(groups)),
-						Resources:     resources,
-						Line:          lineNo,
-					}},
-					GoMarker: true,
-				})
+		for lineNo, line := range strings.Split(string(data), "\n") {
+			match := kubebuilderAuditRBACRE.FindStringSubmatch(line)
+			if len(match) < 2 {
+				continue
 			}
+			fields := parseKubebuilderMarker(match[1])
+			groups := normalizeMarkerValues(fields["groups"])
+			resources := normalizeMarkerValues(fields["resources"])
+			if len(groups) == 0 {
+				continue
+			}
+			artifacts = append(artifacts, auditedRBACArtifact{
+				Name:   "kubebuilder RBAC marker",
+				Kind:   "Kubebuilder RBAC marker",
+				Source: filepath.ToSlash(relativePath(repoPath, path)),
+				Line:   lineNo + 1,
+				Rules: []auditedRBACRule{{
+					APIGroups:     groups,
+					APIGroupsLine: repeatedLine(lineNo+1, len(groups)),
+					Resources:     resources,
+					Line:          lineNo + 1,
+				}},
+				GoMarker: true,
+			})
 		}
 	}
-	return artifacts, incomplete
+	return artifacts
 }
 
 type goEmbedReference struct {
@@ -456,35 +409,21 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 	filesByPackage := make(map[string][]string)
 	embedFiles := make(map[string][]goEmbedReference)
 	for _, path := range goFiles {
-		readPath := path
-		if !filepath.IsAbs(readPath) {
-			var ok bool
-			readPath, ok = safeRepoJoin(root, readPath)
-			if !ok {
-				continue
-			}
-		}
-		data, err := os.ReadFile(readPath)
+		data, err := os.ReadFile(path)
 		if err != nil {
 			continue
 		}
 		content := string(data)
-		contents[readPath] = content
-		packageDir := filepath.Dir(readPath)
-		filesByPackage[packageDir] = append(filesByPackage[packageDir], readPath)
+		contents[path] = content
+		packageDir := filepath.Dir(path)
+		filesByPackage[packageDir] = append(filesByPackage[packageDir], path)
 	}
 	for _, path := range goFiles {
-		readPathForEmbed := path
-		if !filepath.IsAbs(readPathForEmbed) {
-			if joined, ok := safeRepoJoin(root, readPathForEmbed); ok {
-				readPathForEmbed = joined
-			}
-		}
-		content, ok := contents[readPathForEmbed]
+		content, ok := contents[path]
 		if !ok {
 			continue
 		}
-		packageDir := filepath.Dir(readPathForEmbed)
+		packageDir := filepath.Dir(path)
 		lines := strings.Split(content, "\n")
 		for lineIndex, line := range lines {
 			line = strings.TrimSpace(line)
@@ -510,7 +449,7 @@ func collectGoEmbeddedRuntimeRBACPaths(repoPath string, candidates []string) map
 						relative := filepath.ToSlash(relativePath(root, embedded))
 						if candidateSet[relative] {
 							embedFiles[relative] = append(embedFiles[relative], goEmbedReference{
-								Source:      readPathForEmbed,
+								Source:      path,
 								Variable:    variable,
 								SingleValue: singleValue,
 							})
@@ -626,7 +565,7 @@ func goEmbedVariableName(lines []string, directiveLine int) string {
 		if line == "" || strings.HasPrefix(line, "//") {
 			continue
 		}
-		if !inGroup && (line == "var (" || strings.HasPrefix(line, "var (") || line == "var(" || strings.HasPrefix(line, "var(")) {
+		if !inGroup && strings.HasPrefix(line, "var (") {
 			inGroup = true
 			continue
 		}
@@ -820,33 +759,12 @@ func goFileUsesEmbeddedResource(path, source, embedVariable, resourceConstant, r
 				(!isCall || diagnosticCall || isRBACTemplateDiagnosticValueConversion(call)) {
 				return true
 			}
-<<<<<<< HEAD
 			switch expression := node.(type) {
 			case *ast.CallExpr:
 				found = goCallReadsEmbeddedFS(file, expression, embedVariable, resourceConstant, resourcePath) ||
 					(singleValue && goCallConsumesEmbeddedValue(file, expression, embedVariable))
 			case *ast.CompositeLit:
 				found = goCompositeRegistersEmbeddedTemplate(file, expression, embedVariable, resourceConstant, resourcePath)
-=======
-			if ret, ok := n.(*ast.ReturnStmt); ok {
-				for _, expr := range ret.Results {
-					if goNodeReferencesIdentifier(file, expr, embedVariable) {
-						found = true
-						return false
-					}
-				}
-			}
-		}
-		// Recurse with correct diagnostic context.
-		nextDiagnostic := inDiagnostic
-		if call, ok := n.(*ast.CallExpr); ok && isRBACTemplateDiagnosticCall(goCallName(call)) {
-			nextDiagnostic = true
-		}
-		children := collectChildNodes(n)
-		for _, child := range children {
-			if !walk(child, nextDiagnostic) && found {
-				return false
->>>>>>> feat/rbac-crd-audit-hardening
 			}
 			return !found
 		})
@@ -869,100 +787,6 @@ func isRBACTemplateDiagnosticValueConversion(call *ast.CallExpr) bool {
 			(function.Sel.Name == "Sprint" || function.Sel.Name == "Sprintf" ||
 				function.Sel.Name == "Sprintln")
 	default:
-<<<<<<< HEAD
-=======
-		// Fallback: use ast.Inspect to collect immediate children.
-		ast.Inspect(n, func(child ast.Node) bool {
-			if child == n {
-				return true
-			}
-			children = append(children, child)
-			return false
-		})
-	}
-	return children
-}
-
-func isEmbedStringVariable(file *ast.File, name string) bool {
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.VAR {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			valueSpec, ok := spec.(*ast.ValueSpec)
-			if !ok {
-				continue
-			}
-			for _, ident := range valueSpec.Names {
-				if ident.Name != name {
-					continue
-				}
-				// //go:embed string or []byte
-				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && (identVal.Name == "string" || isStringAlias(file, identVal.Name)) {
-					return true
-				}
-				if arr, ok := valueSpec.Type.(*ast.ArrayType); ok {
-					if elt, ok := arr.Elt.(*ast.Ident); ok && (elt.Name == "byte" || isStringAlias(file, elt.Name)) {
-						return true
-					}
-				}
-				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && isByteSliceAlias(file, identVal.Name) {
-					return true
-				}
-				// Check type from source if Type is nil (e.g., var x = "foo" without explicit type)
-				// Fall back to inspecting values for string literal.
-				return false
-			}
-		}
-	}
-	return false
-}
-
-func isStringAlias(file *ast.File, name string) bool {
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			ts, ok := spec.(*ast.TypeSpec)
-			if !ok || ts.Name.Name != name {
-				continue
-			}
-			if ident, ok := ts.Type.(*ast.Ident); ok && ident.Name == "string" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func isByteSliceAlias(file *ast.File, name string) bool {
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			ts, ok := spec.(*ast.TypeSpec)
-			if !ok || ts.Name.Name != name {
-				continue
-			}
-			if arr, ok := ts.Type.(*ast.ArrayType); ok {
-				if ident, ok := arr.Elt.(*ast.Ident); ok && ident.Name == "byte" {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-func isEmbedStringVariableSource(source, name string) bool {
-	file, err := parser.ParseFile(token.NewFileSet(), "", source, 0)
-	if err != nil {
->>>>>>> feat/rbac-crd-audit-hardening
 		return false
 	}
 }
@@ -1024,17 +848,10 @@ func goCompositeHasEmbeddedFSPath(
 func goCallReadsEmbeddedFS(
 	file *ast.File, call *ast.CallExpr, embedVariable, resourceConstant, resourcePath string,
 ) bool {
-	name := goCallName(call)
-	usesGlob := name == "ParseFS" || name == "ParseGlob"
-	var hasPath bool
-	if usesGlob {
-		hasPath = goNodeReferencesEmbeddedPathGlob(file, call, resourceConstant, resourcePath)
-	} else {
-		hasPath = goNodeReferencesEmbeddedPath(file, call, resourceConstant, resourcePath)
-	}
-	if !hasPath {
+	if !goNodeReferencesEmbeddedPath(file, call, resourceConstant, resourcePath) {
 		return false
 	}
+	name := goCallName(call)
 	switch function := call.Fun.(type) {
 	case *ast.SelectorExpr:
 		if receiver, ok := function.X.(*ast.Ident); ok &&
@@ -1103,40 +920,12 @@ func goCallArgumentsReferenceIdentifier(file *ast.File, call *ast.CallExpr, name
 func goNodeReferencesPackageIdentifier(file *ast.File, node ast.Node, name string) bool {
 	found := false
 	ast.Inspect(node, func(child ast.Node) bool {
-		if found {
-			return false
-		}
-		if sel, ok := child.(*ast.SelectorExpr); ok {
-			if sel.X != nil {
-				ast.Inspect(sel.X, func(n ast.Node) bool {
-					if ident, ok := n.(*ast.Ident); ok && ident.Name == name {
-						if goIdentifierResolvesPackageName(file, ident, name) {
-							found = true
-							return false
-						}
-					}
-					return !found
-				})
-			}
-			return false
-		}
-		if call, ok := child.(*ast.CallExpr); ok {
-			cname := goCallName(call)
-			if cname == "len" || cname == "cap" || isRBACTemplateDiagnosticCall(cname) {
-				return false
-			}
-		}
-		if _, ok := child.(*ast.FuncLit); ok {
-			return false
-		}
 		ident, ok := child.(*ast.Ident)
-		if ok && ident.Name == name {
-			if goIdentifierResolvesPackageName(file, ident, name) {
-				found = true
-				return false
-			}
+		if ok && goIdentifierResolvesPackageName(file, ident, name) {
+			found = true
+			return false
 		}
-		return true
+		return !found
 	})
 	return found
 }
@@ -1191,131 +980,6 @@ func goNodeReferencesEmbeddedPath(
 	return found
 }
 
-
-func goNodeReferencesEmbeddedPathGlob(file *ast.File, node ast.Node, resourceConstant, resourcePath string) bool {
-	found := false
-	ast.Inspect(node, func(child ast.Node) bool {
-		if found {
-			return false
-		}
-		switch value := child.(type) {
-		case *ast.Ident:
-<<<<<<< HEAD
-			found = resourceConstant != "" && goIdentifierResolvesPackageName(file, value, resourceConstant)
-=======
-			if resourceConstant != "" && value.Name == resourceConstant {
-				if !goIdentResolvesToPackageVar(file, value, resourceConstant) {
-					return !found
-				}
-				found = true
-			} else if cv := constantStringValue(file, value.Name); cv != "" {
-				if !goIdentResolvesToPackageVar(file, value, value.Name) {
-					return !found
-				}
-				if cv == resourcePath {
-					found = true
-				} else if matched, err := filepath.Match(cv, resourcePath); err == nil && matched {
-					found = true
-				} else if matched, err := path.Match(cv, resourcePath); err == nil && matched {
-					found = true
-				}
-			} else if cv := packageConstantStringValue(file, value.Name); cv != "" {
-				if !goIdentResolvesToPackageVar(file, value, value.Name) {
-					return !found
-				}
-				if cv == resourcePath {
-					found = true
-				} else if matched, err := filepath.Match(cv, resourcePath); err == nil && matched {
-					found = true
-				} else if matched, err := path.Match(cv, resourcePath); err == nil && matched {
-					found = true
-				}
-			}
->>>>>>> feat/rbac-crd-audit-hardening
-		case *ast.BasicLit:
-			if value.Kind == token.STRING {
-				unquoted, err := strconv.Unquote(value.Value)
-				if err == nil {
-					if unquoted == resourcePath {
-						found = true
-					} else if matched, err := filepath.Match(unquoted, resourcePath); err == nil && matched {
-						found = true
-					} else if matched, err := path.Match(unquoted, resourcePath); err == nil && matched {
-						found = true
-					}
-				}
-			}
-		}
-		return !found
-	})
-	return found
-}
-
-<<<<<<< HEAD
-=======
-func constantStringValue(file *ast.File, name string) string {
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.CONST {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			vs, ok := spec.(*ast.ValueSpec)
-			if !ok {
-				continue
-			}
-			for idx, ident := range vs.Names {
-				if ident.Name != name {
-					continue
-				}
-				if idx < len(vs.Values) {
-					if lit, ok := vs.Values[idx].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
-							return unquoted
-						}
-					}
-				} else if len(vs.Values) > 0 {
-					if lit, ok := vs.Values[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-						if unquoted, err := strconv.Unquote(lit.Value); err == nil {
-							return unquoted
-						}
-					}
-				}
-			}
-		}
-	}
-	return ""
-}
-
-func packageConstantStringValue(file *ast.File, name string) string {
-	if file == nil {
-		return ""
-	}
-	for _, decl := range file.Decls {
-		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.CONST {
-			for _, spec := range gen.Specs {
-				if vs, ok := spec.(*ast.ValueSpec); ok {
-					for idx, ident := range vs.Names {
-						if ident.Name == name {
-							if idx < len(vs.Values) {
-								if lit, ok := vs.Values[idx].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-									if unquoted, err := strconv.Unquote(lit.Value); err == nil {
-										return unquoted
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	// Search sibling files in same package via global cache - use findGoFiles approximation
-	// Fallback: use embeddedResourceConstants logic which already scans package
-	return ""
-}
-
->>>>>>> feat/rbac-crd-audit-hardening
 func normalizeMarkerValues(value interface{}) []string {
 	var items []string
 	switch values := value.(type) {
@@ -1387,23 +1051,9 @@ func findRBACAuditYAMLFiles(repoPath string) ([]string, []incompleteAuditFile) {
 		if entry.Type()&fs.ModeSymlink != 0 {
 			return nil
 		}
-<<<<<<< HEAD
 		name := strings.ToLower(entry.Name())
 		if name == "kustomization" || strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml") ||
 			strings.HasSuffix(name, ".yaml.tmpl") || strings.HasSuffix(name, ".yml.tmpl") {
-=======
-		nameLower := strings.ToLower(entry.Name())
-		isYAML := strings.HasSuffix(nameLower, ".yaml") || strings.HasSuffix(nameLower, ".yml") ||
-			strings.HasSuffix(nameLower, ".yaml.tmpl") || strings.HasSuffix(nameLower, ".yml.tmpl")
-		if isYAML {
-			// Hidden files/dirs normally excluded, but include if selected by go:embed all: pattern
-			rel := filepath.ToSlash(relativePath(root, path))
-			if strings.HasPrefix(rel, ".") || strings.HasPrefix(entry.Name(), ".") || strings.Contains(rel, "/.") {
-				if !isHiddenPathEmbedSelected(root, path) {
-					return nil
-				}
-			}
->>>>>>> feat/rbac-crd-audit-hardening
 			files = append(files, path)
 		}
 		return nil
@@ -1598,162 +1248,6 @@ func collectKustomizeCRDFileReferences(repoPath string, files []string) kustomiz
 	return references
 }
 
-var cachedEmbedData = make(map[string][]cachedEmbedEntry)
-var cachedEmbedMu sync.Mutex
-
-type cachedEmbedEntry struct {
-	Pattern      string
-	IncludeHidden bool
-	PackageDir   string
-}
-
-func isHiddenPathEmbedSelected(root, filePath string) bool {
-	rel, err := filepath.Rel(root, filePath)
-	if err != nil {
-		return false
-	}
-	rel = filepath.ToSlash(rel)
-	// Populate cache on first miss
-	if _, ok := func() (bool, bool) { cachedEmbedMu.Lock(); defer cachedEmbedMu.Unlock(); _, ok := cachedEmbedData[root]; return ok, ok }(); !ok {
-		_ = getCachedEmbedEntries(root)
-	}
-	cachedEmbedMu.Lock()
-	_, cached := cachedEmbedData[root]
-	cachedEmbedMu.Unlock()
-	if cached {
-		entries := getCachedEmbedEntries(root)
-		for _, e := range entries {
-			resolvedPat := e.Pattern
-			if e.PackageDir != "" && !path.IsAbs(resolvedPat) {
-				resolvedPat = path.Join(e.PackageDir, resolvedPat)
-			}
-			if ok, _ := path.Match(resolvedPat, rel); ok {
-				return true
-			}
-			if matched, _ := filepath.Match(resolvedPat, rel); matched {
-				return true
-			}
-			checkPrefix := func(prefix string) bool {
-				if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
-					if !e.IncludeHidden {
-						rest := strings.TrimPrefix(rel, prefix)
-						rest = strings.TrimPrefix(rest, "/")
-						for _, seg := range strings.Split(rest, "/") {
-							if seg == "" {
-								continue
-							}
-							if strings.HasPrefix(seg, ".") || strings.HasPrefix(seg, "_") {
-								return false
-							}
-						}
-					}
-					return true
-				}
-				return false
-			}
-			if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
-				return true
-			}
-			if strings.ContainsAny(resolvedPat, "*?[") {
-				globPat := filepath.Join(root, filepath.FromSlash(resolvedPat))
-				if matches, _ := filepath.Glob(globPat); len(matches) > 0 {
-					for _, m := range matches {
-						if info, err := os.Stat(m); err != nil || !info.IsDir() {
-							continue
-						}
-						relMatch, _ := filepath.Rel(root, m)
-						relMatch = filepath.ToSlash(relMatch)
-						if checkPrefix(relMatch) {
-							return true
-						}
-					}
-				}
-			}
-		}
-		return false
-	}
-	goFiles := findGoFiles(root)
-	for _, gf := range goFiles {
-		gfAbs := gf
-		if !filepath.IsAbs(gfAbs) {
-			if joined, ok := safeRepoJoin(root, gfAbs); ok {
-				gfAbs = joined
-			}
-		}
-		data, err := os.ReadFile(gfAbs)
-		if err != nil {
-			continue
-		}
-		gfRel, _ := filepath.Rel(root, gfAbs)
-		gfRel = filepath.ToSlash(gfRel)
-		packageDir := path.Dir(gfRel)
-		if packageDir == "." {
-			packageDir = ""
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			trim := strings.TrimSpace(line)
-			if !strings.HasPrefix(trim, "//go:embed ") {
-				continue
-			}
-			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
-				// Resolve pattern relative to package dir and check full path before hidden filtering
-				resolvedPat := pat.Path
-				if packageDir != "" && !path.IsAbs(resolvedPat) {
-					resolvedPat = path.Join(packageDir, resolvedPat)
-				}
-				if ok, _ := path.Match(resolvedPat, rel); ok {
-					return true
-				}
-				if matched, _ := filepath.Match(resolvedPat, rel); matched {
-					return true
-				}
-				// Directory prefix match must respect hidden-file filtering like goEmbedFiles.
-				// Only accept prefix if it is a path segment boundary and hidden segments are allowed.
-				checkPrefix := func(prefix string) bool {
-					if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
-						if !pat.IncludeHidden {
-							rest := strings.TrimPrefix(rel, prefix)
-							rest = strings.TrimPrefix(rest, "/")
-							for _, seg := range strings.Split(rest, "/") {
-								if seg == "" {
-									continue
-								}
-								if strings.HasPrefix(seg, ".") || strings.HasPrefix(seg, "_") {
-									return false
-								}
-							}
-						}
-						return true
-					}
-					return false
-				}
-				if checkPrefix(resolvedPat) || checkPrefix(strings.TrimSuffix(resolvedPat, "/*")) {
-					return true
-				}
-				// Expand directory globs before checking hidden descendants (e.g., all:resources/*/roles).
-				if strings.ContainsAny(resolvedPat, "*?[") {
-					globPat := filepath.Join(root, filepath.FromSlash(resolvedPat))
-					if matches, _ := filepath.Glob(globPat); len(matches) > 0 {
-						for _, m := range matches {
-							if info, err := os.Stat(m); err != nil || !info.IsDir() {
-								continue
-							}
-							relMatch, _ := filepath.Rel(root, m)
-							relMatch = filepath.ToSlash(relMatch)
-							if checkPrefix(relMatch) {
-								return true
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	return false
-}
-
-<<<<<<< HEAD
-<<<<<<< HEAD
 func isKustomizationAuditFile(path string) bool {
 	switch strings.ToLower(filepath.Base(path)) {
 	case "kustomization", "kustomization.yaml", "kustomization.yml":
@@ -2016,62 +1510,6 @@ func auditPathWithinRoot(root, path string) bool {
 }
 
 func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool, map[string]struct{}, []yamlLineRange) {
-=======
-=======
-func getCachedEmbedEntries(root string) []cachedEmbedEntry {
-	cachedEmbedMu.Lock()
-	defer cachedEmbedMu.Unlock()
-	if v, ok := cachedEmbedData[root]; ok {
-		if v == nil {
-			return []cachedEmbedEntry{}
-		}
-		return v
-	}
-	goFiles := findGoFiles(root)
-	var entries []cachedEmbedEntry
-	for _, gf := range goFiles {
-		gfAbs := gf
-		if !filepath.IsAbs(gfAbs) {
-			if joined, ok := safeRepoJoin(root, gfAbs); ok {
-				gfAbs = joined
-			}
-		}
-		data, err := os.ReadFile(gfAbs)
-		if err != nil {
-			continue
-		}
-		gfRel, _ := filepath.Rel(root, gfAbs)
-		gfRel = filepath.ToSlash(gfRel)
-		packageDir := path.Dir(gfRel)
-		if packageDir == "." {
-			packageDir = ""
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			trim := strings.TrimSpace(line)
-			if !strings.HasPrefix(trim, "//go:embed ") {
-				continue
-			}
-			for _, pat := range parseGoEmbedPatterns(strings.TrimSpace(strings.TrimPrefix(trim, "//go:embed"))) {
-				entries = append(entries, cachedEmbedEntry{Pattern: pat.Path, IncludeHidden: pat.IncludeHidden, PackageDir: packageDir})
-			}
-		}
-	}
-	cachedEmbedData[root] = entries
-	return entries
-}
-
->>>>>>> feat/rbac-crd-audit-hardening
-func getCachedEmbedPatterns(root string) []string {
-	entries := getCachedEmbedEntries(root)
-	var out []string
-	for _, e := range entries {
-		out = append(out, e.Pattern)
-	}
-	return out
-}
-
-func parseRBACAuditYAML(path string) ([]*yaml.Node, string, bool) {
->>>>>>> feat/rbac-crd-audit-hardening
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, "", false, nil, nil
@@ -2218,20 +1656,7 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 	defer delete(traversal.active, doc)
 	if yamlNodeString(value(doc, "kind")) == "List" {
 		for _, item := range yamlNodeSequence(value(doc, "items")) {
-<<<<<<< HEAD
 			collectRBACAuditDocument(item, source, inventory, artifacts, patchRefs, traversal)
-=======
-			resolved, _ := resolveYAMLNodeForAudit(item)
-			if resolved == nil {
-				continue
-			}
-			if listItemKind != "" && yamlNodeString(yamlNodeValue(resolved, "kind", traversal)) == "" {
-				if resolved.Content != nil {
-					resolved = &yaml.Node{Kind: yaml.MappingNode, Content: append([]*yaml.Node{{Kind: yaml.ScalarNode, Value: "kind"}, {Kind: yaml.ScalarNode, Value: listItemKind}}, resolved.Content...)}
-				}
-			}
-			collectRBACAuditDocument(resolved, source, inventory, artifacts, patchRefs, traversal)
->>>>>>> feat/rbac-crd-audit-hardening
 		}
 		return
 	}
@@ -2263,11 +1688,6 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 				return
 			}
 			if name := yamlNodeString(nameNode); name != "" {
-				if isDynamicRBACTemplateValue(name) {
-					inventory.crdCoverageIncomplete = true
-					inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{Source: source, CRDDefinitions: true, Reason: "CRD patch name contains unresolved template", SuppressAbsenceChecks: true})
-					return
-				}
 				*patchRefs = append(*patchRefs, staleCRDPatchReference{
 					Name:   name,
 					Source: source,
@@ -2303,7 +1723,7 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 		}
 	case "ClusterServiceVersion":
 		prefetched := isPrefetchedManifestPath(source)
-		collectCSVOwnedCRDs(doc, source, inventory, !prefetched && !strings.HasPrefix(source, "examples/"), traversal)
+		collectCSVOwnedCRDs(doc, source, inventory, !prefetched, traversal)
 		if !prefetched {
 			*artifacts = append(*artifacts, collectCSVPermissionArtifacts(doc, source, traversal)...)
 		}
@@ -2341,14 +1761,13 @@ func collectCSVOwnedCRDs(doc *yaml.Node, source string, inventory *rbacCRDInvent
 			continue
 		}
 		inventory.addCRD(auditedCRD{
-			Group:             group,
-			Plural:            plural,
-			Kind:              yamlNodeString(yamlNodeValue(item, "kind", traversal)),
-			Source:            source,
-			Line:              yamlNodeLine(nameNode, yamlNodeLine(item)),
-			Rank:              1,
-			SubresourcesKnown: false,
-			OwnedByRepo:       ownedByRepo,
+			Group:       group,
+			Plural:      plural,
+			Kind:        yamlNodeString(kindNode),
+			Source:      source,
+			Line:        yamlNodeLine(nameNode, yamlNodeLine(item)),
+			Rank:        1,
+			OwnedByRepo: ownedByRepo,
 		})
 	}
 }
@@ -2377,25 +1796,8 @@ func collectCSVPermissionArtifacts(doc *yaml.Node, source string, traversal *yam
 
 func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditTraversal) []auditedRBACRule {
 	rulesNode := yamlNodeValue(roleOrPermission, "rules", traversal...)
-	if rulesNode != nil && isDynamicRBACTemplateValue(yamlNodeString(rulesNode)) {
-		if len(traversal) > 0 && traversal[0] != nil {
-			traversal[0].incomplete = true
-		}
-		return nil
-	}
 	var rules []auditedRBACRule
-	var t *yamlAuditTraversal
-	if len(traversal) > 0 {
-		t = traversal[0]
-	}
 	for _, ruleNode := range yamlNodeSequence(rulesNode) {
-		if t != nil {
-			t.nodes++
-			if t.nodes > maxRBACAuditYAMLNodes {
-				t.incomplete = true
-				break
-			}
-		}
 		apiGroupsNode := yamlNodeValue(ruleNode, "apiGroups", traversal...)
 		apiGroups, apiGroupsLines, dynamicAPIGroups := yamlNodeStringsWithLines(apiGroupsNode, traversal...)
 		resourcesNode := yamlNodeValue(ruleNode, "resources", traversal...)
@@ -2408,18 +1810,6 @@ func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditT
 		line := yamlNodeLineFromAlias(rulesNode, ruleNode)
 		if len(apiGroupsLines) > 0 {
 			line = apiGroupsLines[0]
-		}
-		if ruleNode != nil && ruleNode.Kind == yaml.AliasNode && ruleNode.Line > 0 {
-			for i := range apiGroupsLines {
-				apiGroupsLines[i] = ruleNode.Line
-			}
-			line = ruleNode.Line
-		}
-		if rulesNode != nil && rulesNode.Kind == yaml.AliasNode && rulesNode.Line > 0 {
-			for i := range apiGroupsLines {
-				apiGroupsLines[i] = rulesNode.Line
-			}
-			line = rulesNode.Line
 		}
 		rules = append(rules, auditedRBACRule{
 			APIGroups:        apiGroups,
@@ -2586,19 +1976,13 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 					scope = "Namespaced"
 				}
 				position := fileSet.Position(typeSpec.Pos())
-				subresources := goCRDSubresources(markerText)
-				subresourcesKnown := true
-				if isGoTypeUnservedVersion(markerText) {
-					subresources = nil
-					subresourcesKnown = false
-				}
 				inventory.addCRD(auditedCRD{
 					Group:                group,
 					Plural:               plural,
 					Kind:                 typeSpec.Name.Name,
 					Scope:                scope,
-					Subresources:         subresources,
-					SubresourcesKnown:    subresourcesKnown,
+					Subresources:         goCRDSubresources(markerText),
+					SubresourcesKnown:    true,
 					Source:               filepath.ToSlash(relativePath(repoPath, path)),
 					Line:                 position.Line,
 					Rank:                 2,
@@ -2609,11 +1993,6 @@ func collectGoAPIsForRBACAudit(repoPath string, inventory *rbacCRDInventory) {
 			}
 		}
 	}
-}
-
-func isGoTypeUnservedVersion(markerText string) bool {
-	lower := strings.ToLower(markerText)
-	return strings.Contains(lower, "+kubebuilder:unservedversion") || strings.Contains(lower, "+kubebuilder:skipversion")
 }
 
 func markGoAPICoverageIncomplete(inventory *rbacCRDInventory, repoPath, path, reason string) {
@@ -2656,7 +2035,7 @@ func rawCommentsBeforeType(file *ast.File, declaration *ast.GenDecl, typeSpec *a
 			continue
 		}
 		raw := rawCommentGroup(group)
-		if strings.Contains(raw, "+kubebuilder:") {
+		if strings.Contains(raw, "+kubebuilder:object:root=true") || strings.Contains(raw, "+kubebuilder:resource:") {
 			text.WriteString(raw)
 		}
 	}
@@ -2732,14 +2111,6 @@ func goCRDSubresources(text string) []string {
 }
 
 func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []string {
-	if len(yamlNodeSequence(yamlNodeValue(spec, "versions", traversal...))) == 0 {
-		// v1beta1 top-level subresources
-		if sr := yamlNodeValue(spec, "subresources", traversal...); sr != nil {
-			if keys := yamlNodeMappingKeysWithMerges(sr, traversal...); len(keys) > 0 {
-				return keys
-			}
-		}
-	}
 	var subresources []string
 	for _, version := range yamlNodeSequence(yamlNodeValue(spec, "versions", traversal...)) {
 		if !strings.EqualFold(yamlNodeString(yamlNodeValue(version, "served", traversal...)), "true") {
@@ -2750,124 +2121,32 @@ func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []st
 			continue
 		}
 		for _, name := range []string{"status", "scale"} {
-			node := yamlNodeValue(definitions, name, traversal...)
-			if node == nil {
-				continue
+			if yamlNodeValue(definitions, name, traversal...) != nil {
+				subresources = append(subresources, name)
 			}
-			if node.Tag == "!!null" || (node.Kind == yaml.ScalarNode && node.Value == "null") {
-				continue
-			}
-			if node.Alias != nil {
-				alias := node.Alias
-				if alias.Tag == "!!null" || (alias.Kind == yaml.ScalarNode && alias.Value == "null") {
-					continue
-				}
-			}
-			subresources = append(subresources, name)
 		}
 	}
 	return subresources
 }
 
 func pluralizeKind(kind string) string {
-	// Preserve original casing to inflect final word like flect does (e.g., BusinessPerson -> BusinessPeople)
-	if kind == "" {
+	lower := strings.ToLower(kind)
+	if lower == "" {
 		return ""
 	}
-	lower := strings.ToLower(kind)
-	// Uncountables preserved by flect / controller-gen v0.17.3.
-	if _, ok := map[string]struct{}{
-		"fish": {}, "sheep": {}, "deer": {}, "moose": {}, "bison": {}, "trout": {}, "salmon": {}, "tuna": {}, "species": {}, "series": {}, "aircraft": {}, "equipment": {}, "information": {},
-	}[lower]; ok {
-		return lower
-	}
-	// Compound uncountables: leave final word unchanged like flect (e.g., PolicySeries -> policyseries)
-	for _, uncountable := range []string{"fish", "sheep", "deer", "moose", "bison", "trout", "salmon", "tuna", "species", "series", "aircraft", "equipment", "information"} {
-		if strings.HasSuffix(lower, uncountable) && len(lower) > len(uncountable) {
-			return lower
+	if strings.HasSuffix(lower, "y") && len(lower) > 1 {
+		beforeY := lower[len(lower)-2]
+		if !strings.ContainsRune("aeiou", rune(beforeY)) {
+			return strings.TrimSuffix(lower, "y") + "ies"
 		}
 	}
-	// Irregular plurals matching github.com/gobuffalo/flect / controller-gen.
-	// Keep in sync with controller-gen v0.17.3 expectations. Must run before lowercasing
-	// specific checks to respect explicit resource:path overrides handled by caller.
-	if irregular, ok := map[string]string{
-		"person": "people",
-		"man":    "men",
-		"woman":  "women",
-		"child":  "children",
-		"tooth":  "teeth",
-		"foot":   "feet",
-		"mouse":  "mice",
-		"goose":  "geese",
-		"ox":     "oxen",
-		"index":  "indices",
-		"matrix": "matrices",
-		"vertex": "vertices",
-	}[lower]; ok {
-		return irregular
-	}
-	// Compound irregulars: inflect final word (e.g., BusinessPerson -> businesspeople)
-	for singular, plural := range map[string]string{
-		"person": "people", "man": "men", "woman": "women", "child": "children", "tooth": "teeth", "foot": "feet", "mouse": "mice", "goose": "geese",
-	} {
-		if lower == "human" {
-			return "humans"
-		}
-		if singular == "man" && strings.HasSuffix(lower, "human") {
-			continue
-		}
-		if lower == "searchindex" {
-			return "searchindices"
-		}
-		if strings.HasSuffix(lower, singular) && len(lower) > len(singular) {
-			return lower[:len(lower)-len(singular)] + plural
+	for _, suffix := range []string{"s", "x", "z", "ch", "sh"} {
+		if strings.HasSuffix(lower, suffix) {
+			return lower + "es"
 		}
 	}
-	// -us -> -i plurals (flect v1.0.3) e.g., focus->foci, cactus->cacti, radius->radii
-	if _, ok := map[string]string{
-		"focus":   "foci",
-		"cactus":  "cacti",
-		"radius":  "radii",
-		"nucleus": "nuclei",
-	}[lower]; ok {
-		return map[string]string{
-			"focus":   "foci",
-			"cactus":  "cacti",
-			"radius":  "radii",
-			"nucleus": "nuclei",
-		}[lower]
-	}
-	if lower == "chassis" {
-		return lower
-	}
-	if strings.HasSuffix(lower, "chassis") {
-		return lower
-	}
-	if lower == "dwarf" {
-		return "dwarfs"
-	}
-	if strings.HasSuffix(lower, "dwarf") && len(lower) > len("dwarf") {
-		return lower[:len(lower)-len("dwarf")] + "dwarfs"
-	}
-	// f/fe -> ves matching flect v1.0.3 (leaf->leaves, wolf->wolves, knife->knives)
-	for _, rule := range []struct{ singular, plural string }{
-		{"tive", "tives"},
-		{"eaf", "eaves"},
-		{"oaf", "oaves"},
-		{"afe", "aves"},
-		{"arf", "arves"},
-		{"rfe", "rves"},
-		{"rf", "rves"},
-		{"lf", "lves"},
-		{"fe", "ves"},
-	} {
-		if strings.HasSuffix(lower, rule.singular) {
-			return lower[:len(lower)-len(rule.singular)] + rule.plural
-		}
-	}
-	return strings.ToLower(flect.Pluralize(kind))
+	return lower + "s"
 }
-
 
 func (inventory *rbacCRDInventory) addGroup(group string) {
 	if group == "" {
@@ -2912,12 +2191,10 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 	if previous.RepositoryDefinition != crd.RepositoryDefinition {
 		if crd.RepositoryDefinition {
 			crd.OwnedByRepo = ownedByRepo
-			crd.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			inventory.crds[key] = crd
 			inventory.setCRDSubresources(crd)
 		} else {
 			previous.OwnedByRepo = ownedByRepo
-			previous.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 			inventory.crds[key] = previous
 			inventory.setCRDSubresources(previous)
 		}
@@ -2929,7 +2206,6 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 			previous.Scope = crd.Scope
 		}
 		previous.OwnedByRepo = ownedByRepo
-		previous.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 		inventory.crds[key] = previous
 		inventory.setCRDSubresources(previous)
 	case previous.Rank == crd.Rank:
@@ -2956,7 +2232,6 @@ func (inventory *rbacCRDInventory) addCRD(crd auditedCRD) {
 		}
 	default:
 		crd.OwnedByRepo = ownedByRepo
-		crd.SubresourcesKnown = previous.SubresourcesKnown || crd.SubresourcesKnown
 		if crd.Scope == "" {
 			crd.Scope = previous.Scope
 		}
@@ -3365,16 +2640,7 @@ func splitInferredPluralRBACResources(
 	var uncertain []string
 	for _, resource := range resources {
 		baseResource := strings.SplitN(resource, "/", 2)[0]
-		if baseResource == "*" {
-			definite = append(definite, resource)
-			continue
-		}
-		// If resource is an inferred plural, treat as uncertain.
-		if crd, ok := inventory.crds[group+"/"+baseResource]; ok && crd.PluralInferred {
-			uncertain = append(uncertain, resource)
-			continue
-		}
-		if inventory.hasResource(group, baseResource) {
+		if baseResource == "*" || inventory.hasResource(group, baseResource) {
 			definite = append(definite, resource)
 		} else {
 			uncertain = append(uncertain, resource)
@@ -3452,10 +2718,6 @@ func hasRBACResource(inventory *rbacCRDInventory, group, resource string) bool {
 	}
 	for knownResource := range inventory.resources[group] {
 		if rbacResourceMatchesKnownResource(inventory, group, resource, knownResource) {
-			// Inferred plural resources are not considered definitively known.
-			if crd, ok := inventory.crds[group+"/"+knownResource]; ok && crd.PluralInferred {
-				continue
-			}
 			return true
 		}
 	}
@@ -3475,7 +2737,7 @@ func (inventory *rbacCRDInventory) hasUnknownSubresourceEvidence(group, resource
 func rbacResourceMatchesKnownResource(inventory *rbacCRDInventory, group, resource, knownResource string) bool {
 	parts := strings.SplitN(resource, "/", 2)
 	if parts[0] == "*" {
-		return len(parts) == 1 || (len(parts) == 2 && (parts[1] == "finalizers" || inventory.hasSubresource(group, knownResource, parts[1])))
+		return len(parts) == 1 || (len(parts) == 2 && inventory.hasSubresource(group, knownResource, parts[1]))
 	}
 	if parts[0] != knownResource {
 		return false
@@ -3566,7 +2828,7 @@ func unresolvedKustomizeCRDSelectorAnnotation(ref staleCRDPatchReference) Securi
 
 func (inventory *rbacCRDInventory) hasRepositoryCRDDefinition(group, plural string) bool {
 	crd, ok := inventory.crds[group+"/"+plural]
-	return ok && crd.RepositoryDefinition && !crd.PluralInferred
+	return ok && crd.RepositoryDefinition
 }
 
 func (inventory *rbacCRDInventory) hasRepositoryCRDMatchingNameSelector(selector string) bool {
