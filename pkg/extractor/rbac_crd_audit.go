@@ -1500,8 +1500,11 @@ func isHiddenPathEmbedSelected(root, filePath string) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	entries := getCachedEmbedEntries(root)
-	if entries != nil {
+	cachedEmbedMu.Lock()
+	_, cached := cachedEmbedData[root]
+	cachedEmbedMu.Unlock()
+	if cached {
+		entries := getCachedEmbedEntries(root)
 		for _, e := range entries {
 			resolvedPat := e.Pattern
 			if e.PackageDir != "" && !path.IsAbs(resolvedPat) {
@@ -1636,6 +1639,9 @@ func getCachedEmbedEntries(root string) []cachedEmbedEntry {
 	cachedEmbedMu.Lock()
 	defer cachedEmbedMu.Unlock()
 	if v, ok := cachedEmbedData[root]; ok {
+		if v == nil {
+			return []cachedEmbedEntry{}
+		}
 		return v
 	}
 	goFiles := findGoFiles(root)
@@ -1777,6 +1783,11 @@ func collectRBACAuditDocument(doc *yaml.Node, source string, inventory *rbacCRDI
 			metadata := value(doc, "metadata")
 			nameNode := value(metadata, "name")
 			if name := yamlNodeString(nameNode); name != "" {
+				if isDynamicRBACTemplateValue(name) {
+					inventory.crdCoverageIncomplete = true
+					inventory.incompleteFiles = append(inventory.incompleteFiles, incompleteAuditFile{Source: source, CRDDefinitions: true, Reason: "CRD patch name contains unresolved template", SuppressAbsenceChecks: true})
+					return
+				}
 				*patchRefs = append(*patchRefs, staleCRDPatchReference{
 					Name:   name,
 					Source: source,
@@ -1890,6 +1901,12 @@ func collectCSVPermissionArtifacts(doc *yaml.Node, source string, traversal *yam
 
 func parseAuditedRBACRules(roleOrPermission *yaml.Node, traversal ...*yamlAuditTraversal) []auditedRBACRule {
 	rulesNode := yamlNodeValue(roleOrPermission, "rules", traversal...)
+	if rulesNode != nil && isDynamicRBACTemplateValue(yamlNodeString(rulesNode)) {
+		if len(traversal) > 0 && traversal[0] != nil {
+			traversal[0].incomplete = true
+		}
+		return nil
+	}
 	var rules []auditedRBACRule
 	var t *yamlAuditTraversal
 	if len(traversal) > 0 {
@@ -2225,6 +2242,14 @@ func goCRDSubresources(text string) []string {
 }
 
 func yamlCRDSubresources(spec *yaml.Node, traversal ...*yamlAuditTraversal) []string {
+	if len(yamlNodeSequence(yamlNodeValue(spec, "versions", traversal...))) == 0 {
+		// v1beta1 top-level subresources
+		if sr := yamlNodeValue(spec, "subresources", traversal...); sr != nil {
+			if keys := yamlNodeMappingKeysWithMerges(sr, traversal...); len(keys) > 0 {
+				return keys
+			}
+		}
+	}
 	var subresources []string
 	for _, version := range yamlNodeSequence(yamlNodeValue(spec, "versions", traversal...)) {
 		if !strings.EqualFold(yamlNodeString(yamlNodeValue(version, "served", traversal...)), "true") {
