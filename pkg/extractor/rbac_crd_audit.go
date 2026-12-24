@@ -711,6 +711,14 @@ func goFileUsesEmbeddedResourceWithDirectiveType(file *ast.File, embedVariable, 
 					return false
 				}
 			}
+			if ret, ok := n.(*ast.ReturnStmt); ok {
+				for _, expr := range ret.Results {
+					if goNodeReferencesIdentifier(file, expr, embedVariable) || (resourceConstant != "" && goNodeReferencesIdentifier(file, expr, resourceConstant)) {
+						found = true
+						return false
+					}
+				}
+			}
 		}
 		// Recurse with correct diagnostic context.
 		nextDiagnostic := inDiagnostic
@@ -937,17 +945,60 @@ func isEmbedStringVariable(file *ast.File, name string) bool {
 					continue
 				}
 				// //go:embed string or []byte
-				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && identVal.Name == "string" {
+				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && (identVal.Name == "string" || isStringAlias(file, identVal.Name)) {
 					return true
 				}
 				if arr, ok := valueSpec.Type.(*ast.ArrayType); ok {
-					if elt, ok := arr.Elt.(*ast.Ident); ok && elt.Name == "byte" {
+					if elt, ok := arr.Elt.(*ast.Ident); ok && (elt.Name == "byte" || isStringAlias(file, elt.Name)) {
 						return true
 					}
+				}
+				if identVal, ok := valueSpec.Type.(*ast.Ident); ok && isByteSliceAlias(file, identVal.Name) {
+					return true
 				}
 				// Check type from source if Type is nil (e.g., var x = "foo" without explicit type)
 				// Fall back to inspecting values for string literal.
 				return false
+			}
+		}
+	}
+	return false
+}
+
+func isStringAlias(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			ts, ok := spec.(*ast.TypeSpec)
+			if !ok || ts.Name.Name != name {
+				continue
+			}
+			if ident, ok := ts.Type.(*ast.Ident); ok && ident.Name == "string" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isByteSliceAlias(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			ts, ok := spec.(*ast.TypeSpec)
+			if !ok || ts.Name.Name != name {
+				continue
+			}
+			if arr, ok := ts.Type.(*ast.ArrayType); ok {
+				if ident, ok := arr.Elt.(*ast.Ident); ok && ident.Name == "byte" {
+					return true
+				}
 			}
 		}
 	}
