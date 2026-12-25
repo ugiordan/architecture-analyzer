@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="opendatahub-io/praxis-extproc">
+      <commit sha="f340e9f9a2ccaea681b96d49a861140f17540a07"/>
+    </repository>
+    <component>praxis-extproc</component>
+    <extracted>2026-12-25T05:31:44Z</extracted>
+    <layer name="netpolicy"/>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <resource kind="NetworkPolicy" name="payload-processing">
+        <source file="deploy/overlays/odh/networking/networkpolicy.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 2 egress, 1 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-ingress;pod:gateway.istio.io/managed=istio.io-gateway-controller" ports="9004/TCP"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring;namespace:kubernetes.io/metadata.name=openshift-user-workload-monitoring;namespace:kubernetes.io/metadata.name=redhat-ods-monitoring" ports="9090/TCP"/>
+        <egress-rule to="any" ports="53/UDP,53/TCP,5353/UDP,5353/TCP"/>
+        <egress-rule to="any" ports="443/TCP,6443/TCP"/>
+        <issue>empty podSelector (applies to all pods in namespace)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

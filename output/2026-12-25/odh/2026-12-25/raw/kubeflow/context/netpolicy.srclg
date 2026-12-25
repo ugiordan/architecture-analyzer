@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="opendatahub-io/kubeflow">
+      <commit sha="eab1ab3d1ab0ecddc7f0ae169fb731e0838c9d67"/>
+    </repository>
+    <component>kubeflow</component>
+    <extracted>2026-12-25T05:25:59Z</extracted>
+    <layer name="netpolicy"/>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <resource kind="NetworkPolicy" name="notebook-controller-allow-ports">
+        <source file="components/notebook-controller/config/overlays/openshift/network-policies.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 2 ingress, 1 egress, 1 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring;namespace:kubernetes.io/metadata.name=openshift-user-workload-monitoring;namespace:kubernetes.io/metadata.name=redhat-ods-monitoring;namespace:kubernetes.io/metadata.name=opendatahub-monitoring" ports="8443/TCP"/>
+        <ingress-rule from="any" ports="8081/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+        <issue>ingress rule 2 allows traffic from all sources (no 'from' selector)</issue>
+      </resource>
+      <resource kind="NetworkPolicy" name="odh-notebook-controller-allow-ports">
+        <source file="components/odh-notebook-controller/config/overlays/openshift/network-policies.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress+Egress, 3 ingress, 1 egress, 2 issues</summary>
+        <policy-types>Ingress,Egress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="any" ports="8443/TCP"/>
+        <ingress-rule from="namespace:kubernetes.io/metadata.name=openshift-monitoring;namespace:kubernetes.io/metadata.name=openshift-user-workload-monitoring;namespace:kubernetes.io/metadata.name=redhat-ods-monitoring;namespace:kubernetes.io/metadata.name=opendatahub-monitoring" ports="8080/TCP"/>
+        <ingress-rule from="any" ports="8081/TCP"/>
+        <egress-rule to="any" ports="[]"/>
+        <issue>ingress rule 1 allows traffic from all sources (no 'from' selector)</issue>
+        <issue>ingress rule 3 allows traffic from all sources (no 'from' selector)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

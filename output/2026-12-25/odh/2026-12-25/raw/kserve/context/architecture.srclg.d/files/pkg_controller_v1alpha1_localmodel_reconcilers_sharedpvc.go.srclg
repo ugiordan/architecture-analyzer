@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/localmodel/reconcilers/sharedpvc.go" language="go">
+        <function name="reconcileSharedPVC" kind="function">
+          <source line="91"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="localModel" type="*v1alpha1.LocalModelNamespaceCache"/>
+            <param name="isvcConfigMap" type="*corev1.ConfigMap"/>
+            <param name="localModelConfig" type="*v1beta1.LocalModelConfig"/>
+            <param name="consumers" type="cacheConsumers"/>
+          </params>
+          <metrics complexity="18" lines="123"/>
+          <code><![CDATA[func (c *LocalModelNamespaceCacheReconciler) reconcileSharedPVC(ctx context.Context, localModel *v1alpha1.LocalModelNamespaceCache, isvcConfigMap *corev1.ConfigMap, localModelConfig *v1beta1.LocalModelConfig, consumers cacheConsumers) (ctrl.Result, error) {
+	log := c.Log.WithValues("name", localModel.Name, "namespace", localModel.Namespace, "pvcRef", *localModel.Spec.PVCRef)
+
+	if !localModel.DeletionTimestamp.IsZero() {
+		return c.finalizeSharedPVC(ctx, localModel)
+	}
+	if !utils.Includes(localModel.Finalizers, NamespaceCacheFinalizerName) {
+		patch := client.MergeFrom(localModel.DeepCopy())
+		localModel.Finalizers = append(localModel.Finalizers, NamespaceCacheFinalizerName)
+		if err := c.Patch(ctx, localModel, patch); err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	pvcName := *localModel.Spec.PVCRef
+	storageKey := v1alpha1.GetStorageKey(localModel.Spec.SourceModelUri)
+
+	// Fetch the referenced PVC from the cache namespace.
+	pvc := &corev1.PersistentVolumeClaim{}
+	if err := c.getReferencedPVC(ctx, localModel, pvc); err != nil {
+		if apierr.IsNotFound(err) {
+			// The claim is gone and the data with it. pvc-protection keeps the object alive
+			// while any scheduled Pod mounts it, so NotFound means nothing reads it any more.
+			// Clear the import record: it holds bound consumers on the claim, and a consumer
+			// kept bound here would point at a claim that no longer exists instead of falling
+			// back to its source URI. A replacement claim has a new UID and is imported
+			// regardless, so the re-import gate loses nothing.
+			log.Info("Referenced PVC not found")
+			return c.applySharedStatus(ctx, localModel, sharedState{
+				status:        metav1.ConditionFalse,
+				reason:        v1alpha1.ReasonPVCNotFound,
+				message:       fmt.Sprintf("PersistentVolumeClaim %q not found in namespace %q", pvcName, localModel.Namespace),
+				clearImported: true,
+			}, consumers)
+		}
+		return ctrl.Result{}, err
+	}
+
+	if !pvc.DeletionTimestamp.IsZero() {
+		// A Terminating claim never returns to service; pvc-protection holds it only while
+		// scheduled Pods still mount it. Report NotReady so no new consumer is bound to a dying
+		// claim and no import Job is started onto it. The import record is kept: the data is
+		// still there for the Pods draining from it, so bound consumers are held until the
+		// claim is gone and PVCNotFound clears the record.
+		log.Info("Referenced PVC is terminating")
+		return c.applySharedStatus(ctx, localModel, sharedState{
+			status:  metav1.ConditionFalse,
+			reason:  v1alpha1.ReasonPVCTerminating,
+			message: fmt.Sprintf("PersistentVolumeClaim %q is being deleted", pvcName),
+		}, consumers)
+	}
+
+	// PVC preflight: volume mode, access mode, and capacity.
+	if state, ok := checkPVCPreflight(pvc, localModel.Spec.ModelSize); !ok {
+		log.Info("PVC preflight failed", "reason", state.reason, "message", state.message)
+		return c.applySharedStatus(ctx, localModel, state, consumers)
+	}
+
+	// Destination ownership: only one cache may own (namespace, pvcRef, storageKey).
+	if conflict, err := c.destinationConflict(ctx, localModel, storageKey); err != nil {
+		return ctrl.Result{}, err
+	} else if conflict != "" {
+		log.Info("Destination conflict", "message", conflict)
+		return c.applySharedStatus(ctx, localModel, sharedState{
+			status:  metav1.ConditionFalse,
+			reason:  v1alpha1.ReasonDestinationConflict,
+			message: conflict,
+		}, consumers)
+	}
+
+	// Get or create the single deterministic import Job.
+	job, requeue, err := c.getOrCreateImportJob(ctx, localModel, pvc, storageKey, isvcConfigMap, localModelConfig, consumers)
+	if err != nil {
+		if errors.Is(err, errReimportBlocked) {
+			// Not an error to retry: removing a consumer enqueues this cache via the
+			// InferenceService/LLMInferenceService watches. Those watches are not registered
+			// under disableVolumeManagement, and nothing enqueues the cache when the last Pod
+			// mounting the claim exits, so the blocked state also re-checks on a timer.
+			log.Info("Re-import blocked", "message", err.Error())
+			result, statusErr := c.applySharedStatus(ctx, localModel, sharedState{
+				status:  metav1.ConditionFalse,
+				reason:  v1alpha1.ReasonReimportBlocked,
+				message: err.Error(),
+			}, consumers)
+			if statusErr != nil {
+				return ctrl.Result{}, statusErr
+			}
+			result.RequeueAfter = reimportBlockedRequeueInterval
+			return result, nil
+		}
+		if errors.Is(err, errImportJobConflict) {
+			if _, statusErr := c.applySharedStatus(ctx, localModel, sharedState{
+				status:  metav1.ConditionFalse,
+				reason:  v1alpha1.ReasonImportJobConflict,
+				message: err.Error(),
+			}, consumers); statusErr != nil {
+				return ctrl.Result{}, statusErr
+			}
+		} else if errors.Is(err, errImportCredentials) {
+			if _, statusErr := c.applySharedStatus(ctx, localModel, sharedState{
+				status:  metav1.ConditionFalse,
+				reason:  v1alpha1.ReasonImportCredentialError,
+				message: err.Error(),
+			}, consumers); statusErr != nil {
+				return ctrl.Result{}, statusErr
+			}
+		} else if _, statusErr := c.applySharedStatus(ctx, localModel, importPendingState("Unable to inspect or create the import Job"), consumers); statusErr != nil {
+			return ctrl.Result{}, statusErr
+		}
+		return ctrl.Result{}, err
+	}
+	if requeue {
+		// The owned Job's deletion event triggers the next reconciliation.
+		message := "Referenced PVC identity changed; replacing the import Job"
+		if job != nil {
+			message = "Previous import Job is terminating; waiting before replacement"
+		}
+		return c.applySharedStatus(ctx, localModel, importPendingState(message), consumers)
+	}
+
+	return c.applySharedStatus(ctx, localModel, stateFromJob(job, pvc), consumers)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
