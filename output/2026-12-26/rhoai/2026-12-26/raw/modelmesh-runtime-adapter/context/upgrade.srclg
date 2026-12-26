@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/modelmesh-runtime-adapter">
+      <commit sha="a96240b026454ee22c54bd06bf14968f2a022bc9"/>
+    </repository>
+    <component>modelmesh-runtime-adapter</component>
+    <extracted>2026-12-26T05:30:11Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="model-mesh-triton-adapter/server/schema.go" language="go">
+        <function name="convertSchemaToConfigFromFile" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="schemaFile" type="string"/>
+            <param name="log" type="logr.Logger"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func convertSchemaToConfigFromFile(schemaFile string, log logr.Logger) (*triton.ModelConfig, error) {
+	ms, err := modelschema.NewFromFile(schemaFile)
+	if err != nil {
+		return nil, fmt.Errorf("Error trying to convert schema to config: %w", err)
+	}
+
+	return convertSchemaToConfig(*ms, log)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertSchemaToConfig" kind="function">
+          <source line="56"/>
+          <params>
+            <param name="schema" type="modelschema.ModelSchema"/>
+            <param name="log" type="logr.Logger"/>
+          </params>
+          <metrics complexity="5" lines="21"/>
+          <code><![CDATA[func convertSchemaToConfig(schema modelschema.ModelSchema, log logr.Logger) (*triton.ModelConfig, error) {
+	config := triton.ModelConfig{}
+
+	if schema.Inputs != nil {
+		config.Input = make([]*triton.ModelInput, len(schema.Inputs))
+		for index, input := range schema.Inputs {
+			modelInput := triton.ModelInput{Name: input.Name, Dims: input.Shape, DataType: TensorType[input.Datatype]}
+			config.Input[index] = &modelInput
+		}
+	}
+
+	if schema.Outputs != nil {
+		config.Output = make([]*triton.ModelOutput, len(schema.Outputs))
+		for index, output := range schema.Outputs {
+			modelOutput := triton.ModelOutput{Name: output.Name, Dims: output.Shape, DataType: TensorType[output.Datatype]}
+			config.Output[index] = &modelOutput
+		}
+	}
+
+	return &config, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="model-mesh-triton-adapter/server/schema_test.go" language="go">
+        <function name="TestConvertSchema" kind="function">
+          <source line="25"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="44"/>
+          <code><![CDATA[func TestConvertSchema(t *testing.T) {
+	schema := modelschema.ModelSchema{
+		Inputs: []modelschema.TensorMetadata{
+			{
+				Name:     "inputs",
+				Datatype: modelschema.FP32,
+				Shape:    []int64{784},
+			},
+		},
+		Outputs: []modelschema.TensorMetadata{
+			{
+				Name:     "classes",
+				Datatype: modelschema.INT64,
+				Shape:    []int64{1},
+			},
+		},
+	}
+
+	var err error
+	config, err := convertSchemaToConfig(schema, log)
+	if err != nil {
+		t.Errorf("Unexpected error: %v", err)
+	}
+
+	expectedConfig := &triton.ModelConfig{
+		Input: []*triton.ModelInput{
+			{
+				Name:     "inputs",
+				DataType: triton.DataType_TYPE_FP32,
+				Dims:     []int64{784},
+			},
+		},
+		Output: []*triton.ModelOutput{
+			{
+				Name:     "classes",
+				DataType: triton.DataType_TYPE_INT64,
+				Dims:     []int64{1},
+			},
+		},
+	}
+	if !proto.Equal(config, expectedConfig) {
+		t.Errorf("config: %s", config)
+	}
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="model-mesh-triton-adapter/server/utils.go" language="go">
+        <function name="convertKerasToTF" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="kerasFile" type="string"/>
+            <param name="targetPath" type="string"/>
+            <param name="ctx" type="context.Context"/>
+            <param name="loggr" type="logr.Logger"/>
+          </params>
+          <metrics complexity="6" lines="27"/>
+          <code><![CDATA[func convertKerasToTF(kerasFile string, targetPath string, ctx context.Context, loggr logr.Logger) error {
+	cmd := exec.Command("python", "/opt/scripts/tf_pb.py", kerasFile, targetPath)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return fmt.Errorf("Failed to create stdout pipe: %w ", err)
+	}
+
+	if err = sem.Acquire(ctx, 1); err != nil {
+		return fmt.Errorf("Failed to acquire semaphore for keras conversion process: %w", err)
+	}
+	defer sem.Release(1)
+
+	if err = cmd.Start(); err != nil {
+		return fmt.Errorf("Failed to start python process for keras model conversion: %w ", err)
+	}
+	go copyOutput(stdout, loggr)
+
+	err = cmd.Wait()
+	if exitErr, ok := err.(*exec.ExitError); ok && len(exitErr.Stderr) != 0 {
+		loggr.Error(err, "keras model conversion failed: %s", exitErr.Stderr)
+		return fmt.Errorf("keras model conversion failed: %s: %w", exitErr.Stderr, err)
+	} else if err != nil {
+		loggr.Error(err, "keras model conversion failed")
+		return fmt.Errorf("keras model conversion failed: %w", err)
+	}
+	return nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="convertSchemaToConfig" file="model-mesh-triton-adapter/server/schema_test.go" line="44" resolved="false"/>
+        <to function="convertSchemaToConfig" file="model-mesh-triton-adapter/server/schema.go" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSchemaToConfig" file="model-mesh-triton-adapter/server/schema.go" line="53" resolved="false"/>
+        <to function="convertSchemaToConfig" file="model-mesh-triton-adapter/server/schema.go" line="56"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertKerasToTF" file="model-mesh-triton-adapter/server/adaptmodellayout.go" line="91" resolved="false"/>
+        <to function="convertKerasToTF" file="model-mesh-triton-adapter/server/utils.go" line="64"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSchemaToConfigFromFile" file="model-mesh-triton-adapter/server/adaptmodellayout.go" line="344" resolved="false"/>
+        <to function="convertSchemaToConfigFromFile" file="model-mesh-triton-adapter/server/schema.go" line="47"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertSchemaToConfigFromFile" file="model-mesh-triton-adapter/server/adaptmodellayout.go" line="211" resolved="false"/>
+        <to function="convertSchemaToConfigFromFile" file="model-mesh-triton-adapter/server/schema.go" line="47"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

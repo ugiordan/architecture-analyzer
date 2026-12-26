@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/client/informers/externalversions/generic.go" language="go">
+        <function name="ForResource" kind="function">
+          <source line="55"/>
+          <params>
+            <param name="resource" type="schema.GroupVersionResource"/>
+          </params>
+          <metrics complexity="17" lines="44"/>
+          <code><![CDATA[func (f *sharedInformerFactory) ForResource(resource schema.GroupVersionResource) (GenericInformer, error) {
+	switch resource {
+	// Group=serving.kserve.io, Version=v1alpha1
+	case v1alpha1.SchemeGroupVersion.WithResource("clusterservingruntimes"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().ClusterServingRuntimes().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("clusterstoragecontainers"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().ClusterStorageContainers().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("inferencegraphs"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().InferenceGraphs().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("kernelcaches"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().KernelCaches().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("kernelcachecaptures"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().KernelCacheCaptures().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("kernelcachenodes"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().KernelCacheNodes().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("kernelcachenodegroups"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().KernelCacheNodeGroups().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("llminferenceservices"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().LLMInferenceServices().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("localmodelcaches"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().LocalModelCaches().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("localmodelnamespacecaches"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().LocalModelNamespaceCaches().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("localmodelnodes"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().LocalModelNodes().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("localmodelnodegroups"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().LocalModelNodeGroups().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("servingruntimes"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().ServingRuntimes().Informer()}, nil
+	case v1alpha1.SchemeGroupVersion.WithResource("trainedmodels"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha1().TrainedModels().Informer()}, nil
+
+		// Group=serving.kserve.io, Version=v1alpha2
+	case v1alpha2.SchemeGroupVersion.WithResource("llminferenceservices"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1alpha2().LLMInferenceServices().Informer()}, nil
+
+		// Group=serving.kserve.io, Version=v1beta1
+	case v1beta1.SchemeGroupVersion.WithResource("inferenceservices"):
+		return &genericInformer{resource: resource.GroupResource(), informer: f.Serving().V1beta1().InferenceServices().Informer()}, nil
+
+	}
+
+	return nil, fmt.Errorf("no informer found for %v", resource)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/webhook/admission/pod/mutator.go" language="go">
+        <function name="Handle" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="admission.Request"/>
+          </params>
+          <metrics complexity="7"/>
+        </function>
+        <function name="mutate" kind="function">
+          <source line="93"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="pod" type="*corev1.Pod"/>
+            <param name="configMap" type="*corev1.ConfigMap"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="10" lines="67"/>
+          <code><![CDATA[func (mutator *Mutator) mutate(ctx context.Context, pod *corev1.Pod, configMap *corev1.ConfigMap, isvc *v1beta1.InferenceService) error {
+	credentialBuilder := credentials.NewCredentialBuilder(mutator.Client, mutator.Clientset, configMap)
+
+	storageInitializerConfig, err := v1beta1.GetStorageInitializerConfigs(configMap)
+	if err != nil {
+		return err
+	}
+
+	openshiftConfig, err := getOpenShiftConfig(configMap)
+	if err != nil {
+		return err
+	}
+
+	storageInitializer := &StorageInitializerInjector{
+		credentialBuilder: credentialBuilder,
+		config:            storageInitializerConfig,
+		openshiftConfig:   openshiftConfig,
+		client:            mutator.Client,
+	}
+
+	loggerConfig, err := getLoggerConfigs(pod, configMap, isvc)
+	if err != nil {
+		return err
+	}
+
+	batcherConfig, err := getBatcherConfigs(configMap)
+	if err != nil {
+		return err
+	}
+
+	agentConfig, err := getAgentConfigs(configMap)
+	if err != nil {
+		return err
+	}
+
+	agentInjector := &AgentInjector{
+		credentialBuilder: credentialBuilder,
+		agentConfig:       agentConfig,
+		loggerConfig:      loggerConfig,
+		batcherConfig:     batcherConfig,
+	}
+
+	metricsAggregator := newMetricsAggregator(configMap)
+
+	mutators := []func(pod *corev1.Pod) error{
+		InjectGKEAcceleratorSelector,
+		func(pod *corev1.Pod) error {
+			return storageInitializer.InjectStorageInitializer(ctx, pod)
+		},
+		storageInitializer.SetIstioCniSecurityContext,
+		agentInjector.InjectAgent,
+		metricsAggregator.InjectMetricsAggregator,
+	}
+
+	// A LocalModel pod gets its model from the cache PVC, even when the original source URI is OCI.
+	if _, cached := pod.Labels[constants.LocalModelLabel]; !cached && kservetypes.ResolveOciModelMode(storageInitializer.config) != "" {
+		mutators = append(mutators, getOciStorageMutator(pod, storageInitializer))
+	}
+
+	for _, mutator := range mutators {
+		if err := mutator(pod); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

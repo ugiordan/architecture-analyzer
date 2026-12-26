@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha1/localmodel/reconcilers/utils.go" language="go">
+        <function name="DeleteModelFromNodes" kind="function">
+          <source line="225"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="c" type="client.Client"/>
+            <param name="clientset" type="*kubernetes.Clientset"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="localModelCache" type="*v1alpha1.LocalModelCache"/>
+            <param name="localModelNamespaceCache" type="*v1alpha1.LocalModelNamespaceCache"/>
+            <param name="nodeGroups" type="map[string]*v1alpha1.LocalModelNodeGroup"/>
+          </params>
+          <metrics complexity="17" lines="92"/>
+          <code><![CDATA[func DeleteModelFromNodes(
+	ctx context.Context,
+	c client.Client,
+	clientset *kubernetes.Clientset,
+	log logr.Logger,
+	localModelCache *v1alpha1.LocalModelCache,
+	localModelNamespaceCache *v1alpha1.LocalModelNamespaceCache,
+	nodeGroups map[string]*v1alpha1.LocalModelNodeGroup,
+) (ctrl.Result, error) {
+	params := ExtractLocalModelParams(localModelCache, localModelNamespaceCache)
+
+	// finalizer does not exist, nothing to do here!
+	if !utils.Includes(params.Finalizers, params.FinalizerName) {
+		return ctrl.Result{}, nil
+	}
+	log.Info("deleting model", "name", params.Name, "namespace", params.Namespace)
+
+	for nodeGroupName, nodeGroup := range nodeGroups {
+		readyNodes, notReadyNodes, err := GetNodesFromNodeGroup(ctx, nodeGroup, c)
+		if err != nil {
+			log.Error(err, "getNodesFromNodeGroup node error")
+			return ctrl.Result{}, err
+		}
+		for _, node := range append(readyNodes.Items, notReadyNodes.Items...) {
+			localModelNode := &v1alpha1.LocalModelNode{}
+			err := c.Get(ctx, types.NamespacedName{Name: node.Name}, localModelNode)
+			if err != nil {
+				if apierr.IsNotFound(err) {
+					log.Info("localmodelNode not found", "node", node.Name)
+					continue
+				} else {
+					log.Error(err, "Failed to get localmodelnode", "name", node.Name)
+					return ctrl.Result{}, err
+				}
+			}
+
+			if err := DeleteModelFromNode(ctx, c, log, localModelNode, params.Name, params.Namespace); err != nil {
+				log.Error(err, "failed to delete model from localModelNode", "localModelNode", localModelNode.Name)
+				return ctrl.Result{}, err
+			}
+		}
+
+		// For namespace-scoped LocalModelNamespaceCache, PVs cannot have owner references
+		// (Kubernetes limitation: cluster-scoped resources cannot be owned by namespace-scoped resources)
+		// So we must explicitly delete them here
+		if params.IsNamespaceScoped {
+			// Delete download PV: {modelName}-{nodeGroup}-{namespace}-download
+			downloadPVName := params.Name + "-" + nodeGroupName + "-" + params.Namespace + "-download"
+			if err := DeletePV(ctx, clientset, log, downloadPVName); err != nil {
+				log.Error(err, "failed to delete download PV", "name", downloadPVName)
+			}
+
+			// Delete download PVC from jobNamespace (where download jobs run)
+			downloadPVCName := downloadPVName
+			isvcConfigMap, cfgErr := getInferenceServiceConfigMap(ctx, clientset)
+			if cfgErr == nil {
+				localModelConfig, cfgErr := v1beta1.NewLocalModelConfig(isvcConfigMap)
+				if cfgErr == nil {
+					if err := DeletePVC(ctx, clientset, log, downloadPVCName, localModelConfig.JobNamespace); err != nil {
+						log.Error(err, "failed to delete download PVC from jobNamespace", "name", downloadPVCName, "namespace", localModelConfig.JobNamespace)
+					}
+				}
+			}
+
+			// Delete serving PV: {modelName}-{nodeGroup}-{namespace}
+			servingPVName := params.Name + "-" + nodeGroupName + "-" + params.Namespace
+			if err := DeletePV(ctx, clientset, log, servingPVName); err != nil {
+				log.Error(err, "failed to delete serving PV", "name", servingPVName)
+			}
+		}
+	}
+
+	// Remove finalizer
+	if localModelCache != nil {
+		patch := client.MergeFrom(localModelCache.DeepCopy())
+		localModelCache.Finalizers = utils.RemoveString(localModelCache.Finalizers, params.FinalizerName)
+		if err := c.Patch(ctx, localModelCache, patch); err != nil {
+			log.Error(err, "Cannot remove finalizer", "model name", params.Name)
+			return ctrl.Result{}, err
+		}
+	} else if localModelNamespaceCache != nil {
+		patch := client.MergeFrom(localModelNamespaceCache.DeepCopy())
+		localModelNamespaceCache.Finalizers = utils.RemoveString(localModelNamespaceCache.Finalizers, params.FinalizerName)
+		if err := c.Patch(ctx, localModelNamespaceCache, patch); err != nil {
+			log.Error(err, "Cannot remove finalizer", "model name", params.Name)
+			return ctrl.Result{}, err
+		}
+	}
+
+	// Stop reconciliation as the item is being deleted
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="DeleteModelFromNodes" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="123" resolved="false"/>
+        <to function="DeleteModelFromNodes" file="pkg/controller/v1alpha1/localmodel/reconcilers/utils.go" line="225"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

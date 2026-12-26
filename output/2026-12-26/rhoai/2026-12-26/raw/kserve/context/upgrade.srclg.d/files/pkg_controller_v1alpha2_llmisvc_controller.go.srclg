@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha2/llmisvc/controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="500"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="26" lines="106"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	logger := mgr.GetLogger().WithName("LLMInferenceService.SetupWithManager")
+	r.APIReader = mgr.GetAPIReader()
+
+	if err := setupGroupFieldIndex(context.Background(), mgr.GetFieldIndexer()); err != nil {
+		return fmt.Errorf("failed to set up field indexer for routing group: %w", err)
+	}
+	if err := setupPVCEvictorIndexes(context.Background(), mgr.GetFieldIndexer()); err != nil {
+		return fmt.Errorf("failed to set up field indexes for PVC evictors: %w", err)
+	}
+
+	b := ctrl.NewControllerManagedBy(mgr).
+		For(&v1alpha2.LLMInferenceService{}).
+		Watches(&v1alpha2.LLMInferenceService{}, r.enqueueOnPVCEvictorServiceChange(), builder.WithPredicates(pvcEvictorServiceChangePredicate())).
+		Watches(&v1alpha2.LLMInferenceServiceConfig{}, r.enqueueOnLLMInferenceServiceConfigChange(logger)).
+		Owns(&netv1.Ingress{}, builder.WithPredicates(childResourcesPredicate)).
+		Owns(&appsv1.Deployment{}, builder.WithPredicates(childResourcesPredicate)).
+		Watches(&appsv1.Deployment{}, r.enqueueOnPVCEvictorResourceChange(), builder.WithPredicates(pvcEvictorDeploymentPredicate())).
+		Watches(&corev1.ServiceAccount{}, r.enqueueOnPVCEvictorResourceChange(), builder.WithPredicates(pvcEvictorServiceAccountPredicate())).
+		Watches(&corev1.PersistentVolumeClaim{}, r.enqueueOnPVCEvictorPVCChange(), builder.WithPredicates(pvcEvictorPVCPredicate())).
+		Owns(&corev1.Secret{}, builder.WithPredicates(childResourcesPredicate)).
+		Owns(&corev1.Service{}, builder.WithPredicates(childResourcesPredicate)).
+		Owns(&autoscalingv2.HorizontalPodAutoscaler{}, builder.WithPredicates(childResourcesPredicate)).
+		Watches(&corev1.ConfigMap{}, r.enqueueOnConfigMapChange(logger), builder.WithPredicates(nonInferenceServiceConfigMapPredicate)).
+		Watches(&corev1.ConfigMap{}, r.enqueueOnInferenceServiceConfigMapChange(logger), builder.WithPredicates(inferenceServiceConfigMapPredicate)).
+		Watches(&corev1.Pod{},
+			handler.EnqueueRequestsFromMapFunc(r.EnqueueOnLLMInferenceServicePods),
+			builder.WithPredicates(PodStatusPredicate())).
+		Watches(&corev1.ServiceAccount{},
+			handler.EnqueueRequestsFromMapFunc(r.enqueueOnServiceAccountChange(logger)),
+			builder.WithPredicates(serviceAccountImagePullSecretsChangedPredicate())).
+		Watches(&corev1.Pod{},
+			handler.EnqueueRequestsFromMapFunc(r.EnqueueOnLLMInferenceServicePods),
+			builder.WithPredicates(pvcEvictorConsumerPodPredicate()))
+
+	b = b.Watches(
+		&v1alpha2.LLMInferenceService{},
+		&groupMemberEventHandler{reconciler: r},
+		builder.WithPredicates(groupMemberChangePredicate()),
+	)
+
+	if err := r.extendControllerSetup(mgr, b); err != nil {
+		return fmt.Errorf("failed to extend controller setup: %w", err)
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), gwapiv1.GroupVersion.String(), "HTTPRoute"); ok && err == nil {
+		b = b.Owns(&gwapiv1.HTTPRoute{}, builder.WithPredicates(childResourcesPredicate)).
+			Watches(&gwapiv1.HTTPRoute{}, r.enqueueOnHttpRouteChange(logger))
+	}
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), gwapiv1.GroupVersion.String(), "Gateway"); ok && err == nil {
+		b = b.Watches(&gwapiv1.Gateway{}, r.enqueueOnGatewayChange(logger))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), igwapi.GroupVersion.String(), "InferencePool"); ok && err == nil {
+		b = b.Owns(&igwapi.InferencePool{}, builder.WithPredicates(childResourcesPredicate)).
+			Watches(&igwapi.InferencePool{}, r.enqueueOnInferencePoolChange(logger))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), igwapiv1alpha2.GroupVersion.String(), "InferencePool"); ok && err == nil {
+		b = b.Owns(&igwapiv1alpha2.InferencePool{}, builder.WithPredicates(childResourcesPredicate)).
+			Watches(&igwapiv1alpha2.InferencePool{}, r.enqueueOnInferencePoolChange(logger))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), kedav1alpha1.SchemeGroupVersion.String(), "ScaledObject"); ok && err == nil {
+		b = b.Owns(&kedav1alpha1.ScaledObject{}, builder.WithPredicates(childResourcesPredicate))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), lwsapi.GroupVersion.String(), "LeaderWorkerSet"); ok && err == nil {
+		b = b.Owns(&lwsapi.LeaderWorkerSet{}, builder.WithPredicates(childResourcesPredicate))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), disaggregatedsetv1.GroupVersion.String(), "DisaggregatedSet"); ok && err == nil {
+		r.DisaggregatedSetAvailable = true
+		b = b.Owns(&disaggregatedsetv1.DisaggregatedSet{}, builder.WithPredicates(childResourcesPredicate))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), disaggregatedsetv1.GroupVersion.String(), "DisaggregatedSetRoleScaler"); ok && err == nil {
+		r.DisaggregatedSetRoleScalerAvailable = true
+		b = b.Watches(&disaggregatedsetv1.DisaggregatedSetRoleScaler{},
+			handler.EnqueueRequestsFromMapFunc(r.enqueueOnDisaggregatedSetRoleScalerChange(logger)),
+			builder.WithPredicates(predicate.GenerationChangedPredicate{}))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), resourcev1.SchemeGroupVersion.String(), "ResourceClaimTemplate"); ok && err == nil {
+		b = b.Owns(&resourcev1.ResourceClaimTemplate{}, builder.WithPredicates(childResourcesPredicate))
+	}
+
+	// Watch ServingRuntime / ClusterServingRuntime so that operator-managed image
+	// updates re-reconcile every LLMInferenceService whose spec.runtime references
+	// the changed runtime. Only spec changes trigger reconciliation — creates and
+	// deletes are ignored because they can't retroactively affect existing services
+	// (a new runtime has no consumers yet; a deleted runtime falls through silently
+	// during merge).
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), v1alpha1.SchemeGroupVersion.String(), "ClusterServingRuntime"); ok && err == nil {
+		b = b.Watches(&v1alpha1.ClusterServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(r.enqueueOnClusterServingRuntimeChange(logger)),
+			builder.WithPredicates(servingRuntimeSpecChangedPredicate()))
+	}
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), v1alpha1.SchemeGroupVersion.String(), "ServingRuntime"); ok && err == nil {
+		b = b.Watches(&v1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(r.enqueueOnServingRuntimeChange(logger)),
+			builder.WithPredicates(servingRuntimeSpecChangedPredicate()))
+	}
+
+	return b.Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;trainedmodelcontroller.TrainedModelReconciler{&#10;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;v1beta1Controllers&quot;).WithName(&quot;TrainedModel&quot;),&#10;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;v1beta1Controllers&quot;}),&#10;&#9;&#9;ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="245" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="500"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmisvc.LLMISVCReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;Clientset:     clientSet,&#10;&#9;&#9;EventRecorder: llmEventBroadcaster.NewRecorder(scheme, corev1.EventSource{Component: &quot;LLMInferenceServiceController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/llmisvc/main.go" line="307" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="500"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;kernelcachecontroller.KernelCacheReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Reader: mgr.GetAPIReader(),&#10;&#9;&#9;Log:    ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;KernelCache&quot;),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="244" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha2/llmisvc/controller.go" line="500"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

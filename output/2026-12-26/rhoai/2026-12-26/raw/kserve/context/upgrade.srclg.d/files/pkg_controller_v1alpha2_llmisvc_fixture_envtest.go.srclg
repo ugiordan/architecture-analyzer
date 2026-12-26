@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha2/llmisvc/fixture/envtest.go" language="go">
+        <function name="SetupWebhooks" kind="function">
+          <source line="124"/>
+          <params>
+            <param name="cfg" type="*rest.Config"/>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="9" lines="68"/>
+          <code><![CDATA[func SetupWebhooks(cfg *rest.Config, mgr ctrl.Manager) error {
+	// Create validation function for config template validation
+	v2ConfigValidationFunc := func(ctx context.Context, config *v1alpha2.LLMInferenceServiceConfig) error {
+		llmisvcConfig, err := llmisvc.LoadConfig(ctx, mgr.GetAPIReader())
+		if err != nil {
+			return err
+		}
+		_, err = llmisvc.ReplaceVariables(llmisvc.LLMInferenceServiceSample(), config, llmisvcConfig)
+		return err
+	}
+	v1ConfigValidationFunc := func(ctx context.Context, config *v1alpha1.LLMInferenceServiceConfig) error {
+		v2Config := &v1alpha2.LLMInferenceServiceConfig{}
+		if err := config.ConvertTo(v2Config); err != nil {
+			return err
+		}
+		return v2ConfigValidationFunc(ctx, v2Config)
+	}
+
+	// Register v1alpha1 validators
+	v1alpha1LLMValidator := &v1alpha1.LLMInferenceServiceValidator{}
+	if err := v1alpha1LLMValidator.SetupWithManager(mgr); err != nil {
+		return err
+	}
+
+	v1alpha1ConfigValidator := &v1alpha1.LLMInferenceServiceConfigValidator{
+		ConfigValidationFunc: v1ConfigValidationFunc,
+	}
+	if err := v1alpha1ConfigValidator.SetupWithManager(mgr); err != nil {
+		return err
+	}
+
+	// Register v1alpha2 validators
+	v1alpha2LLMValidator := &v1alpha2.LLMInferenceServiceValidator{}
+	if err := v1alpha2LLMValidator.SetupWithManager(mgr); err != nil {
+		return err
+	}
+
+	v1alpha2ConfigValidator := &v1alpha2.LLMInferenceServiceConfigValidator{
+		ConfigValidationFunc: v2ConfigValidationFunc,
+	}
+	if err := v1alpha2ConfigValidator.SetupWithManager(mgr); err != nil {
+		return err
+	}
+
+	// Both mutating defaulters, matching config/webhook/llmisvc/manifests.yaml.
+	// Every webhook that manifest declares must be registered here: they all
+	// carry failurePolicy: Fail, so a missing handler blocks every create.
+	defaulterClientSet, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return err
+	}
+
+	if err := ctrl.NewWebhookManagedBy(mgr, &v1alpha1.LLMInferenceService{}).
+		WithDefaulter(&llmisvcwebhook.LLMInferenceServiceDefaulterV1Alpha1{
+			Client:    mgr.GetClient(),
+			Clientset: defaulterClientSet,
+		}).
+		Complete(); err != nil {
+		return err
+	}
+
+	return ctrl.NewWebhookManagedBy(mgr, &v1alpha2.LLMInferenceService{}).
+		WithDefaulter(&llmisvcwebhook.LLMInferenceServiceDefaulterV1Alpha2{
+			Client:    mgr.GetClient(),
+			Clientset: defaulterClientSet,
+		}).
+		Complete()
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

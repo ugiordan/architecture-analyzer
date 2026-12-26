@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/aitenant_oidc_test.go" language="go">
+        <function name="oidcTestReconciler" kind="function">
+          <source line="32"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="18"/>
+          <code><![CDATA[func oidcTestReconciler(t *testing.T, objects ...client.Object) (*AITenantReconciler, client.WithWatch) {
+	t.Helper()
+	s := aitenantTestScheme(t)
+	cl := fake.NewClientBuilder().
+		WithScheme(s).
+		WithStatusSubresource(&maasv1alpha1.AITenant{}).
+		WithObjects(objects...).
+		Build()
+	r := &AITenantReconciler{
+		Client:           cl,
+		Scheme:           s,
+		APIReader:        cl,
+		AppNamespace:     "opendatahub",
+		TenantNamespace:  "models-as-a-service",
+		GatewayNamespace: "openshift-ingress",
+	}
+	return r, cl
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1beta1/inferenceservice/components/explainer.go" language="go">
+        <function name="reconcileExplainerRawDeployment" kind="function">
+          <source line="165"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="objectMeta" type="*metav1.ObjectMeta"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+          </params>
+          <metrics complexity="9" lines="41"/>
+          <code><![CDATA[func (e *Explainer) reconcileExplainerRawDeployment(ctx context.Context, isvc *v1beta1.InferenceService, objectMeta *metav1.ObjectMeta, podSpec *corev1.PodSpec) error {
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(ctx, e.clientset)
+	if err != nil {
+		return errors.Wrapf(err, "failed to get InferenceService ConfigMap")
+	}
+
+	storageInitializerConfig, err := v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if err != nil {
+		return errors.Wrapf(err, "failed to get StorageInitializer config")
+	}
+
+	modelStorageSpec := isvc.Spec.Predictor.GetImplementation().GetStorageSpec()
+	credentialBuilder := credentials.NewCredentialBuilder(e.client, e.clientset, isvcConfigMap)
+
+	var storageContainerSpec *v1alpha1.StorageContainerSpec
+	if len(isvc.Spec.Explainer.StorageUris) > 0 {
+		storageContainerSpec, err = pod.GetStorageContainerSpec(ctx, isvc.Spec.Explainer.StorageUris[0].Uri, nil, e.client)
+		if err != nil {
+			return errors.Wrapf(err, "failed to get storage container spec")
+		}
+	}
+
+	var storageSpec *v1beta1.StorageSpec
+	if modelStorageSpec != nil {
+		storageSpec = &modelStorageSpec.StorageSpec
+	}
+
+	r, err := raw.NewRawKubeReconciler(ctx, e.client, e.clientset, e.scheme, *objectMeta, metav1.ObjectMeta{},
+		&isvc.Spec.Explainer.ComponentExtensionSpec, podSpec, nil, &isvc.Spec.Explainer.StorageUris, storageInitializerConfig, storageSpec, credentialBuilder, storageContainerSpec)
+	if err != nil {
+		return errors.Wrapf(err, "fails to create NewRawKubeReconciler for explainer")
+	}
+	deployment, err := r.Reconcile(ctx, isvc)
+	if err != nil {
+		return errors.Wrapf(err, "fails to reconcile explainer")
+	}
+	if !utils.GetForceStopRuntime(isvc) {
+		isvc.Status.PropagateRawStatus(v1beta1.ExplainerComponent, deployment, r.URL)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileExplainerKnativeDeployment" kind="function">
+          <source line="207"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+            <param name="objectMeta" type="*metav1.ObjectMeta"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+          </params>
+          <metrics complexity="9" lines="44"/>
+          <code><![CDATA[func (e *Explainer) reconcileExplainerKnativeDeployment(ctx context.Context, isvc *v1beta1.InferenceService, objectMeta *metav1.ObjectMeta, podSpec *corev1.PodSpec) error {
+	objectMeta.Annotations = knutils.ValidateInitialScaleAnnotationWithReplicas(objectMeta.Annotations, e.allowZeroInitialScale, isvc.Spec.Explainer.MinReplicas, e.Log)
+
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(ctx, e.clientset)
+	if err != nil {
+		return errors.Wrapf(err, "failed to get InferenceService ConfigMap")
+	}
+
+	storageInitializerConfig, err := v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if err != nil {
+		return errors.Wrapf(err, "failed to get StorageInitializer config")
+	}
+
+	modelStorageSpec := isvc.Spec.Predictor.GetImplementation().GetStorageSpec()
+	credentialBuilder := credentials.NewCredentialBuilder(e.client, e.clientset, isvcConfigMap)
+
+	var storageContainerSpec *v1alpha1.StorageContainerSpec
+	if len(isvc.Spec.Explainer.StorageUris) > 0 {
+		storageContainerSpec, err = pod.GetStorageContainerSpec(ctx, isvc.Spec.Explainer.StorageUris[0].Uri, nil, e.client)
+		if err != nil {
+			return errors.Wrapf(err, "failed to get storage container spec")
+		}
+	}
+
+	var storageSpec *v1beta1.StorageSpec
+	if modelStorageSpec != nil {
+		storageSpec = &modelStorageSpec.StorageSpec
+	}
+
+	r := knative.NewKsvcReconciler(ctx, e.client, e.scheme, *objectMeta, &isvc.Spec.Explainer.ComponentExtensionSpec,
+		podSpec, isvc.Status.Components[v1beta1.ExplainerComponent], e.inferenceServiceConfig.ServiceLabelDisallowedList, &isvc.Spec.Explainer.StorageUris, storageInitializerConfig, storageSpec, credentialBuilder, storageContainerSpec)
+
+	if err := controllerutil.SetControllerReference(isvc, r.Service, e.scheme); err != nil {
+		return errors.Wrapf(err, "fails to set owner reference for explainer")
+	}
+	status, err := r.Reconcile(ctx)
+	if err != nil {
+		return errors.Wrapf(err, "fails to reconcile explainer")
+	}
+	if !utils.GetForceStopRuntime(isvc) {
+		isvc.Status.PropagateStatus(v1beta1.ExplainerComponent, status)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="kserve-module/pkg/kservemodule/params_test.go" language="go">
+        <function name="xksParamsReconciler" kind="function">
+          <source line="233"/>
+          <params>
+            <param name="namespace" type="string"/>
+          </params>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func xksParamsReconciler(namespace string) *KserveModuleReconciler {
+	r := &KserveModuleReconciler{
+		Client:                fake.NewClientBuilder().WithScheme(testScheme()).Build(),
+		applicationsNamespace: namespace,
+	}
+	r.SetClusterType(cluster.ClusterTypeKubernetes)
+	return r
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

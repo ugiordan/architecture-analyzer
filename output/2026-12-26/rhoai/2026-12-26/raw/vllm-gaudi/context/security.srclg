@@ -1,0 +1,868 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/vllm-gaudi">
+      <commit sha="d66776bc5b54552554535bd34969b3ab108dde50"/>
+    </repository>
+    <component>vllm-gaudi</component>
+    <extracted>2026-12-26T05:29:57Z</extracted>
+    <layer name="security"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="security">
+      <finding id="CGA-010-001" domain="security" severity="medium" rule="CGA-010">
+        <source file=".cd/entrypoints/entrypoint_main.py" line="31"/>
+        <title>Security-sensitive function _load_env_from_defaults has high cyclomatic complexity (12), increasing review difficulty</title>
+        <description>Security-sensitive function _load_env_from_defaults has high cyclomatic complexity (12), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-002" domain="security" severity="medium" rule="CGA-010">
+        <source file=".cd/server/cpu_binding/cpu_binding.py" line="18"/>
+        <title>Security-sensitive function __init__ has high cyclomatic complexity (16), increasing review difficulty</title>
+        <description>Security-sensitive function __init__ has high cyclomatic complexity (16), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-003" domain="security" severity="medium" rule="CGA-010">
+        <source file="calibration/step-3-postprocess-measure.py" line="72"/>
+        <title>Security-sensitive function main has high cyclomatic complexity (14), increasing review difficulty</title>
+        <description>Security-sensitive function main has high cyclomatic complexity (14), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-004" domain="security" severity="medium" rule="CGA-010">
+        <source file="calibration/step-5-unify_measurements.py" line="59"/>
+        <title>Security-sensitive function unify_measurements has high cyclomatic complexity (51), increasing review difficulty</title>
+        <description>Security-sensitive function unify_measurements has high cyclomatic complexity (51), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-005" domain="security" severity="medium" rule="CGA-010">
+        <source file="calibration/step-6-expand-measurements.py" line="59"/>
+        <title>Security-sensitive function expand_measurements has high cyclomatic complexity (11), increasing review difficulty</title>
+        <description>Security-sensitive function expand_measurements has high cyclomatic complexity (11), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-006" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm_gaudi/distributed/kv_transfer/kv_connector/v1/hetero_hpu_nixl_connector.py" line="854"/>
+        <title>Security-sensitive function _read_blocks has high cyclomatic complexity (11), increasing review difficulty</title>
+        <description>Security-sensitive function _read_blocks has high cyclomatic complexity (11), increasing review difficulty</description>
+      </finding>
+      <finding id="CGA-010-007" domain="security" severity="medium" rule="CGA-010">
+        <source file="vllm_gaudi/v1/worker/hpu_input_batch.py" line="236"/>
+        <title>Security-sensitive function add_request has high cyclomatic complexity (21), increasing review difficulty</title>
+        <description>Security-sensitive function add_request has high cyclomatic complexity (21), increasing review difficulty</description>
+      </finding>
+      <file path=".cd/entrypoints/entrypoint_main.py" language="python">
+        <function name="_load_env_from_defaults" kind="method">
+          <source line="31"/>
+          <receiver type="EntrypointMain"/>
+          <metrics complexity="12" lines="40"/>
+          <code><![CDATA[    def _load_env_from_defaults(self):
+        """
+        Loads default environment variables from a YAML file based on the mode.
+        For each section starting with 'defaults_', if model is in the section's
+        'MODELS' list, loads the environment variables from that section.
+        If no section matches, loads nothing.
+        If the file does not exist, it returns an empty dictionary.
+        """
+        defaults_file = ("server/server_defaults.yaml"
+                         if self.mode == "server" else "benchmark/benchmark_defaults.yaml")
+        try:
+            with open(defaults_file) as f:
+                config = yaml.safe_load(f)
+                found = False
+                for section_name, section in config.items():
+                    if section_name.startswith("model_") and isinstance(section, dict):
+                        models = section.get("MODELS", [])
+                        if (isinstance(models, list) and self.config_envs.get("MODEL") in models):
+                            env_vars = {k: v for k, v in section.items() if k != "MODELS"}
+                            self.config_envs.update(env_vars)
+                            print(f"[INFO] Loaded default configuration section "
+                                  f"'{section_name}' for model "
+                                  f"'{self.config_envs.get('MODEL')}' from file: "
+                                  f"{defaults_file}")
+                            for key, value in env_vars.items():
+                                print(f"    {key}: {value}")
+                            found = True
+                if not found:
+                    print(f"[WARNING] No defaults section found for model "
+                          f"'{self.config_envs.get('MODEL')}' in "
+                          f"'{defaults_file}'.")
+        except FileNotFoundError:
+            print(f"[WARNING] Defaults file '{defaults_file}' not found. "
+                  "No defaults loaded.")
+        except Exception as e:
+            print(
+                f"[ERROR] Failed to load defaults: {e}",
+                file=sys.stderr,
+            )
+            sys.exit(1)]]></code>
+        </function>
+      </file>
+      <file path=".cd/server/cpu_binding/cpu_binding.py" language="python">
+        <function name="__init__" kind="method">
+          <source line="18"/>
+          <receiver type="CPU_Binding"/>
+          <params>
+            <param name="csv_path"/>
+            <param name="use_hyperthread"/>
+          </params>
+          <metrics complexity="16" lines="71"/>
+          <code><![CDATA[    def __init__(self, csv_path: str = "cpu_binding_gnr.csv", use_hyperthread: bool = False):
+        self.libnuma_found = util.find_spec("numa") is not None
+        self.psutil_found = util.find_spec("psutil") is not None
+        if self.libnuma_found and self.psutil_found:
+            import psutil
+            from numa import info
+            # Get system Info
+            self.cpu_count = psutil.cpu_count(logical=False)
+            self.cpus_allow_list = psutil.Process().cpu_affinity()
+            #print("cpu allow list:",self.cpus_allow_list)
+            self.numa_size = info.get_num_configured_nodes()
+            self.cpu_count_per_numa = self.cpu_count // self.numa_size
+
+            # Get CSV info
+            with open(csv_path, newline="") as f:
+                rows = list(csv.DictReader(f))
+            if not rows or any(col not in rows[0] for col in REQUIRED_COLUMNS):
+                found = list(rows[0].keys()) if rows else "EMPTY CSV"
+                raise ValueError(f"CSV missing required headers {REQUIRED_COLUMNS}. Found: {found}")
+            model = os.environ.get("MODEL")
+            if not model:
+                raise RuntimeError("Set environment variable MODEL to a model_id in the CSV.")
+            input_tok = os.environ.get("INPUT_TOK")
+            output_tok = os.environ.get("OUTPUT_TOK")
+            con_req = os.environ.get("CONCURRENT_REQ")
+            num_allocated_cpu = os.environ.get("NUM_CPUS")
+            print(num_allocated_cpu)
+
+            row = self.pick_row_by_parameters(rows, model, input_tok, output_tok, con_req)
+            print(row["num_allocated_cpu"])
+
+            self.world_size = self.parse_int(row["world_size"], "world_size")
+            binding_policy_index = self.parse_int(row["binding_policy"], "binding_policy")
+            self.binding_policy = list(BindingPolicy)[binding_policy_index]
+
+            if num_allocated_cpu:
+                self.num_allocated_cpu = int(num_allocated_cpu)
+            elif row["num_allocated_cpu"] == 'NA':
+                raise RuntimeError("Invalid NUM_CPU value. Set environment variable NUM_CPUS instead .")
+            else:
+                self.num_allocated_cpu = self.parse_int(row["num_allocated_cpu"], "num_allocated_cpu")
+
+            # CPU
+            # check allow node_to_cpus list
+            self.node_to_cpus = []
+            for i in range(self.numa_size):
+                from numa import info
+                filtered_node_to_cpus = self.filter_one_cpu_per_core(info.node_to_cpus(i))
+                node_intersect = [cpu for cpu in filtered_node_to_cpus if cpu in self.cpus_allow_list]
+                if bool(node_intersect):
+                    self.node_to_cpus.append(list(node_intersect))
+            self.node_to_idle_cpus = self.node_to_cpus.copy()
+            #self.node_to_idle_cpus_ht = [] #self.node_to_cpus
+            for i in range(self.numa_size):
+                if use_hyperthread is False:
+                    self.node_to_idle_cpus[i] = self.node_to_cpus[i][:self.cpu_count_per_numa]
+                else:
+                    self.node_to_idle_cpus[i] = self.node_to_cpus[i][self.cpu_count_per_numa:]
+            # Gaudi
+            topo = GaudiTopology()
+            self.cards = topo.get_cards()
+            if self.cards is not None:
+                self.gaudi_numa_list = []
+                # Assume to use cards from 0 to 7
+                for card in self.cards[:self.world_size]:
+                    if card['numa_node'] not in self.gaudi_numa_list:
+                        self.gaudi_numa_list.append(card['numa_node'])
+                        print(f"Card {card['card_id']} ({card['model']}):")
+                        print(f"  Bus ID     : {card['bus_id']}")
+                        print(f"  NUMA Node  : {card['numa_node']}")
+                        print(f"  Local CPUs : {card['local_cpulist']}")]]></code>
+        </function>
+      </file>
+      <file path="calibration/step-3-postprocess-measure.py" language="python">
+        <function name="main" kind="function">
+          <source line="72"/>
+          <params>
+            <param name="args"/>
+          </params>
+          <metrics complexity="14" lines="47"/>
+          <code><![CDATA[def main(args):
+    args = parse_args(args)
+    output_path = args.out
+    if not os.path.exists(output_path):
+        os.makedirs(output_path)
+    measurements_path = args.measurements
+    measurements_paths = os.listdir(measurements_path)
+    measurements_paths_ranges = [
+        measurement_path for measurement_path in measurements_paths if measurement_path.endswith(".json")
+        and 'MAXABS_HW' not in measurement_path and "mod_list" not in measurement_path
+    ]
+    measurements_paths_scales = [
+        measurement_path for measurement_path in measurements_paths
+        if measurement_path.endswith(".json") and 'MAXABS_HW' in measurement_path and "mod_list" not in measurement_path
+    ]
+    print(measurements_paths_ranges)
+    print(measurements_paths_scales)
+    for measurement in measurements_paths_ranges + measurements_paths_scales:
+        fixed_json_path = os.path.join(output_path, f"{measurement.split(os.sep)[-1]}")
+        with open(fixed_json_path, "w") as fixed_json_file, \
+             open(os.path.join(measurements_path, measurement)) as json_file:
+            data_to_fix = json.load(json_file)
+            fixed_data = fix_cache_inputs(data_to_fix, args)
+            json.dump(fixed_data, fixed_json_file)
+            print("")
+            print("measurement=", measurement, flush=True)
+            print("measurements_paths_scales=", measurements_paths_scales, flush=True)
+            if measurement in measurements_paths_ranges + measurements_paths_scales:
+                global_rank = fixed_data["GlobalRank"]
+                local_rank = fixed_data["LocalRank"]
+                mode = fixed_data["Mode"]
+                nodes = fixed_data["Nodes"]
+                layers = {}
+                fixed_npz_path = fixed_json_path.replace(".json", ".npz")
+                for layer, dlayer in nodes.items():
+                    layers[layer] = {}
+                    layers[layer]["inputs"] = [np.array(x) for x in dlayer["inputs"]]
+                    if dlayer.get("outputs") is not None:
+                        layers[layer]["outputs"] = [np.array(x) for x in dlayer["outputs"]]
+                    if dlayer.get("params") is not None and dlayer["params"].get("weight") is not None:
+                        layers[layer]["params"] = {}
+                        layers[layer]["params"]["weight"] = np.array(dlayer["params"]["weight"])
+                df = {"GlobalRank": global_rank, "LocalRank": local_rank, "Mode": mode, "Nodes": layers}
+                with open(fixed_npz_path, "w"):
+                    np.savez(fixed_npz_path, df)
+
+    print("finished fix_measurements script")]]></code>
+        </function>
+      </file>
+      <file path="calibration/step-5-unify_measurements.py" language="python">
+        <function name="unify_measurements" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="measurement_group"/>
+            <param name="measurements_dir_path"/>
+            <param name="output_path"/>
+            <param name="groups_size"/>
+            <param name="groups_num"/>
+            <param name="group_index"/>
+            <param name="scales"/>
+            <param name="use_ep"/>
+          </params>
+          <metrics complexity="51" lines="159"/>
+          <code><![CDATA[def unify_measurements(measurement_group,
+                       measurements_dir_path,
+                       output_path,
+                       groups_size,
+                       groups_num,
+                       group_index,
+                       scales=False,
+                       use_ep=False):
+    measurements_paths = []
+    group_name = ""
+
+    # save all the jsons paths in the given measurement group
+    for measurement in measurement_group:
+        measurement_path = find_measurement_path(measurement, measurements_dir_path, scales, groups_size)
+        if measurement_path is not None:
+            measurements_paths.append(measurement_path)
+        group_name += measurement
+
+    if len(measurements_paths) == 0:
+        print("Error: invalid measurement paths. No *.json files or no "
+              "*mod_list.json files.")
+        return
+
+    # save all the jsons content in the given measurement group
+    measurements_jsons = []
+    for measurement_path in measurements_paths:
+        with open(measurement_path) as f:
+            js = json.load(f)
+            measurements_jsons.append(js["Nodes"])
+    # create a name for the unified json that will be created for this measurement group
+    base_path = find_measurement_path(measurement_group[0], measurements_dir_path, scales, groups_size)
+    old_suffix = "_" + measurement_group[0] + "_" + str(groups_size)
+    new_suffix = "_" + str(group_index) + "_" + str(groups_num)
+    unified_json_name = base_path.split("/")[-1].replace(old_suffix, new_suffix)
+    unified_json_path = os.path.join(output_path, unified_json_name)
+
+    # open a unified json file
+    with open(measurements_paths[0]) as origin, open(unified_json_path, "w") as copy:
+        copy.write(origin.read())
+    with open(unified_json_path) as json_file:
+        unified_json = json.load(json_file)
+        unified_json["LocalRank"] = group_index if groups_num != 1 else -1
+
+    moe_experts_data = {}
+    # expert_num is original local_expert_num, it is used only when use_ep is True
+    expert_num = get_local_expert_num(unified_json["Nodes"]) if use_ep else -1
+
+    # iterate all unified json nodes
+    for node_name, node_values in unified_json["Nodes"].items():
+        max_inputs = node_values["inputs"]
+        max_outputs = None
+        if node_values.get("outputs") is not None:
+            max_outputs = node_values["outputs"]
+        max_weight = None
+        if node_values.get("params") is not None and node_values["params"].get("weight") is not None:
+            max_weight = node_values["params"]["weight"]
+
+        # iterate over all the measurment group and take the maximum for each tensor and its channel
+        if scales:
+            for idx, measurement_json in enumerate(measurements_jsons):
+                # for experts of moe, append results in all measurements
+                if use_ep and is_moe_experts(node_name):
+                    if node_name not in moe_experts_data:
+                        moe_experts_data[node_name] = node_values
+                    else:
+                        prefix, local_expert_id = get_expert_prefix(node_name), get_expert_id(node_name)
+                        # take original total_rank=8, total_expert_num=128,
+                        # local_expert_num=16 and expert string.MoeOp.w13_list.11 on rank 3
+                        # if target total_rank=4, then new local_expert_num=32,
+                        # new expert is string.MoeOp.w13_list.27(16*1+11) on rank 1
+                        new_node_name = ".".join((prefix, str(expert_num * idx + local_expert_id)))
+                        assert new_node_name not in moe_experts_data
+                        moe_experts_data[new_node_name] = measurement_json[node_name]
+                    continue
+
+                # for moe op, keep max of the first, retain rest from other measurements
+                if use_ep and is_fused_moe_op(node_name) and idx > 0:
+                    # input 0 of moe is hidden_states, we should get the max value
+                    # across ranks during unification
+                    # input 1 ~ local_expert_num is the intermidiate_amax of each
+                    # expert, we should extend them during unification
+                    max_inputs[0] = max(measurement_json[node_name]["inputs"][0], max_inputs[0])
+                    max_inputs.extend(measurement_json[node_name]["inputs"][1:])
+                else:
+                    for i in range(0, len(max_inputs)):
+                        max_inputs[i] = max(measurement_json[node_name]["inputs"][i], max_inputs[i])
+                if max_outputs is not None:
+                    max_outputs = max(measurement_json[node_name]["outputs"], max_outputs)
+                if max_weight is not None:
+                    max_weight = max(measurement_json[node_name]["params"]["weight"], max_weight)
+        else:
+            for idx, measurement_json in enumerate(measurements_jsons):
+                # for experts of moe, append results in all measurements
+                if use_ep and is_moe_experts(node_name):
+                    if node_name not in moe_experts_data:
+                        moe_experts_data[node_name] = node_values
+                    else:
+                        prefix, local_expert_id = get_expert_prefix(node_name), get_expert_id(node_name)
+                        new_node_name = ".".join((prefix, str(expert_num * idx + local_expert_id)))
+                        assert new_node_name not in moe_experts_data
+                        moe_experts_data[new_node_name] = measurement_json[node_name]
+                    continue
+
+                for i in range(0, len(max_inputs)):
+                    for j in range(0, len(max_inputs[i])):
+                        max_inputs[i][j][0] = max(measurement_json[node_name]["inputs"][i][j][0], max_inputs[i][j][0])
+                if max_outputs is not None:
+                    if use_ep and is_fused_moe_op(node_name) and idx > 0:
+                        max_outputs[0][0] = max(measurement_json[node_name]["outputs"][0][0], max_outputs[0][0])
+                        max_outputs.extend(measurement_json[node_name]["outputs"][1:])
+                    else:
+                        for i in range(0, len(max_outputs)):
+                            max_outputs[i][0] = max(measurement_json[node_name]["outputs"][i][0], max_outputs[i][0])
+                if max_weight is not None:
+                    for i in range(0, len(max_weight)):
+                        max_weight[i][0] = max(measurement_json[node_name]["params"]["weight"][i][0], max_weight[i][0])
+
+        # update the maximum in the unified json
+        if scales:
+            for i in range(0, len(max_inputs)):
+                unified_json["Nodes"][node_name]["inputs"][i] = max_inputs[i]
+            if max_outputs is not None:
+                unified_json["Nodes"][node_name]["outputs"] = max_outputs
+            if max_weight is not None:
+                unified_json["Nodes"][node_name]["params"]["weight"] = max_weight
+        else:
+            for i in range(0, len(max_inputs)):
+                for j in range(0, len(max_inputs[i])):
+                    unified_json["Nodes"][node_name]["inputs"][i][j][0] = max_inputs[i][j][0]
+            if max_outputs is not None:
+                for i in range(0, len(max_outputs)):
+                    unified_json["Nodes"][node_name]["outputs"][i][0] = max_outputs[i][0]
+            if max_weight is not None:
+                for i in range(0, len(max_weight)):
+                    unified_json["Nodes"][node_name]["params"]["weight"][i][0] = max_weight[i][0]
+    if use_ep:
+        unified_json["Nodes"].update(moe_experts_data)
+    global_rank = None
+    local_rank = group_index if groups_num != 1 else -1
+    mode = ""
+    layers = {}
+    with open(unified_json_path, "w") as json_file:
+        json.dump(unified_json, json_file, indent=4)
+    mode = unified_json["Mode"]
+    nodes = unified_json["Nodes"]
+
+    # create unified npz file from the unified json
+    unified_npz_path = os.path.join(output_path, unified_json_name.replace(".json", ".npz"))
+    for layer, dlayer in nodes.items():
+        layers[layer] = {}
+        layers[layer]["inputs"] = [np.array(x) for x in dlayer["inputs"]]
+        if dlayer.get("outputs") is not None:
+            layers[layer]["outputs"] = [np.array(x) for x in dlayer["outputs"]]
+        if dlayer.get("params") is not None and dlayer["params"].get("weight") is not None:
+            layers[layer]["params"] = {}
+            layers[layer]["params"]["weight"] = np.array(dlayer["params"]["weight"])
+    df = {"GlobalRank": global_rank, "LocalRank": local_rank, "Mode": mode, "Nodes": layers}
+    with open(unified_npz_path, "w"):
+        np.savez(unified_npz_path, df)]]></code>
+        </function>
+      </file>
+      <file path="calibration/step-6-expand-measurements.py" language="python">
+        <function name="expand_measurements" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="measurements_dir_path"/>
+            <param name="output_path"/>
+            <param name="local_rank"/>
+            <param name="world_size"/>
+          </params>
+          <metrics complexity="11" lines="105"/>
+          <code><![CDATA[def expand_measurements(
+    measurements_dir_path,
+    output_path,
+    local_rank,
+    world_size,
+):
+    measurement_group = ["0"]
+    # save all the jsons paths in the given measurement group
+    groups_size = 1
+    unified_measurement_index = "0"
+    measurement_path = find_measurement_path(unified_measurement_index, measurements_dir_path, groups_size)
+    measurements_jsons = []
+
+    with open(measurement_path) as f:
+        js = json.load(f)
+        measurements_jsons.append(js["Nodes"])
+    # New json file name
+    new_json_name = (find_measurement_path(measurement_group[0], measurements_dir_path,
+                                           groups_size).split("/")[-1].replace(
+                                               "_" + measurement_group[0] + "_" + str(groups_size),
+                                               "_" + str(local_rank) + "_" + str(world_size),
+                                           ))
+    logger.info(
+        "Generating new json file: %s with local_rank %d and world_size %d",
+        new_json_name,
+        local_rank,
+        world_size,
+    )
+    new_json_path = os.path.join(output_path, new_json_name)
+
+    # Create a replica of the measurement json file
+    with open(measurement_path) as origin, open(new_json_path, "w") as copy:
+        copy.write(origin.read())
+    with open(new_json_path) as json_file:
+        new_json = json.load(json_file)
+        new_json["LocalRank"] = local_rank
+
+    expert_num = get_local_expert_num(new_json["Nodes"])
+    total_experts = expert_num
+
+    # Iterate all nodes
+    for node_name, node_values in new_json["Nodes"].items():
+        max_outputs = None
+        if node_values.get("outputs") is not None:
+            max_outputs = node_values["outputs"]
+
+        # iterate over all the measurements and update the fused moe op with selected experts data
+
+        for idx, measurement_json in enumerate(measurements_jsons):
+            if is_fused_moe_op(node_name):
+                node_res = measurement_json[node_name]["outputs"]
+                node_res_output = node_res[0]
+                node_res_experts_intermediate_amax = node_res[1:]
+                num_intermediate_amax = len(node_res_experts_intermediate_amax)
+                assert num_intermediate_amax == total_experts, (
+                    f"the number of intermediate amax should be {total_experts}, but got {num_intermediate_amax}")
+                ep_size = world_size
+                ep_rank = local_rank
+                num_local_experts = total_experts // ep_size
+                expert_start_index = ep_rank * num_local_experts
+                expert_end_index = expert_start_index + num_local_experts
+                node_intermediate_amax = node_res_experts_intermediate_amax[expert_start_index:expert_end_index]
+                assert len(node_intermediate_amax) == num_local_experts, (
+                    f"len(node_intermediate_amax) should be {num_local_experts}, but got {len(node_intermediate_amax)}")
+                max_outputs = [node_res_output, *node_intermediate_amax]
+                logger.debug(
+                    "Selecting %d outputs for %s "
+                    "ep_rank %d with expert_start_index %d and expert_end_index %d",
+                    len(max_outputs),
+                    node_name,
+                    ep_rank,
+                    expert_start_index,
+                    expert_end_index,
+                )
+
+        if max_outputs is not None and is_fused_moe_op(node_name):
+            new_json["Nodes"][node_name]["outputs"] = max_outputs
+
+    global_rank = None
+    local_rank = local_rank
+    mode = ""
+    layers = {}
+    with open(new_json_path, "w") as json_file:
+        json.dump(new_json, json_file, indent=4)
+    mode = new_json["Mode"]
+    nodes = new_json["Nodes"]
+
+    # create unified npz file from the new json
+    unified_npz_path = os.path.join(output_path, new_json_name.replace(".json", ".npz"))
+    for layer, dlayer in nodes.items():
+        layers[layer] = {}
+        layers[layer]["inputs"] = [np.array(x) for x in dlayer["inputs"]]
+        if dlayer.get("outputs") is not None:
+            layers[layer]["outputs"] = [np.array(x) for x in dlayer["outputs"]]
+        if (dlayer.get("params") is not None and dlayer["params"].get("weight") is not None):
+            layers[layer]["params"] = {}
+            layers[layer]["params"]["weight"] = np.array(dlayer["params"]["weight"])
+    df = {
+        "GlobalRank": global_rank,
+        "LocalRank": local_rank,
+        "Mode": mode,
+        "Nodes": layers,
+    }
+    with open(unified_npz_path, "w"):
+        np.savez(unified_npz_path, df)]]></code>
+        </function>
+      </file>
+      <file path="vllm_gaudi/distributed/kv_transfer/kv_connector/v1/hetero_hpu_nixl_connector.py" language="python">
+        <function name="_read_blocks" kind="function">
+          <source line="854"/>
+          <params>
+            <param name="local_block_ids"/>
+            <param name="remote_block_ids"/>
+            <param name="dst_engine_id"/>
+            <param name="request_id"/>
+            <param name="remote_request_id"/>
+            <param name="remote_rank"/>
+            <param name="local_xfer_side_handle"/>
+            <param name="remote_xfer_side_handle"/>
+          </params>
+          <metrics complexity="11" lines="146"/>
+          <code><![CDATA[def _read_blocks(
+    self,
+    local_block_ids: list[int],
+    remote_block_ids: list[int],
+    dst_engine_id: str,
+    request_id: str,
+    remote_request_id: str,
+    remote_rank: int,
+    local_xfer_side_handle: int,
+    remote_xfer_side_handle: int,
+):
+    """
+    Post a READ point-to-point xfer request from a single local worker to
+    a single remote worker.
+    """
+    block_size_ratio = self.kv_topo.block_size_ratio_from_engine_id(dst_engine_id)
+    if block_size_ratio > 1:
+        # NOTE:
+        # get_mapped_blocks will always expand block_ids for n times.
+        # ex:
+        # prefill block_ids with block_size as 4:
+        # [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        # Local decode block_ids with block_size as 16: [1, 2, 3]
+        # expland ecode block_ids with get_mapped_blocks from [1, 2, 3] to
+        # [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        # Then we clip local to align with prefill
+        # [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] to
+        # [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        local_block_ids = get_mapped_blocks(np.asarray(local_block_ids), block_size_ratio, len(remote_block_ids))
+    # NOTE(rob): having the staging blocks be on the READER side is
+    # not going to work well (since we will have to call rearrange tensors).
+    # after we detect the txn is complete (which means we cannot make the
+    # read trxn async easily). If we want to make "READ" happen cleanly,
+    # then we will need to have the staging blocks on the remote side.
+    # NOTE(rob): according to nvidia the staging blocks are used to
+    # saturate IB with heterogeneous TP sizes. We should remove the staging
+    # blocks until we are ready.
+    # Number of D TP workers that will read from dst P. Propagate info
+    # on notification so that dst worker can wait before freeing blocks.
+    notif_id = f"{remote_request_id}:{self.world_size}".encode()
+    # Full prefix cache hit: do not need to read remote blocks,
+    # just notify P worker that we have the blocks we need.
+    num_local_blocks = len(local_block_ids)
+    if num_local_blocks == 0:
+        agent_name = self._remote_agents[dst_engine_id][remote_rank]
+        try:
+            self.nixl_wrapper.send_notif(agent_name, notif_msg=notif_id)
+        except Exception as e:
+            self._log_failure(
+                failure_type="notification_failed",
+                msg="P worker blocks will be freed after timeout. "
+                "This may indicate network issues.",
+                req_id=request_id,
+                error=e,
+                dst_engine_id=dst_engine_id,
+                remote_rank=remote_rank,
+                remote_agent_name=agent_name,
+            )
+            self.xfer_stats.record_failed_notification()
+        return
+    # Partial prefix cache hit: just read uncomputed blocks.
+    num_remote_blocks = len(remote_block_ids)
+    assert num_local_blocks <= num_remote_blocks
+    if num_local_blocks < num_remote_blocks:
+        remote_block_ids = remote_block_ids[-num_local_blocks:]
+    # NOTE (nicolo) With homogeneous TP, each TP worker loads KV from
+    # corresponding rank. With heterogeneous TP, fixing D>P, the D tp
+    # workers will issue xfers to parts of the P worker remote kv caches.
+    # Get descs ids.
+    local_block_descs_ids: np.ndarray
+    remote_block_descs_ids: np.ndarray
+    if not self.block_window_per_layer:
+        # Default case: assume global attention
+        remote_block_descs_ids = self._get_block_descs_ids(
+            dst_engine_id,
+            remote_block_ids,
+        )
+        local_block_descs_ids = self._get_block_descs_ids(
+            self.engine_id,
+            local_block_ids,
+            block_size_ratio=block_size_ratio,
+        )
+    else:
+        # TODO(mgoin): remove this once we have hybrid memory allocator
+        # Optimization for models with local attention (Llama 4)
+        local_descs_list = []
+        remote_descs_list = []
+        for layer_idx, block_window in enumerate(self.block_window_per_layer):
+            # For each layer:
+            if block_window is None:
+                # If not chunked, we just use the
+                # full block lists (global attention)
+                layer_local_block_ids = local_block_ids
+                layer_remote_block_ids = remote_block_ids
+            else:
+                # If chunked, get the last block_window blocks
+                layer_local_block_ids = local_block_ids[-block_window:]
+                layer_remote_block_ids = remote_block_ids[-block_window:]
+            # Get descs ids for the layer.
+            layer_local_desc_ids = self._get_block_descs_ids(
+                dst_engine_id,
+                layer_local_block_ids,
+                layer_idx,
+            )
+            layer_remote_desc_ids = self._get_block_descs_ids(
+                self.engine_id,
+                layer_remote_block_ids,
+                layer_idx,
+                block_size_ratio=block_size_ratio,
+            )
+            local_descs_list.append(layer_local_desc_ids)
+            remote_descs_list.append(layer_remote_desc_ids)
+        local_block_descs_ids = np.concatenate(local_descs_list)
+        remote_block_descs_ids = np.concatenate(remote_descs_list)
+    assert len(local_block_descs_ids) == len(remote_block_descs_ids)
+    # Prepare transfer with Nixl.
+    handle = None
+    try:
+        handle = self.nixl_wrapper.make_prepped_xfer(
+            "READ",
+            local_xfer_side_handle,
+            local_block_descs_ids,
+            remote_xfer_side_handle,
+            remote_block_descs_ids,
+            notif_msg=notif_id,
+        )
+        # Begin async xfer.
+        self.nixl_wrapper.transfer(handle)
+        # Use handle to check completion in future step().
+        self._recving_transfers[request_id].append(handle)
+    except Exception as e:
+        # mark all (logical) blocks for this request as invalid
+        self._log_failure(
+            failure_type="transfer_setup_failed",
+            req_id=request_id,
+            msg="Marking blocks as invalid",
+            error=e,
+            dst_engine_id=dst_engine_id,
+            remote_rank=remote_rank,
+        )
+        if meta := self._recving_metadata.get(request_id):
+            self._invalid_block_ids.update(meta.local_block_ids)
+        self.xfer_stats.record_failed_transfer()
+        if handle is not None:
+            self.nixl_wrapper.release_xfer_handle(handle)
+        self._failed_recv_reqs.add(request_id)]]></code>
+        </function>
+      </file>
+      <file path="vllm_gaudi/v1/worker/hpu_input_batch.py" language="python">
+        <function name="add_request" kind="method">
+          <source line="236"/>
+          <receiver type="InputBatch"/>
+          <params>
+            <param name="request"/>
+            <param name="req_index"/>
+          </params>
+          <metrics complexity="21" lines="128"/>
+          <code><![CDATA[    def add_request(
+        self,
+        request: "CachedRequestState",
+        req_index: Optional[int] = None,
+    ) -> int:
+        if req_index is None:
+            req_index = self.num_reqs
+        assert req_index < self.max_num_reqs
+
+        req_id = request.req_id
+        if req_index == len(self._req_ids):
+            self._req_ids.append(req_id)
+            self.req_output_token_ids.append(request.output_token_ids)
+        else:
+            self._req_ids[req_index] = req_id
+            self.req_output_token_ids[req_index] = request.output_token_ids
+
+        self.req_id_to_index[req_id] = req_index
+
+        # Copy the prompt token ids and output token ids.
+        num_prompt_tokens = len(request.prompt_token_ids)
+        self.num_prompt_tokens[req_index] = num_prompt_tokens
+        self.token_ids_cpu[req_index, :num_prompt_tokens] = request.prompt_token_ids
+        start_idx = num_prompt_tokens
+        end_idx = start_idx + len(request.output_token_ids)
+        self.token_ids_cpu[req_index, start_idx:end_idx] = request.output_token_ids
+        #NOTE(kzawora): In non-preemption scenario,
+        # self.input_batch.num_prompt_tokens[batch_idx] == self.input_batch.num_tokens[batch_idx].
+        # In preemption scenario, we want num_prompt_tokens to also include the tokens emitted before preemption,
+        # as that is used as basis for recomputing prefill.
+        # This also assumes that preemption is complete and reduces num_computed_tokens to 0 and preempted sequences
+        # don't retain any originally used cache blocks.
+        if request.num_computed_tokens == 0:
+            self.num_prompt_tokens[req_index] = num_prompt_tokens + len(request.output_token_ids)
+
+        # Number of token ids in token_ids_cpu.
+        # NOTE(woosuk): This may include spec decode tokens.
+        self.num_tokens[req_index] = request.num_tokens
+        # Number of tokens without spec decode tokens.
+        self.num_tokens_no_spec[req_index] = request.num_tokens
+
+        self.num_computed_tokens_cpu[req_index] = request.num_computed_tokens
+        self.block_table.add_row(request.block_ids, req_index)
+
+        if sampling_params := request.sampling_params:
+            if sampling_params.sampling_type == SamplingType.GREEDY:
+                # Avoid later division by zero.
+                self.temperature_cpu[req_index] = -1.0
+                self.greedy_reqs.add(req_id)
+            else:
+                self.temperature_cpu[req_index] = sampling_params.temperature
+                self.random_reqs.add(req_id)
+
+            self.top_p_cpu[req_index] = sampling_params.top_p
+            if sampling_params.top_p < 1:
+                self.top_p_reqs.add(req_id)
+            top_k = sampling_params.top_k
+            if 0 < top_k < self.vocab_size:
+                self.top_k_reqs.add(req_id)
+            else:
+                top_k = self.vocab_size
+            self.top_k_cpu[req_index] = top_k
+            self.min_p_cpu[req_index] = sampling_params.min_p
+            self.frequency_penalties_cpu[req_index] = sampling_params.frequency_penalty
+            if sampling_params.min_p > _SAMPLING_EPS:
+                self.min_p_reqs.add(req_id)
+            if sampling_params.frequency_penalty != 0.0:
+                self.frequency_penalties_reqs.add(req_id)
+            self.presence_penalties_cpu[req_index] = sampling_params.presence_penalty
+            if sampling_params.presence_penalty != 0.0:
+                self.presence_penalties_reqs.add(req_id)
+            self.repetition_penalties_cpu[req_index] = sampling_params.repetition_penalty
+            if sampling_params.repetition_penalty != 1.0:
+                self.repetition_penalties_reqs.add(req_id)
+
+            # NOTE(woosuk): self.generators should not include the requests that
+            # do not have their own generator.
+            if request.generator is not None:
+                self.generators[req_index] = request.generator
+
+            if sampling_params.logprobs is not None:
+                self.num_logprobs[req_id] = sampling_params.logprobs
+            if sampling_params.prompt_logprobs is not None:
+                self.num_prompt_logprobs[req_id] = (sampling_params.prompt_logprobs)
+
+            if sampling_params.allowed_token_ids:
+                self.has_allowed_token_ids.add(req_id)
+                if self.allowed_token_ids_mask_cpu_tensor is None:
+                    # Lazy allocation for this tensor, which can be large.
+                    # False means we don't fill with -inf.
+                    self.allowed_token_ids_mask = torch.zeros(self.max_num_reqs,
+                                                              self.vocab_size,
+                                                              dtype=torch.bool,
+                                                              device=self.device)
+                    self.allowed_token_ids_mask_cpu_tensor = torch.zeros(self.max_num_reqs,
+                                                                         self.vocab_size,
+                                                                         dtype=torch.bool,
+                                                                         device="cpu")
+                self.allowed_token_ids_mask_cpu_tensor[req_index] = True
+                # False means we don't fill with -inf.
+                self.allowed_token_ids_mask_cpu_tensor[req_index][sampling_params.allowed_token_ids] = False
+            if sampling_params.bad_words_token_ids:
+                self.bad_words_token_ids[req_index] = sampling_params.bad_words_token_ids
+
+        elif pooling_params := request.pooling_params:
+            pooling_states = request.pooling_states
+            assert pooling_states is not None
+
+            self.pooling_params[req_id] = pooling_params
+            self.pooling_states[req_id] = pooling_states
+            self.logits_processing_needs_token_ids[req_index] = (pooling_params.requires_token_ids)
+        else:
+            raise NotImplementedError("Unrecognized request type")
+
+        # Add request lora ID
+        if request.lora_request:
+            lora_id = request.lora_request.lora_int_id
+            if lora_id not in self.lora_id_to_request_ids:
+                self.lora_id_to_request_ids[lora_id] = set()
+
+            self.request_lora_mapping[req_index] = lora_id
+            self.lora_id_to_request_ids[lora_id].add(request.req_id)
+            self.lora_id_to_lora_request[lora_id] = request.lora_request
+        else:
+            # No LoRA
+            self.request_lora_mapping[req_index] = 0
+        self._invalidate_prompt_token_ids_cache()
+        return req_index]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="expand_measurements" file="calibration/step-6-expand-measurements.py" line="202" resolved="false"/>
+        <to function="expand_measurements" file="calibration/step-6-expand-measurements.py" line="59"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="calibration/step-5-unify_measurements.py" line="317" resolved="false"/>
+        <to function="main" file="calibration/step-3-postprocess-measure.py" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self.input_batch.add_request" file="vllm_gaudi/v1/worker/hpu_model_runner.py" line="1368" resolved="false"/>
+        <to function="add_request" file="vllm_gaudi/v1/worker/hpu_input_batch.py" line="236"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="calibration/step-3-postprocess-measure.py" line="122" resolved="false"/>
+        <to function="main" file="calibration/step-3-postprocess-measure.py" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="self._load_env_from_defaults" file=".cd/entrypoints/entrypoint_main.py" line="174" resolved="false"/>
+        <to function="_load_env_from_defaults" file=".cd/entrypoints/entrypoint_main.py" line="31"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="unify_measurements" file="calibration/step-5-unify_measurements.py" line="302" resolved="false"/>
+        <to function="unify_measurements" file="calibration/step-5-unify_measurements.py" line="59"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="calibration/step-6-expand-measurements.py" line="213" resolved="false"/>
+        <to function="main" file="calibration/step-3-postprocess-measure.py" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="main" file="calibration/step-1-prepare-calibration-dataset.py" line="98" resolved="false"/>
+        <to function="main" file="calibration/step-3-postprocess-measure.py" line="72"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="unify_measurements" file="calibration/step-5-unify_measurements.py" line="293" resolved="false"/>
+        <to function="unify_measurements" file="calibration/step-5-unify_measurements.py" line="59"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="19" lines="107"/>
+          <code><![CDATA[func (c *LocalModelNamespaceCacheReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	c.Log.Info("Reconciling namespace-scoped localmodel", "name", req.Name, "namespace", req.Namespace)
+	configNamespace := inferenceServiceConfigNamespace()
+	isvcConfigMap, err := getInferenceServiceConfigMap(ctx, c.Clientset)
+	if err != nil {
+		c.Log.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", configNamespace)
+		return reconcile.Result{}, err
+	}
+	localModelConfig, err := v1beta1.NewLocalModelConfig(isvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get local model config")
+		return reconcile.Result{}, err
+	}
+
+	localModel := &v1alpha1.LocalModelNamespaceCache{}
+	if err := c.Get(ctx, req.NamespacedName, localModel); err != nil {
+		// Ignore not-found errors, we can get them on deleted requests.
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	// Shared-PVC mode takes a dedicated branch before any node-group resolution or per-node
+	// PV/PVC/LocalModelNode fan-out.
+	if localModel.Spec.SharedPVCMode() {
+		var consumers cacheConsumers
+		if localModel.DeletionTimestamp.IsZero() {
+			consumers, err = collectCacheConsumers(ctx, c.Client, c.Log, nil, localModel, c.llmInferenceServiceCRDUp)
+			if err != nil {
+				return reconcile.Result{}, err
+			}
+		}
+		return c.reconcileSharedPVC(ctx, localModel, isvcConfigMap, localModelConfig, consumers)
+	}
+
+	defaultNodeGroup := &v1alpha1.LocalModelNodeGroup{}
+	nodeGroups := map[string]*v1alpha1.LocalModelNodeGroup{}
+	for idx, nodeGroupName := range localModel.Spec.NodeGroups {
+		nodeGroup := &v1alpha1.LocalModelNodeGroup{}
+		nodeGroupNamespacedName := types.NamespacedName{Name: nodeGroupName}
+		if err := c.Get(ctx, nodeGroupNamespacedName, nodeGroup); err != nil {
+			return reconcile.Result{}, err
+		}
+		nodeGroups[nodeGroupName] = nodeGroup
+		if idx == 0 {
+			defaultNodeGroup = nodeGroup
+		}
+	}
+
+	// Step 1 - Checks if the CR is in the deletion process
+	if localModel.DeletionTimestamp.IsZero() {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer and update the object.
+		if !utils.Includes(localModel.Finalizers, NamespaceCacheFinalizerName) {
+			patch := client.MergeFrom(localModel.DeepCopy())
+			localModel.Finalizers = append(localModel.Finalizers, NamespaceCacheFinalizerName)
+			if err := c.Patch(ctx, localModel, patch); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	} else {
+		return DeleteModelFromNodes(ctx, c.Client, c.Clientset, c.Log, nil, localModel, nodeGroups)
+	}
+
+	consumers, err := collectCacheConsumers(ctx, c.Client, c.Log, nil, localModel, c.llmInferenceServiceCRDUp)
+	if err != nil {
+		return reconcile.Result{}, err
+	}
+	previousNamespaces := consumerNamespaces(localModel.Status)
+
+	// Step 2 - Adds this model to LocalModelNode resources in the node group
+	// Kept from failing the whole reconcile, but returned at the end so a failed cleanup of a
+	// deleted node's LocalModelNodes is retried instead of waiting for the next event.
+	localModelNodeErr := ReconcileLocalModelNode(ctx, c.Client, c.Log, nil, localModel, nodeGroups, consumers)
+	if localModelNodeErr != nil {
+		c.Log.Error(localModelNodeErr, "failed to reconcile LocalModelNode for namespace cache")
+	}
+
+	// Step 3 - Creates PV & PVC for model download (in jobNamespace, same as cluster-scoped)
+	for _, nodeGroup := range nodeGroups {
+		pvSpec := nodeGroup.Spec.PersistentVolumeSpec
+		pv := corev1.PersistentVolume{Spec: pvSpec, ObjectMeta: metav1.ObjectMeta{
+			Name: localModel.Name + "-" + nodeGroup.Name + "-" + localModel.Namespace + "-download",
+		}}
+		if err := CreatePV(ctx, c.Clientset, c.Scheme, c.Log, pv, nil, localModel); err != nil {
+			c.Log.Error(err, "Create PV err", "name", pv.Name)
+		}
+
+		pvc := corev1.PersistentVolumeClaim{
+			ObjectMeta: metav1.ObjectMeta{
+				Name: localModel.Name + "-" + nodeGroup.Name + "-" + localModel.Namespace + "-download",
+			},
+			Spec: nodeGroup.Spec.PersistentVolumeClaimSpec,
+		}
+		pvc.Spec.VolumeName = pv.Name
+
+		if err := CreatePVC(ctx, c.Clientset, c.Scheme, c.Log, pvc, localModelConfig.JobNamespace, nil, localModel); err != nil {
+			c.Log.Error(err, "Create PVC err", "name", pvc.Name)
+		}
+	}
+
+	if localModelConfig.DisableVolumeManagement {
+		return ctrl.Result{}, localModelNodeErr
+	}
+
+	// Step 4 - Creates PV & PVCs for ISVCs in the same namespace using this model
+	err = ReconcileForIsvcs(ctx, c.Client, c.Clientset, c.Scheme, c.Log, nil, localModel, nodeGroups, defaultNodeGroup, consumers, previousNamespaces)
+	return ctrl.Result{}, errors.Join(err, localModelNodeErr)
+}]]></code>
+        </function>
+        <function name="deletedCacheFuncNamespaceCache" kind="function">
+          <source line="283"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="obj" type="client.Object"/>
+          </params>
+          <metrics complexity="7"/>
+        </function>
+        <function name="SetupWithManager" kind="function">
+          <source line="334"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="16" lines="139"/>
+          <code><![CDATA[func (c *LocalModelNamespaceCacheReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	if c.APIReader == nil {
+		c.APIReader = mgr.GetAPIReader()
+	}
+	configNamespace := inferenceServiceConfigNamespace()
+	isvcConfigMap, err := getInferenceServiceConfigMap(context.Background(), c.Clientset)
+	if err != nil {
+		c.Log.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", configNamespace)
+		return err
+	}
+	localModelConfig, err := v1beta1.NewLocalModelConfig(isvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get local model config during controller manager setup")
+		return err
+	}
+
+	// Index for namespace-scoped models - index by name AND namespace label
+	if err := mgr.GetFieldIndexer().IndexField(context.Background(), &v1beta1.InferenceService{}, LocalModelNamespaceKey, func(rawObj client.Object) []string {
+		isvc := rawObj.(*v1beta1.InferenceService)
+		modelName, hasModel := isvc.GetLabels()[constants.LocalModelLabel]
+		modelNamespace, hasNamespace := isvc.GetLabels()[constants.LocalModelNamespaceLabel]
+		if hasModel && hasNamespace && isvc.Namespace == modelNamespace {
+			return []string{modelName}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	hasLLMISvcCRD, err := hasLLMInferenceServiceCRD(mgr)
+	if err != nil {
+		return err
+	}
+	c.llmInferenceServiceCRDUp = hasLLMISvcCRD
+	if hasLLMISvcCRD {
+		if err := mgr.GetFieldIndexer().IndexField(context.Background(), &v1alpha2.LLMInferenceService{}, LocalModelNamespaceKey, func(rawObj client.Object) []string {
+			llmSvc := rawObj.(*v1alpha2.LLMInferenceService)
+			return localmodelcache.LLMISVCNamespaceCacheNames(llmSvc.Namespace, llmSvc.Labels, llmSvc.Annotations)
+		}); err != nil {
+			return err
+		}
+	} else {
+		c.Log.Info("LLMInferenceService CRD not installed; skipping LocalModelNamespaceCache LLMInferenceService index and watch setup")
+	}
+
+	isvcPredicates := predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldNsLabel := e.ObjectOld.GetLabels()[constants.LocalModelNamespaceLabel]
+			newNsLabel := e.ObjectNew.GetLabels()[constants.LocalModelNamespaceLabel]
+			return oldNsLabel != newNsLabel
+		},
+		CreateFunc: func(e event.CreateEvent) bool {
+			if _, ok := e.Object.GetLabels()[constants.LocalModelNamespaceLabel]; !ok {
+				return false
+			}
+			return true
+		},
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			if _, ok := e.Object.GetLabels()[constants.LocalModelNamespaceLabel]; !ok {
+				return false
+			}
+			return true
+		},
+	}
+
+	nodePredicates := NodeReadyPredicate()
+
+	localModelNodePredicates := predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldNode := e.ObjectOld.(*v1alpha1.LocalModelNode)
+			newNode := e.ObjectNew.(*v1alpha1.LocalModelNode)
+			return !reflect.DeepEqual(oldNode.Status, newNode.Status)
+		},
+		CreateFunc: func(e event.CreateEvent) bool {
+			return false
+		},
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			return false
+		},
+		GenericFunc: func(e event.GenericEvent) bool {
+			return false
+		},
+	}
+
+	cacheDeletePredicates := predicate.Funcs{
+		CreateFunc:  func(event.CreateEvent) bool { return false },
+		UpdateFunc:  func(event.UpdateEvent) bool { return false },
+		DeleteFunc:  func(event.DeleteEvent) bool { return true },
+		GenericFunc: func(event.GenericEvent) bool { return false },
+	}
+
+	controllerBuilder := ctrl.NewControllerManagedBy(mgr).
+		For(&v1alpha1.LocalModelNamespaceCache{}).
+		Owns(&corev1.PersistentVolumeClaim{}, builder.OnlyMetadata).
+		// Shared-PVC import Jobs are owned by the cache, so their status changes trigger reconciliation.
+		Owns(&batchv1.Job{})
+
+	llmIsvcPredicates := predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			old := e.ObjectOld.(*v1alpha2.LLMInferenceService)
+			new := e.ObjectNew.(*v1alpha2.LLMInferenceService)
+			return !localmodelcache.CacheNamesEqual(
+				localmodelcache.LLMISVCNamespaceCacheNames(old.Namespace, old.Labels, old.Annotations),
+				localmodelcache.LLMISVCNamespaceCacheNames(new.Namespace, new.Labels, new.Annotations),
+			)
+		},
+		CreateFunc: func(e event.CreateEvent) bool {
+			llmSvc := e.Object.(*v1alpha2.LLMInferenceService)
+			return len(localmodelcache.LLMISVCNamespaceCacheNames(llmSvc.Namespace, llmSvc.Labels, llmSvc.Annotations)) > 0
+		},
+		DeleteFunc: func(e event.DeleteEvent) bool {
+			llmSvc := e.Object.(*v1alpha2.LLMInferenceService)
+			return len(localmodelcache.LLMISVCNamespaceCacheNames(llmSvc.Namespace, llmSvc.Labels, llmSvc.Annotations)) > 0
+		},
+	}
+
+	if !localModelConfig.DisableVolumeManagement {
+		controllerBuilder.Watches(&v1beta1.InferenceService{}, handler.EnqueueRequestsFromMapFunc(c.isvcFuncNamespaceCache), builder.WithPredicates(isvcPredicates))
+		if hasLLMISvcCRD {
+			controllerBuilder.Watches(&v1alpha2.LLMInferenceService{}, handler.EnqueueRequestsFromMapFunc(c.llmIsvcFuncNamespaceCache), builder.WithPredicates(llmIsvcPredicates))
+		}
+	}
+
+	c.setupNamespaceCacheConfigMapWatch(controllerBuilder)
+	// Setup hook (ODH: ownership watch on cache-owned NetworkPolicies; upstream no-op).
+	c.extendNamespaceCacheControllerSetup(controllerBuilder)
+	// nodeFuncNamespaceCache reads node groups on every Node event (once per
+	// cache, per node). Register the shared informer explicitly so those reads
+	// hit the cache instead of the API server under Node churn at scale.
+	if _, err := mgr.GetCache().GetInformer(context.Background(), &v1alpha1.LocalModelNodeGroup{}); err != nil {
+		return err
+	}
+	return controllerBuilder.
+		Watches(&v1alpha1.LocalModelNamespaceCache{}, handler.EnqueueRequestsFromMapFunc(c.deletedCacheFuncNamespaceCache), builder.WithPredicates(cacheDeletePredicates)).
+		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(c.nodeFuncNamespaceCache), builder.WithPredicates(nodePredicates)).
+		Watches(&v1alpha1.LocalModelNode{}, handler.EnqueueRequestsFromMapFunc(c.localmodelNodeFuncNamespaceCache), builder.WithPredicates(localModelNodePredicates)).
+		WatchesMetadata(&corev1.PersistentVolumeClaim{}, handler.EnqueueRequestsFromMapFunc(c.pvcFuncNamespaceCache)).
+		Complete(c)
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;trainedmodelcontroller.TrainedModelReconciler{&#10;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;v1beta1Controllers&quot;).WithName(&quot;TrainedModel&quot;),&#10;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;v1beta1Controllers&quot;}),&#10;&#9;&#9;ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="245" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="334"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmisvc.LLMISVCReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;Clientset:     clientSet,&#10;&#9;&#9;EventRecorder: llmEventBroadcaster.NewRecorder(scheme, corev1.EventSource{Component: &quot;LLMInferenceServiceController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/llmisvc/main.go" line="307" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="334"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;kernelcachecontroller.KernelCacheReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Reader: mgr.GetAPIReader(),&#10;&#9;&#9;Log:    ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;KernelCache&quot;),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="244" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodel/reconcilers/localmodelnamespacecache_reconciler.go" line="334"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,2067 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="opendatahub-io/odh-model-controller">
+      <commit sha="b2801b8e25cc49f2d6358d42e3e0ef14d8183003"/>
+    </repository>
+    <component>odh-model-controller</component>
+    <extracted>2026-12-26T05:25:10Z</extracted>
+    <layer name="upgrade"/>
+    <languages>
+      <language name="go"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <finding id="CGA-U02-001" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferencegraph_controller.go" line="89"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Named("serving-inferencegraph").
+		Complete at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Named("serving-inferencegraph").
+		Complete at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-002" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferencegraph_controller.go" line="89"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Named at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Named at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-003" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferencegraph_controller.go" line="89"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.InferenceGraph{}).
+		Owns at internal/controller/serving/inferencegraph_controller.go:89 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-004" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches(&amp;kservev1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by serving runtime: " + o.GetName())
+				inferenceServicesList := &amp;kservev1beta1.InferenceServiceList{}
+				opts := []client.ListOption{client.InNamespace(o.GetNamespace())}
+
+				// Todo: Get only Inference Services that are deploying on the specific serving runtime
+				err := r.Client.List(ctx, inferenceServicesList, opts...)
+				if err != nil {
+					logger.Info("Error getting list of inference services for namespace")
+					return []reconcile.Request{}
+				}
+
+				if len(inferenceServicesList.Items) == 0 {
+					logger.Info("No InferenceServices found for Serving Runtime: " + o.GetName())
+					return []reconcile.Request{}
+				}
+
+				reconcileRequests := make([]reconcile.Request, 0, len(inferenceServicesList.Items))
+				for _, inferenceService := range inferenceServicesList.Items {
+					reconcileRequests = append(reconcileRequests, reconcile.Request{
+						NamespacedName: types.NamespacedName{
+							Name:      inferenceService.Name,
+							Namespace: inferenceService.Namespace,
+						},
+					})
+				}
+				return reconcileRequests
+			})).
+		Watches(&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by Secret: " + o.GetName())
+				isvc := &amp;kservev1beta1.InferenceService{}
+				err := r.Client.Get(ctx, types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}, isvc)
+				if err != nil {
+					if apierrs.IsNotFound(err) {
+						return []reconcile.Request{}
+					}
+					logger.Error(err, "Error getting the inferenceService", "name", o.GetName())
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}},
+				}
+			})).
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches(&amp;kservev1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by serving runtime: " + o.GetName())
+				inferenceServicesList := &amp;kservev1beta1.InferenceServiceList{}
+				opts := []client.ListOption{client.InNamespace(o.GetNamespace())}
+
+				// Todo: Get only Inference Services that are deploying on the specific serving runtime
+				err := r.Client.List(ctx, inferenceServicesList, opts...)
+				if err != nil {
+					logger.Info("Error getting list of inference services for namespace")
+					return []reconcile.Request{}
+				}
+
+				if len(inferenceServicesList.Items) == 0 {
+					logger.Info("No InferenceServices found for Serving Runtime: " + o.GetName())
+					return []reconcile.Request{}
+				}
+
+				reconcileRequests := make([]reconcile.Request, 0, len(inferenceServicesList.Items))
+				for _, inferenceService := range inferenceServicesList.Items {
+					reconcileRequests = append(reconcileRequests, reconcile.Request{
+						NamespacedName: types.NamespacedName{
+							Name:      inferenceService.Name,
+							Namespace: inferenceService.Namespace,
+						},
+					})
+				}
+				return reconcileRequests
+			})).
+		Watches(&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by Secret: " + o.GetName())
+				isvc := &amp;kservev1beta1.InferenceService{}
+				err := r.Client.Get(ctx, types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}, isvc)
+				if err != nil {
+					if apierrs.IsNotFound(err) {
+						return []reconcile.Request{}
+					}
+					logger.Error(err, "Error getting the inferenceService", "name", o.GetName())
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}},
+				}
+			})).
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-005" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches(&amp;kservev1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by serving runtime: " + o.GetName())
+				inferenceServicesList := &amp;kservev1beta1.InferenceServiceList{}
+				opts := []client.ListOption{client.InNamespace(o.GetNamespace())}
+
+				// Todo: Get only Inference Services that are deploying on the specific serving runtime
+				err := r.Client.List(ctx, inferenceServicesList, opts...)
+				if err != nil {
+					logger.Info("Error getting list of inference services for namespace")
+					return []reconcile.Request{}
+				}
+
+				if len(inferenceServicesList.Items) == 0 {
+					logger.Info("No InferenceServices found for Serving Runtime: " + o.GetName())
+					return []reconcile.Request{}
+				}
+
+				reconcileRequests := make([]reconcile.Request, 0, len(inferenceServicesList.Items))
+				for _, inferenceService := range inferenceServicesList.Items {
+					reconcileRequests = append(reconcileRequests, reconcile.Request{
+						NamespacedName: types.NamespacedName{
+							Name:      inferenceService.Name,
+							Namespace: inferenceService.Namespace,
+						},
+					})
+				}
+				return reconcileRequests
+			})).
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches(&amp;kservev1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by serving runtime: " + o.GetName())
+				inferenceServicesList := &amp;kservev1beta1.InferenceServiceList{}
+				opts := []client.ListOption{client.InNamespace(o.GetNamespace())}
+
+				// Todo: Get only Inference Services that are deploying on the specific serving runtime
+				err := r.Client.List(ctx, inferenceServicesList, opts...)
+				if err != nil {
+					logger.Info("Error getting list of inference services for namespace")
+					return []reconcile.Request{}
+				}
+
+				if len(inferenceServicesList.Items) == 0 {
+					logger.Info("No InferenceServices found for Serving Runtime: " + o.GetName())
+					return []reconcile.Request{}
+				}
+
+				reconcileRequests := make([]reconcile.Request, 0, len(inferenceServicesList.Items))
+				for _, inferenceService := range inferenceServicesList.Items {
+					reconcileRequests = append(reconcileRequests, reconcile.Request{
+						NamespacedName: types.NamespacedName{
+							Name:      inferenceService.Name,
+							Namespace: inferenceService.Namespace,
+						},
+					})
+				}
+				return reconcileRequests
+			})).
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-006" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-007" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&amp;authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-008" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns(&amp;authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-009" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns(&amp;monitoringv1.PodMonitor{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-010" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns(&amp;monitoringv1.ServiceMonitor{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-011" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns(&amp;networkingv1.NetworkPolicy{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-012" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;authv1.ClusterRoleBinding{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-013" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&amp;corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-014" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns(&amp;corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-015" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&amp;corev1.Service{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-016" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns(&amp;corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-017" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns(&amp;routev1.Route{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-018" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns(&amp;corev1.Namespace{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-019" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns(&amp;kservev1alpha1.ServingRuntime{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-020" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="200"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;kservev1beta1.InferenceService{}).
+		Owns at internal/controller/serving/inferenceservice_controller.go:200 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-021" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/inferenceservice_controller.go" line="312"/>
+        <title>Pre-release API usage: kservev1beta1.SchemeGroupVersion.String at internal/controller/serving/inferenceservice_controller.go:312 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1beta1.SchemeGroupVersion.String at internal/controller/serving/inferenceservice_controller.go:312 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-022" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="187"/>
+        <title>Pre-release API usage: kuadrantv1beta1.GroupVersion.String at internal/controller/serving/llm/llm_inferenceservice_controller.go:187 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kuadrantv1beta1.GroupVersion.String at internal/controller/serving/llm/llm_inferenceservice_controller.go:187 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-023" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="193"/>
+        <title>Pre-release API usage: authorinooperatorv1beta1.GroupVersion.String at internal/controller/serving/llm/llm_inferenceservice_controller.go:193 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: authorinooperatorv1beta1.GroupVersion.String at internal/controller/serving/llm/llm_inferenceservice_controller.go:193 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-024" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="197"/>
+        <title>Pre-release API usage: kservev1alpha1.SchemeGroupVersion.String at internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go:197 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1alpha1.SchemeGroupVersion.String at internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go:197 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-025" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="658"/>
+        <title>Pre-release API usage: kservev1beta1.SchemeGroupVersion.String at internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go:658 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1beta1.SchemeGroupVersion.String at internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go:658 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-026" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/reconcilers/meta.go" line="38"/>
+        <title>Pre-release API usage: kservev1beta1.SchemeGroupVersion.WithKind at internal/controller/serving/reconcilers/meta.go:38 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1beta1.SchemeGroupVersion.WithKind at internal/controller/serving/reconcilers/meta.go:38 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-027" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches(&amp;corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+				if !r.monitoringThisNameSpace(o.GetName(), monitoringNs) {
+					return []reconcile.Request{}
+				}
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetName(),
+				}
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		// Watch for RoleBinding in monitoring enabled namespaces and select few others
+		Watches(&amp;k8srbacv1.RoleBinding{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+
+				_, odhManaged := o.GetLabels()["opendatahub.io/managed"]
+				if !odhManaged {
+					return []reconcile.Request{}
+				}
+				logger.Info("Reconcile event triggered by Rolebinding: " + o.GetName())
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetNamespace(),
+				}
+
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		Complete at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches(&amp;corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+				if !r.monitoringThisNameSpace(o.GetName(), monitoringNs) {
+					return []reconcile.Request{}
+				}
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetName(),
+				}
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		// Watch for RoleBinding in monitoring enabled namespaces and select few others
+		Watches(&amp;k8srbacv1.RoleBinding{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+
+				_, odhManaged := o.GetLabels()["opendatahub.io/managed"]
+				if !odhManaged {
+					return []reconcile.Request{}
+				}
+				logger.Info("Reconcile event triggered by Rolebinding: " + o.GetName())
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetNamespace(),
+				}
+
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		Complete at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-028" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches(&amp;corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+				if !r.monitoringThisNameSpace(o.GetName(), monitoringNs) {
+					return []reconcile.Request{}
+				}
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetName(),
+				}
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		// Watch for RoleBinding in monitoring enabled namespaces and select few others
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches(&amp;corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+				if !r.monitoringThisNameSpace(o.GetName(), monitoringNs) {
+					return []reconcile.Request{}
+				}
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetName(),
+				}
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		// Watch for RoleBinding in monitoring enabled namespaces and select few others
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-029" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches(
+			&amp;corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces &amp; a select few others
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-030" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&amp;k8srbacv1.RoleBinding{}).
+		Watches at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-031" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-032" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/serving/servingruntime_controller.go" line="417"/>
+        <title>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewControllerManagedBy(mgr).
+		For(&amp;servingv1alpha1.ServingRuntime{}).
+		Named at internal/controller/serving/servingruntime_controller.go:417 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-033" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/utils/init.go" line="32"/>
+        <title>Pre-release API usage: kservev1alpha1.AddToScheme at internal/controller/utils/init.go:32 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1alpha1.AddToScheme at internal/controller/utils/init.go:32 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-034" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/utils/init.go" line="34"/>
+        <title>Pre-release API usage: kservev1beta1.AddToScheme at internal/controller/utils/init.go:34 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kservev1beta1.AddToScheme at internal/controller/utils/init.go:34 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-035" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/utils/init.go" line="40"/>
+        <title>Pre-release API usage: kuadrantv1beta1.AddToScheme at internal/controller/utils/init.go:40 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: kuadrantv1beta1.AddToScheme at internal/controller/utils/init.go:40 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-036" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/controller/utils/init.go" line="41"/>
+        <title>Pre-release API usage: authorinooperatorv1beta1.AddToScheme at internal/controller/utils/init.go:41 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: authorinooperatorv1beta1.AddToScheme at internal/controller/utils/init.go:41 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-037" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha1/inferencegraph_webhook.go" line="41"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator(&amp;InferenceGraphCustomValidator{}).
+		WithDefaulter(&amp;InferenceGraphCustomDefaulter{client: mgr.GetClient()}).
+		Complete at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator(&amp;InferenceGraphCustomValidator{}).
+		WithDefaulter(&amp;InferenceGraphCustomDefaulter{client: mgr.GetClient()}).
+		Complete at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-038" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha1/inferencegraph_webhook.go" line="41"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator(&amp;InferenceGraphCustomValidator{}).
+		WithDefaulter at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator(&amp;InferenceGraphCustomValidator{}).
+		WithDefaulter at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-039" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha1/inferencegraph_webhook.go" line="41"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1alpha1.InferenceGraph{}).
+		WithValidator at internal/webhook/serving/v1alpha1/inferencegraph_webhook.go:41 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-040" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="190"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator(&amp;llmISVCValidatorV1alpha1{validator}).
+		WithDefaulter(&amp;llmISVCDefaulterV1alpha1{core}).
+		Complete at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator(&amp;llmISVCValidatorV1alpha1{validator}).
+		WithDefaulter(&amp;llmISVCDefaulterV1alpha1{core}).
+		Complete at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-041" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="190"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator(&amp;llmISVCValidatorV1alpha1{validator}).
+		WithDefaulter at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator(&amp;llmISVCValidatorV1alpha1{validator}).
+		WithDefaulter at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-042" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" line="190"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;kservev1alpha1.LLMInferenceService{}).
+		WithValidator at internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go:190 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-043" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="50"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator(&amp;InferenceServiceCustomValidator{client: mgr.GetClient(), apiReader: mgr.GetAPIReader()}).
+		WithDefaulter(&amp;InferenceServiceCustomDefaulter{
+			client:    mgr.GetClient(),
+			apiReader: mgr.GetAPIReader(),
+		}).
+		Complete at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator(&amp;InferenceServiceCustomValidator{client: mgr.GetClient(), apiReader: mgr.GetAPIReader()}).
+		WithDefaulter(&amp;InferenceServiceCustomDefaulter{
+			client:    mgr.GetClient(),
+			apiReader: mgr.GetAPIReader(),
+		}).
+		Complete at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-044" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="50"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator(&amp;InferenceServiceCustomValidator{client: mgr.GetClient(), apiReader: mgr.GetAPIReader()}).
+		WithDefaulter at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator(&amp;InferenceServiceCustomValidator{client: mgr.GetClient(), apiReader: mgr.GetAPIReader()}).
+		WithDefaulter at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <finding id="CGA-U02-045" domain="upgrade" severity="low" rule="CGA-U02">
+        <source file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="50"/>
+        <title>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</title>
+        <description>Pre-release API usage: ctrl.NewWebhookManagedBy(mgr, &amp;servingv1beta1.InferenceService{}).
+		WithValidator at internal/webhook/serving/v1beta1/inferenceservice_webhook.go:50 (v1alpha1/v1beta1 may change between versions)</description>
+      </finding>
+      <file path="internal/controller/core/suite_test.go" language="go">
+        <function name="convertToStructuredResource" kind="function">
+          <source line="205"/>
+          <params>
+            <param name="path" type="string"/>
+            <param name="out" type="k8sRuntime.Object"/>
+          </params>
+          <metrics complexity="2" lines="8"/>
+          <code><![CDATA[func convertToStructuredResource(path string, out k8sRuntime.Object) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+
+	return utils.ConvertToStructuredResource(data, out)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="internal/controller/serving/inferencegraph_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="88"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func (r *InferenceGraphReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&servingv1alpha1.InferenceGraph{}).
+		Owns(&networkingv1.NetworkPolicy{}).
+		Named("serving-inferencegraph").
+		Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/inferenceservice_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="199"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="setupLog" type="logr.Logger"/>
+          </params>
+          <metrics complexity="9" lines="85"/>
+          <code><![CDATA[func (r *InferenceServiceReconciler) SetupWithManager(mgr ctrl.Manager, setupLog logr.Logger) error {
+	builder := ctrl.NewControllerManagedBy(mgr).
+		For(&kservev1beta1.InferenceService{}).
+		Owns(&kservev1alpha1.ServingRuntime{}).
+		Owns(&corev1.Namespace{}).
+		Owns(&routev1.Route{}).
+		Owns(&corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&corev1.Service{}).
+		Owns(&corev1.ConfigMap{}, ctrlbuilder.OnlyMetadata).
+		Owns(&corev1.Secret{}, ctrlbuilder.MatchEveryOwner).
+		Owns(&authv1.ClusterRoleBinding{}).
+		Owns(&networkingv1.NetworkPolicy{}).
+		Owns(&monitoringv1.ServiceMonitor{}).
+		Owns(&monitoringv1.PodMonitor{}).
+		Owns(&authv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Owns(&authv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate)).
+		Named("inferenceservice").
+		Watches(&kservev1alpha1.ServingRuntime{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by serving runtime: " + o.GetName())
+				inferenceServicesList := &kservev1beta1.InferenceServiceList{}
+				opts := []client.ListOption{client.InNamespace(o.GetNamespace())}
+
+				// Todo: Get only Inference Services that are deploying on the specific serving runtime
+				err := r.Client.List(ctx, inferenceServicesList, opts...)
+				if err != nil {
+					logger.Info("Error getting list of inference services for namespace")
+					return []reconcile.Request{}
+				}
+
+				if len(inferenceServicesList.Items) == 0 {
+					logger.Info("No InferenceServices found for Serving Runtime: " + o.GetName())
+					return []reconcile.Request{}
+				}
+
+				reconcileRequests := make([]reconcile.Request, 0, len(inferenceServicesList.Items))
+				for _, inferenceService := range inferenceServicesList.Items {
+					reconcileRequests = append(reconcileRequests, reconcile.Request{
+						NamespacedName: types.NamespacedName{
+							Name:      inferenceService.Name,
+							Namespace: inferenceService.Namespace,
+						},
+					})
+				}
+				return reconcileRequests
+			})).
+		Watches(&corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+				logger := log.FromContext(ctx)
+				logger.Info("Reconcile event triggered by Secret: " + o.GetName())
+				isvc := &kservev1beta1.InferenceService{}
+				err := r.Client.Get(ctx, types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}, isvc)
+				if err != nil {
+					if apierrs.IsNotFound(err) {
+						return []reconcile.Request{}
+					}
+					logger.Error(err, "Error getting the inferenceService", "name", o.GetName())
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: types.NamespacedName{Name: o.GetName(), Namespace: o.GetNamespace()}},
+				}
+			})).
+		Watches(&kservev1alpha1.InferenceGraph{},
+			handler.EnqueueRequestsFromMapFunc(r.inferenceGraphInferenceServiceRequests))
+
+	isKedaTriggerAuthenticationAvailable, err := utils.IsCrdAvailable(mgr.GetConfig(), kedaapi.GroupVersion.String(), "TriggerAuthentication")
+	if err != nil {
+		setupLog.V(1).Error(err, "could not determine if TriggerAuthentication CRD is available")
+		return err
+	}
+	if isKedaTriggerAuthenticationAvailable {
+		builder.Owns(&kedaapi.TriggerAuthentication{},
+			ctrlbuilder.MatchEveryOwner,
+			ctrlbuilder.WithPredicates(reconcilers.KedaLabelPredicate),
+		)
+	}
+
+	return builder.Complete(r)
+}]]></code>
+        </function>
+        <function name="inferenceGraphInferenceServiceRequests" kind="function">
+          <source line="288"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="o" type="client.Object"/>
+          </params>
+          <metrics complexity="14" lines="53"/>
+          <code><![CDATA[func (r *InferenceServiceReconciler) inferenceGraphInferenceServiceRequests(ctx context.Context, o client.Object) []reconcile.Request {
+	graph, ok := o.(*kservev1alpha1.InferenceGraph)
+	if !ok || graph == nil {
+		return nil
+	}
+
+	names := make(map[string]struct{})
+	urls := make(map[string]struct{})
+	for _, router := range graph.Spec.Nodes {
+		for _, step := range router.Steps {
+			if step.ServiceName != "" {
+				names[step.ServiceName] = struct{}{}
+			} else if step.ServiceURL != "" {
+				urls[step.ServiceURL] = struct{}{}
+			}
+		}
+	}
+	if len(urls) > 0 {
+		services := &corev1.ServiceList{}
+		if err := r.List(ctx, services, client.InNamespace(graph.Namespace)); err != nil {
+			log.FromContext(ctx).Error(err, "Unable to resolve graph URL targets", "graph", client.ObjectKeyFromObject(graph))
+		} else {
+			for _, service := range services.Items {
+				owner := metav1.GetControllerOf(&service)
+				if owner == nil || owner.APIVersion != kservev1beta1.SchemeGroupVersion.String() || owner.Kind != constants.InferenceServiceKind {
+					continue
+				}
+				for targetURL := range urls {
+					ports, err := reconcilers.GraphServiceURLPorts(targetURL, graph.Namespace, []corev1.Service{service})
+					if err == nil && len(ports) > 0 {
+						// Enqueuing is not authorization: policy reconciliation checks
+						// the current ISVC UID before admitting any graph traffic.
+						names[owner.Name] = struct{}{}
+					}
+				}
+			}
+		}
+	}
+
+	serviceNames := make([]string, 0, len(names))
+	for name := range names {
+		serviceNames = append(serviceNames, name)
+	}
+	sort.Strings(serviceNames)
+
+	requests := make([]reconcile.Request, 0, len(serviceNames))
+	for _, name := range serviceNames {
+		requests = append(requests, reconcile.Request{NamespacedName: types.NamespacedName{
+			Name: name, Namespace: graph.Namespace,
+		}})
+	}
+	return requests
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/llm/llm_inferenceservice_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="158"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+            <param name="setupLog" type="logr.Logger"/>
+          </params>
+          <metrics complexity="5" lines="52"/>
+          <code><![CDATA[func (r *LLMInferenceServiceReconciler) SetupWithManager(mgr ctrl.Manager, setupLog logr.Logger) error {
+	b := ctrl.NewControllerManagedBy(mgr).
+		For(&kservev1alpha2.LLMInferenceService{}).
+		Owns(&corev1.ServiceAccount{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(parentreconcilers.KedaLabelPredicate)).
+		Owns(&corev1.Secret{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(parentreconcilers.KedaLabelPredicate)).
+		Owns(&rbacv1.Role{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(parentreconcilers.KedaLabelPredicate)).
+		Owns(&rbacv1.RoleBinding{}, ctrlbuilder.MatchEveryOwner, ctrlbuilder.WithPredicates(parentreconcilers.KedaLabelPredicate)).
+		Named("llminferenceservice")
+
+	setupLog.Info("Setting up LLMInferenceService controller")
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), kuadrantv1.GroupVersion.String(), "AuthPolicy"); err != nil {
+		setupLog.Error(err, "Failed to check CRD availability for AuthPolicy")
+	} else if ok {
+		b = b.Watches(&kuadrantv1.AuthPolicy{},
+			r.enqueueOnAuthPolicyChange(),
+			ctrlbuilder.WithPredicates(predicate.Funcs{
+				CreateFunc: func(e event.CreateEvent) bool {
+					return false
+				},
+				UpdateFunc: func(e event.UpdateEvent) bool {
+					return utils.IsManagedByOpenDataHub(e.ObjectNew)
+				},
+				DeleteFunc: func(e event.DeleteEvent) bool {
+					return utils.IsManagedByOpenDataHub(e.Object)
+				},
+			}))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), kuadrantv1beta1.GroupVersion.String(), "Kuadrant"); err != nil {
+		setupLog.Error(err, "Failed to check CRD availability for Kuadrant")
+	} else if ok {
+		b = b.Watches(&kuadrantv1beta1.Kuadrant{}, r.globalResync(setupLog))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), authorinooperatorv1beta1.GroupVersion.String(), "Authorino"); err != nil {
+		setupLog.Error(err, "Failed to check CRD availability for Authorino")
+	} else if ok {
+		b = b.Watches(&authorinooperatorv1beta1.Authorino{}, r.globalResync(setupLog))
+	}
+
+	if ok, err := utils.IsCrdAvailable(mgr.GetConfig(), kedaapi.GroupVersion.String(), "TriggerAuthentication"); err != nil {
+		setupLog.V(1).Error(err, "could not determine if TriggerAuthentication CRD is available")
+	} else if ok {
+		b = b.Owns(&kedaapi.TriggerAuthentication{},
+			ctrlbuilder.MatchEveryOwner,
+			ctrlbuilder.WithPredicates(parentreconcilers.KedaLabelPredicate),
+		)
+	}
+
+	return b.Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" language="go">
+        <function name="isOwnedByInferenceGraph" kind="function">
+          <source line="195"/>
+          <params>
+            <param name="policy" type="*networkingv1.NetworkPolicy"/>
+            <param name="graph" type="*kservev1alpha1.InferenceGraph"/>
+          </params>
+          <metrics complexity="4" lines="15"/>
+          <code><![CDATA[func isOwnedByInferenceGraph(policy *networkingv1.NetworkPolicy, graph *kservev1alpha1.InferenceGraph) bool {
+	for _, ref := range policy.OwnerReferences {
+		if ref.APIVersion != kservev1alpha1.SchemeGroupVersion.String() ||
+			ref.Kind != "InferenceGraph" ||
+			ref.Name != graph.Name ||
+			ref.Controller == nil ||
+			!*ref.Controller {
+			continue
+		}
+		if ref.UID == graph.UID {
+			return true
+		}
+	}
+	return false
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" language="go">
+        <function name="isInferenceServiceOwnerReference" kind="function">
+          <source line="657"/>
+          <params>
+            <param name="ref" type="metav1.OwnerReference"/>
+          </params>
+          <metrics complexity="4" lines="4"/>
+          <code><![CDATA[func isInferenceServiceOwnerReference(ref metav1.OwnerReference) bool {
+	return ref.APIVersion == kservev1beta1.SchemeGroupVersion.String() &&
+		ref.Kind == constants.InferenceServiceKind && ref.Controller != nil && *ref.Controller
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/reconcilers/meta.go" language="go">
+        <function name="AsIsvcOwnerRef" kind="function">
+          <source line="37"/>
+          <params>
+            <param name="isvc" type="*kservev1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func AsIsvcOwnerRef(isvc *kservev1beta1.InferenceService) metav1.OwnerReference {
+	return AsOwnerRef(isvc, kservev1beta1.SchemeGroupVersion.WithKind("InferenceService"))
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/serving/servingruntime_controller.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="416"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="4" lines="56"/>
+          <code><![CDATA[func (r *ServingRuntimeReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&servingv1alpha1.ServingRuntime{}).
+		Named("servingruntime").
+		Owns(&k8srbacv1.RoleBinding{}).
+		Watches(
+			&corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				if !utils.IsRayTLSSecret(o.GetName()) {
+					return []reconcile.Request{}
+				}
+
+				return []reconcile.Request{
+					{NamespacedName: client.ObjectKey{
+						Name:      o.GetName(),
+						Namespace: o.GetNamespace(),
+					}},
+				}
+			}),
+		).
+		// Watch for changes to monitoring enabled namespaces & a select few others
+		Watches(&corev1.Namespace{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				monitoringNs := os.Getenv("MONITORING_NAMESPACE")
+				if !r.monitoringThisNameSpace(o.GetName(), monitoringNs) {
+					return []reconcile.Request{}
+				}
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetName(),
+				}
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		// Watch for RoleBinding in monitoring enabled namespaces and select few others
+		Watches(&k8srbacv1.RoleBinding{},
+			handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+				logger := log.FromContext(ctx)
+
+				_, odhManaged := o.GetLabels()["opendatahub.io/managed"]
+				if !odhManaged {
+					return []reconcile.Request{}
+				}
+				logger.Info("Reconcile event triggered by Rolebinding: " + o.GetName())
+
+				namespacedName := types.NamespacedName{
+					Name:      o.GetName(),
+					Namespace: o.GetNamespace(),
+				}
+
+				reconcileRequests := append([]reconcile.Request{}, reconcile.Request{NamespacedName: namespacedName})
+				return reconcileRequests
+			})).
+		Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/controller/utils/converter.go" language="go">
+        <function name="ConvertToStructuredResource" kind="function">
+          <source line="10"/>
+          <params>
+            <param name="yamlContent" type="[]byte"/>
+            <param name="out" type="runtime.Object"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func ConvertToStructuredResource(yamlContent []byte, out runtime.Object) error {
+	s := runtime.NewScheme()
+	RegisterSchemes(s)
+	decode := serializer.NewCodecFactory(s).UniversalDeserializer().Decode
+	_, _, err := decode(yamlContent, nil, out)
+	return err
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertToUnstructuredResource" kind="function">
+          <source line="18"/>
+          <params>
+            <param name="yamlContent" type="[]byte"/>
+            <param name="out" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="1" lines="3"/>
+          <code><![CDATA[func ConvertToUnstructuredResource(yamlContent []byte, out *unstructured.Unstructured) error {
+	return yaml.Unmarshal(yamlContent, &out.Object)
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <file path="internal/controller/utils/init.go" language="go">
+        <function name="RegisterSchemes" kind="function">
+          <source line="28"/>
+          <params>
+            <param name="s" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="23"/>
+          <code><![CDATA[func RegisterSchemes(s *runtime.Scheme) {
+
+	utilruntime.Must(clientgoscheme.AddToScheme(s))
+
+	utilruntime.Must(kservev1alpha1.AddToScheme(s))
+	utilruntime.Must(kservev1alpha2.AddToScheme(s))
+	utilruntime.Must(kservev1beta1.AddToScheme(s))
+	utilruntime.Must(corev1.AddToScheme(s))
+	utilruntime.Must(routev1.AddToScheme(s))
+	utilruntime.Must(authv1.AddToScheme(s))
+	utilruntime.Must(monitoringv1.AddToScheme(s))
+	utilruntime.Must(kuadrantv1.AddToScheme(s))
+	utilruntime.Must(kuadrantv1beta1.AddToScheme(s))
+	utilruntime.Must(authorinooperatorv1beta1.AddToScheme(s))
+	utilruntime.Must(nimv1.SchemeBuilder.AddToScheme(s))
+	utilruntime.Must(templatev1.AddToScheme(s))
+	utilruntime.Must(kedaapi.AddToScheme(s))
+	utilruntime.Must(gatewayapiv1.Install(s))
+	utilruntime.Must(istioclientv1alpha3.AddToScheme(s))
+	utilruntime.Must(ocpconfigv1.AddToScheme(s))
+
+	// +kubebuilder:scaffold:scheme
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/v1alpha1/inferencegraph_webhook.go" language="go">
+        <function name="SetupInferenceGraphWebhookWithManager" kind="function">
+          <source line="40"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="6"/>
+          <code><![CDATA[func SetupInferenceGraphWebhookWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewWebhookManagedBy(mgr, &servingv1alpha1.InferenceGraph{}).
+		WithValidator(&InferenceGraphCustomValidator{}).
+		WithDefaulter(&InferenceGraphCustomDefaulter{client: mgr.GetClient()}).
+		Complete()
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/v1alpha2/llminferenceservice_webhook.go" language="go">
+        <function name="SetupLLMInferenceServiceWebhookWithManager" kind="function">
+          <source line="178"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2" lines="17"/>
+          <code><![CDATA[func SetupLLMInferenceServiceWebhookWithManager(mgr ctrl.Manager) error {
+	core := &LLMInferenceServiceCustomDefaulter{
+		client:    mgr.GetClient(),
+		apiReader: mgr.GetAPIReader(),
+	}
+	validator := &LLMInferenceServiceCustomValidator{apiReader: mgr.GetAPIReader()}
+	if err := ctrl.NewWebhookManagedBy(mgr, &kservev1alpha2.LLMInferenceService{}).
+		WithValidator(&llmISVCValidatorV1alpha2{validator}).
+		WithDefaulter(&llmISVCDefaulterV1alpha2{core}).
+		Complete(); err != nil {
+		return err
+	}
+	return ctrl.NewWebhookManagedBy(mgr, &kservev1alpha1.LLMInferenceService{}).
+		WithValidator(&llmISVCValidatorV1alpha1{validator}).
+		WithDefaulter(&llmISVCDefaulterV1alpha1{core}).
+		Complete()
+}]]></code>
+        </function>
+      </file>
+      <file path="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" language="go">
+        <function name="SetupInferenceServiceWebhookWithManager" kind="function">
+          <source line="49"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="1" lines="9"/>
+          <code><![CDATA[func SetupInferenceServiceWebhookWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewWebhookManagedBy(mgr, &servingv1beta1.InferenceService{}).
+		WithValidator(&InferenceServiceCustomValidator{client: mgr.GetClient(), apiReader: mgr.GetAPIReader()}).
+		WithDefaulter(&InferenceServiceCustomDefaulter{
+			client:    mgr.GetClient(),
+			apiReader: mgr.GetAPIReader(),
+		}).
+		Complete()
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetEventRecorder(&quot;OpenDataHubModelController&quot;),&#10;&#9;).SetupWithManager" file="cmd/main.go" line="419" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/kserve_isvc_keda_reconciler.go" line="75" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/servingruntime_controller_test.go" line="43" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="194" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/controller/nim/suite_test.go" line="82" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="SetupInferenceServiceWebhookWithManager" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="123" resolved="false"/>
+        <to function="SetupInferenceServiceWebhookWithManager" file="internal/webhook/serving/v1beta1/inferenceservice_webhook.go" line="49"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="143" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/controller/nim/handlers/suite_test.go" line="83" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_graph_mapping_test.go" line="80" resolved="false"/>
+        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="124" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controllerutils.RegisterSchemes" file="internal/controller/serving/reconcilers/kserve_metrics_servicemonitor_reconciler_test.go" line="42" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="39" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controllerutils.RegisterSchemes" file="internal/controller/serving/reconcilers/kserve_raw_route_reconciler_test.go" line="47" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="103" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="66" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="71" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RegisterSchemes" file="internal/controller/utils/suite_test.go" line="46" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controllerutils.RegisterSchemes" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler_test.go" line="45" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceGraphReconciler(mgr).SetupWithManager" file="internal/controller/serving/suite_test.go" line="164" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceGraphReconciler(mgr).SetupWithManager" file="internal/controller/serving/suite_test.go" line="164" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceGraphReconciler(mgr).SetupWithManager" file="internal/controller/serving/suite_test.go" line="164" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/webhook/nim/v1/webhook_suite_test.go" line="108" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controllerutils.RegisterSchemes" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler_test.go" line="69" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="169" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="cmd/main.go" line="79" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/webhook/core/v1/pod_webhook_test.go" line="51" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller_test.go" line="920" resolved="false"/>
+        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="servingcontroller.NewInferenceGraphReconciler(mgr).SetupWithManager" file="cmd/main.go" line="381" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="165" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconcilers.AsIsvcOwnerRef" file="internal/controller/serving/keda_fixtures_test.go" line="186" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="190" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceServiceReconciler(&#10;&#9;&#9;ctrl.Log.WithName(&quot;setup&quot;),&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;true,&#10;&#9;&#9;false,&#10;&#9;&#9;&quot;&quot;,&#10;&#9;).SetupWithManager" file="internal/controller/serving/suite_test.go" line="147" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceServiceReconciler(&#10;&#9;&#9;ctrl.Log.WithName(&quot;setup&quot;),&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;true,&#10;&#9;&#9;false,&#10;&#9;&#9;&quot;&quot;,&#10;&#9;).SetupWithManager" file="internal/controller/serving/suite_test.go" line="147" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="NewInferenceServiceReconciler(&#10;&#9;&#9;ctrl.Log.WithName(&quot;setup&quot;),&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;true,&#10;&#9;&#9;false,&#10;&#9;&#9;&quot;&quot;,&#10;&#9;).SetupWithManager" file="internal/controller/serving/suite_test.go" line="147" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="120" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RegisterSchemes" file="internal/controller/utils/converter.go" line="12" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="71" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="RegisterSchemes" file="internal/controller/utils/nim_test.go" line="20" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;&#9;Recorder: fakeRecorder,&#10;&#9;&#9;}).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="59" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/webhook/serving/v1beta1/inferenceservice_webhook_test.go" line="35" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isInferenceServiceOwnerReference" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="635" resolved="false"/>
+        <to function="isInferenceServiceOwnerReference" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="657"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="99" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="128" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="122" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;servingcontroller.ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="406" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="133" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/controller/serving/suite_test.go" line="112" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="163" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(servingcontroller.NewInferenceServiceReconciler(&#10;&#9;&#9;setupLog,&#10;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;mgr.GetAPIReader(),&#10;&#9;&#9;enableMRInferenceServiceReconcile,&#10;&#9;&#9;getEnvAsBool(&quot;MR_SKIP_TLS_VERIFY&quot;, false),&#10;&#9;&#9;cfg.BearerToken)).SetupWithManager" file="cmd/main.go" line="370" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/main.go" line="432" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="llmcontroller.NewLLMInferenceServiceReconciler(&#10;&#9;&#9;&#9;mgr.GetClient(),&#10;&#9;&#9;&#9;mgr.GetScheme(),&#10;&#9;&#9;&#9;fakeRecorder,&#10;&#9;&#9;).SetupWithManager" file="internal/controller/serving/llm/fixture/envtest.go" line="51" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/kserve_isvc_keda_reconciler.go" line="59" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.ConfigMapReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="392" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="91" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="57" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="165" resolved="false"/>
+        <to function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmcontroller.GridInferenceProviderReconciler{&#10;&#9;&#9;Client: mgr.GetClient(), APIReader: mgr.GetAPIReader(),&#10;&#9;&#9;Recorder: mgr.GetEventRecorder(&quot;GridInferenceProvider&quot;),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="413" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="65" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="183" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="76" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="104" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="watcher.SetupWithManager" file="cmd/main.go" line="176" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isInferenceServiceOwnerReference" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="650" resolved="false"/>
+        <to function="isInferenceServiceOwnerReference" file="internal/controller/serving/reconcilers/kserve_raw_networkpolicy_reconciler.go" line="657"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/configmap_controller_test.go" line="97" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconcilers.AsIsvcOwnerRef" file="internal/controller/serving/keda_fixtures_test.go" line="248" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="148" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconcilers.AsIsvcOwnerRef" file="internal/controller/serving/keda_fixtures_test.go" line="225" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/webhook/serving/v1beta1/webhook_suite_test.go" line="98" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="71" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller_test.go" line="921" resolved="false"/>
+        <to function="inferenceGraphInferenceServiceRequests" file="internal/controller/serving/inferenceservice_controller.go" line="288"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconcilers.AsIsvcOwnerRef" file="internal/controller/serving/keda_fixtures_test.go" line="164" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="43" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/kserve_isvc_keda_reconciler.go" line="63" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="87" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.RegisterSchemes" file="internal/controller/core/suite_test.go" line="121" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="internal/controller/serving/suite_test.go" line="158" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="internal/controller/serving/suite_test.go" line="158" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;ServingRuntimeReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="internal/controller/serving/suite_test.go" line="158" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="157" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="76" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/inferenceservice_controller_test.go" line="138" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="testutils.ConvertToStructuredResource" file="internal/controller/serving/servingruntime_controller_test.go" line="51" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="controllerutils.RegisterSchemes" file="internal/controller/serving/inferenceservice_finalizer_test.go" line="45" resolved="false"/>
+        <to function="RegisterSchemes" file="internal/controller/utils/init.go" line="28"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="SetupInferenceGraphWebhookWithManager" file="internal/webhook/serving/v1alpha1/webhook_suite_test.go" line="129" resolved="false"/>
+        <to function="SetupInferenceGraphWebhookWithManager" file="internal/webhook/serving/v1alpha1/inferencegraph_webhook.go" line="40"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="utils.ConvertToStructuredResource" file="internal/controller/core/suite_test.go" line="211" resolved="false"/>
+        <to function="ConvertToStructuredResource" file="internal/controller/utils/converter.go" line="10"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler_test.go" line="114" resolved="false"/>
+        <to function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="153" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="67" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconcilers.AsIsvcOwnerRef" file="internal/controller/serving/keda_fixtures_test.go" line="205" resolved="false"/>
+        <to function="AsIsvcOwnerRef" file="internal/controller/serving/reconcilers/meta.go" line="37"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="86" resolved="false"/>
+        <to function="isOwnedByInferenceGraph" file="internal/controller/serving/reconcilers/kserve_raw_inferencegraph_networkpolicy_reconciler.go" line="195"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;nim.AccountReconciler{&#10;&#9;&#9;Client:         mgr.GetClient(),&#10;&#9;&#9;Scheme:         mgr.GetScheme(),&#10;&#9;&#9;KClient:        kubeClient,&#10;&#9;&#9;TemplateClient: templateClient,&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="454" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.PodReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="399" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferencegraph_controller.go" line="88"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/inferenceservice_controller.go" line="199"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/llm/llm_inferenceservice_controller.go" line="158"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;corecontroller.SecretReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Scheme: mgr.GetScheme(),&#10;&#9;}).SetupWithManager" file="cmd/main.go" line="385" resolved="false"/>
+        <to function="SetupWithManager" file="internal/controller/serving/servingruntime_controller.go" line="416"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="convertToStructuredResource" file="internal/controller/core/secret_controller_test.go" line="201" resolved="false"/>
+        <to function="convertToStructuredResource" file="internal/controller/core/suite_test.go" line="205"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

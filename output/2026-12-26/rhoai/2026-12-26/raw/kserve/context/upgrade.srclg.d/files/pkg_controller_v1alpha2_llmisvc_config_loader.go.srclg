@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha2/llmisvc/config_loader.go" language="go">
+        <function name="toConfig" kind="function">
+          <source line="312"/>
+          <params>
+            <param name="isvcConfigMap" type="*corev1.ConfigMap"/>
+          </params>
+          <metrics complexity="9" lines="44"/>
+          <code><![CDATA[func toConfig(isvcConfigMap *corev1.ConfigMap) (*Config, error) {
+	ingressConfig, errConvert := v1beta1.NewIngressConfig(isvcConfigMap)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to convert InferenceServiceConfigMap to IngressConfig: %w", errConvert)
+	}
+	ingressConfig.LLMInferenceServiceTLSMinVersion = strings.TrimSpace(ingressConfig.LLMInferenceServiceTLSMinVersion)
+	ingressConfig.LLMInferenceServiceTLSCipherSuites = normalizeCipherSuites(ingressConfig.LLMInferenceServiceTLSCipherSuites)
+	ingressConfig.LLMInferenceServiceEPPMaxRequestBodySize = strings.TrimSpace(ingressConfig.LLMInferenceServiceEPPMaxRequestBodySize)
+	if err := kservetls.Validate(ingressConfig.LLMInferenceServiceTLSMinVersion, ingressConfig.LLMInferenceServiceTLSCipherSuites); err != nil {
+		return nil, fmt.Errorf("invalid LLMInferenceService TLS configuration: %w", err)
+	}
+	if err := validateEPPMaxRequestBodySize(ingressConfig.LLMInferenceServiceEPPMaxRequestBodySize); err != nil {
+		return nil, fmt.Errorf("invalid LLMInferenceServiceEPPMaxRequestBodySize: %w", err)
+	}
+
+	storageInitializerConfig, errConvert := v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to convert InferenceServiceConfigMap to StorageInitializerConfig: %w", errConvert)
+	}
+
+	credentialConfig, errConvert := credentials.GetCredentialConfig(isvcConfigMap)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to convert InferenceServiceConfigMap to CredentialConfig: %w", errConvert)
+	}
+
+	schedulerConfig, errConvert := NewSchedulerConfig(isvcConfigMap)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to parse scheduler config: %w", errConvert)
+	}
+
+	config, errConvert := NewConfig(ingressConfig, storageInitializerConfig, &credentialConfig, schedulerConfig)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to convert TLS cipher suites for OpenSSL: %w", errConvert)
+	}
+
+	llmISVCConfig, errConvert := NewLLMISVCConfig(isvcConfigMap)
+	if errConvert != nil {
+		return nil, fmt.Errorf("failed to parse %s config: %w", llmISVCConfigMapKey, errConvert)
+	}
+	config.FeatureGates = llmISVCConfig.FeatureGates
+	config.MonitoringNamespace = llmISVCConfig.MonitoringNamespace
+
+	return config, nil
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="309" resolved="false"/>
+        <to function="toConfig" file="pkg/controller/v1alpha2/llmisvc/config_loader.go" line="312"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

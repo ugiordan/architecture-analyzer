@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha2/llmisvc/scheduler.go" language="go">
+        <function name="WithMigrateTokenProcessorConfig" kind="function">
+          <source line="1051"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="u" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="9" lines="41"/>
+          <code><![CDATA[func WithMigrateTokenProcessorConfig(ctx context.Context, u *unstructured.Unstructured) error {
+	val, found, err := unstructured.NestedFieldNoCopy(u.Object, "plugins")
+	if err != nil || !found {
+		return err
+	}
+	plugins, ok := val.([]interface{})
+	if !ok {
+		return nil
+	}
+
+	for _, plugin := range plugins {
+		pluginMap, ok := plugin.(map[string]interface{})
+		if !ok || pluginMap["type"] != precisePrefixCacheScorerPlugin {
+			continue
+		}
+
+		// Skip if tokenProcessorConfig already exists at the top level
+		if _, exists, _ := unstructured.NestedFieldNoCopy(pluginMap, "parameters", "tokenProcessorConfig"); exists {
+			log.FromContext(ctx).V(2).Info("tokenProcessorConfig already at top-level parameters, skipping migration")
+			continue
+		}
+
+		// Check if tokenProcessorConfig exists inside indexerConfig (old location)
+		tpc, found, err := unstructured.NestedFieldCopy(pluginMap, "parameters", "indexerConfig", "tokenProcessorConfig")
+		if err != nil {
+			log.FromContext(ctx).Error(err, "Failed to read tokenProcessorConfig from indexerConfig")
+			continue
+		}
+		if !found {
+			continue
+		}
+
+		log.FromContext(ctx).Info("Migrating tokenProcessorConfig from indexerConfig to top-level plugin parameters")
+		// Move to top-level parameters
+		if err := unstructured.SetNestedField(pluginMap, tpc, "parameters", "tokenProcessorConfig"); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="WithMigrateBlockSizeToBlockSizeTokens" kind="function">
+          <source line="1099"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="u" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="9" lines="41"/>
+          <code><![CDATA[func WithMigrateBlockSizeToBlockSizeTokens(ctx context.Context, u *unstructured.Unstructured) error {
+	val, found, err := unstructured.NestedFieldNoCopy(u.Object, "plugins")
+	if err != nil || !found {
+		return err
+	}
+	plugins, ok := val.([]interface{})
+	if !ok {
+		return nil
+	}
+
+	for _, plugin := range plugins {
+		pluginMap, ok := plugin.(map[string]interface{})
+		if !ok || pluginMap["type"] != prefixCacheScorerPlugin {
+			continue
+		}
+
+		// Skip if blockSizeTokens already exists
+		if _, exists, _ := unstructured.NestedFieldNoCopy(pluginMap, "parameters", "blockSizeTokens"); exists {
+			log.FromContext(ctx).V(2).Info("blockSizeTokens already set, skipping migration from deprecated blockSize")
+			continue
+		}
+
+		// Check if deprecated blockSize exists
+		bs, found, err := unstructured.NestedFieldNoCopy(pluginMap, "parameters", "blockSize")
+		if err != nil {
+			log.FromContext(ctx).Error(err, "Failed to read blockSize from plugin parameters")
+			continue
+		}
+		if !found {
+			continue
+		}
+
+		log.FromContext(ctx).Info("Migrating deprecated blockSize to blockSizeTokens for prefix-cache-scorer plugin", "blockSize", bs)
+		// Copy blockSize value to blockSizeTokens
+		if err := unstructured.SetNestedField(pluginMap, bs, "parameters", "blockSizeTokens"); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="WithMigrateDisaggProfileParams" kind="function">
+          <source line="1302"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="u" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="24" lines="128"/>
+          <code><![CDATA[func WithMigrateDisaggProfileParams(ctx context.Context, u *unstructured.Unstructured) error {
+	val, found, err := unstructured.NestedFieldNoCopy(u.Object, "plugins")
+	if err != nil || !found {
+		return err
+	}
+	plugins, ok := val.([]interface{})
+	if !ok {
+		return nil
+	}
+
+	type deciderPluginEntry struct {
+		pluginType string
+		params     map[string]interface{}
+	}
+	var deciderPluginsToInject []deciderPluginEntry
+	handlerIdx := -1 // index of the first handler; deciders must be declared before it
+
+	for i, plugin := range plugins {
+		pluginMap, ok := plugin.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		pluginType, _ := pluginMap["type"].(string)
+		if pluginType != "disagg-profile-handler" && pluginType != "pd-profile-handler" {
+			continue
+		}
+		if handlerIdx == -1 {
+			handlerIdx = i
+		}
+
+		// Already migrated -- nothing to do.
+		if _, exists, _ := unstructured.NestedFieldNoCopy(pluginMap, "parameters", "deciders"); exists {
+			log.FromContext(ctx).V(2).Info("deciders map already present, skipping disagg-profile-handler migration")
+			continue
+		}
+
+		// Path A: deciderPluginName → deciders map. Also strips threshold if co-present.
+		deciderName, deciderFound, err := unstructured.NestedString(pluginMap, "parameters", "deciderPluginName")
+		if err != nil {
+			return err
+		}
+		if deciderFound {
+			log.FromContext(ctx).Info("Migrating deciderPluginName to deciders map for disagg-profile-handler", "deciderPluginName", deciderName)
+			deciders := map[string]interface{}{
+				"prefill": deciderName,
+			}
+			if err := unstructured.SetNestedField(pluginMap, deciders, "parameters", "deciders"); err != nil {
+				return err
+			}
+			unstructured.RemoveNestedField(pluginMap, "parameters", "deciderPluginName")
+			unstructured.RemoveNestedField(pluginMap, "parameters", "threshold")
+			continue
+		}
+
+		thresholdVal, thresholdFound, _ := unstructured.NestedFieldNoCopy(pluginMap, "parameters", "threshold")
+		if !thresholdFound {
+			continue
+		}
+
+		if fmt.Sprintf("%v", thresholdVal) == "0" {
+			// Path B: threshold == 0 → always-disagg-pd-decider.
+			log.FromContext(ctx).Info("Migrating threshold:0 to always-disagg-pd-decider for disagg-profile-handler")
+			deciders := map[string]interface{}{
+				"prefill": "always-disagg-pd-decider",
+			}
+			if err := unstructured.SetNestedField(pluginMap, deciders, "parameters", "deciders"); err != nil {
+				return err
+			}
+			unstructured.RemoveNestedField(pluginMap, "parameters", "threshold")
+			deciderPluginsToInject = append(deciderPluginsToInject, deciderPluginEntry{pluginType: "always-disagg-pd-decider"})
+		} else {
+			// Path C: threshold > 0 → prefix-based-pd-decider with nonCachedTokens.
+			nonCachedTokens := thresholdToNonCachedTokens(thresholdVal)
+			log.FromContext(ctx).Info(
+				"Migrating non-zero threshold to prefix-based-pd-decider: "+
+					"nonCachedTokens = ceil(threshold/4) is an approximation based on ~4:1 char-to-token ratio; "+
+					"the original v0.6 threshold was never properly tuned — review nonCachedTokens for your workload",
+				"threshold", thresholdVal,
+				"nonCachedTokens", nonCachedTokens,
+			)
+			deciders := map[string]interface{}{
+				"prefill": "prefix-based-pd-decider",
+			}
+			if err := unstructured.SetNestedField(pluginMap, deciders, "parameters", "deciders"); err != nil {
+				return err
+			}
+			unstructured.RemoveNestedField(pluginMap, "parameters", "threshold")
+			deciderPluginsToInject = append(deciderPluginsToInject, deciderPluginEntry{
+				pluginType: "prefix-based-pd-decider",
+				params:     map[string]interface{}{"nonCachedTokens": nonCachedTokens},
+			})
+		}
+	}
+
+	// Ensure each decider plugin entry exists in the top-level plugins list.
+	// Deciders must appear before the handler that references them because the
+	// GIE loader registers plugins in list order; the handler will fail with
+	// "plugin not found" if its decider has not been registered yet.
+	inserted := 0
+	for _, d := range deciderPluginsToInject {
+		alreadyExists := false
+		for _, p := range plugins {
+			if pm, ok := p.(map[string]interface{}); ok && pm["type"] == d.pluginType {
+				alreadyExists = true
+				break
+			}
+		}
+		if !alreadyExists {
+			entry := map[string]interface{}{"type": d.pluginType}
+			if d.params != nil {
+				entry["parameters"] = d.params
+			}
+			idx := handlerIdx + inserted
+			plugins = append(plugins, nil)
+			copy(plugins[idx+1:], plugins[idx:])
+			plugins[idx] = entry
+			inserted++
+		}
+	}
+
+	if len(deciderPluginsToInject) > 0 {
+		if err := unstructured.SetNestedSlice(u.Object, plugins, "plugins"); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="migrateLegacyPoolGroup" kind="function">
+          <source line="1878"/>
+          <params>
+            <param name="spec" type="*v1alpha2.LLMInferenceServiceSpec"/>
+          </params>
+          <metrics complexity="6"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="migratePodSpecPoolGroup" kind="function">
+          <source line="1907"/>
+          <params>
+            <param name="podSpec" type="**corev1.PodSpec"/>
+            <param name="matches" type="func(name string) bool"/>
+          </params>
+          <metrics complexity="9" lines="31"/>
+          <code><![CDATA[func migratePodSpecPoolGroup(podSpec **corev1.PodSpec, matches func(name string) bool) bool {
+	if *podSpec == nil {
+		return false
+	}
+	updated := (*podSpec).DeepCopy()
+	changed := false
+	for _, containers := range [][]corev1.Container{updated.InitContainers, updated.Containers} {
+		for i := range containers {
+			c := &containers[i]
+			if !matches(c.Name) {
+				continue
+			}
+			argv, ok := rewriteLegacyPoolGroup(slices.Concat(c.Command, c.Args))
+			if !ok {
+				continue
+			}
+			n := len(c.Command)
+			if !slices.Equal(argv[:n], c.Command) {
+				c.Command = argv[:n:n]
+			}
+			if !slices.Equal(argv[n:], c.Args) {
+				c.Args = argv[n:]
+			}
+			changed = true
+		}
+	}
+	if changed {
+		*podSpec = updated
+	}
+	return changed
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="withMigrateLLMDAPIVersion" kind="function">
+          <source line="2145"/>
+          <params>
+            <param name="_" type="context.Context"/>
+            <param name="u" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="2"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="migrateProducerParams" kind="function">
+          <source line="2242"/>
+          <params>
+            <param name="oldPlugin" type="map[string]interface{}"/>
+          </params>
+          <metrics complexity="11" lines="37"/>
+          <code><![CDATA[func migrateProducerParams(oldPlugin map[string]interface{}) map[string]interface{} {
+	params, ok := oldPlugin["parameters"].(map[string]interface{})
+	if !ok || len(params) == 0 {
+		return nil
+	}
+
+	migrated := make(map[string]interface{}, len(params))
+
+	for k, v := range params {
+		if k == "indexerConfig" {
+			if ic, ok := v.(map[string]interface{}); ok {
+				cleaned := make(map[string]interface{}, len(ic))
+				for ik, iv := range ic {
+					if ik == "tokenizersPoolConfig" {
+						continue
+					}
+					if ik == "tokenProcessorConfig" {
+						if _, exists := params["tokenProcessorConfig"]; !exists {
+							migrated["tokenProcessorConfig"] = iv
+						}
+						continue
+					}
+					cleaned[ik] = iv
+				}
+				if len(cleaned) > 0 {
+					migrated[k] = cleaned
+				}
+			}
+			continue
+		}
+		migrated[k] = v
+	}
+	if len(migrated) == 0 {
+		return nil
+	}
+	return migrated
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="withMigrateDisaggProfileHandler" kind="function">
+          <source line="2480"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="u" type="*unstructured.Unstructured"/>
+          </params>
+          <metrics complexity="3"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="migratePodSpecPoolGroup" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="1894" resolved="false"/>
+        <to function="migratePodSpecPoolGroup" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="1907"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="migratePodSpecPoolGroup" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="1897" resolved="false"/>
+        <to function="migratePodSpecPoolGroup" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="1907"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

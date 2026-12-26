@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go" language="go">
+        <function name="captureOwnerReference" kind="function">
+          <source line="405"/>
+          <params>
+            <param name="capture" type="*v1alpha1.KernelCacheCapture"/>
+          </params>
+          <metrics complexity="1"/>
+        </function>
+        <function name="SetupWithManager" kind="function">
+          <source line="538"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="9" lines="50"/>
+          <code><![CDATA[func (r *KernelCacheCaptureControllerReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	var err error
+	r.hasLLM, err = hasLLMInferenceServiceCRD(mgr)
+	if err != nil {
+		return err
+	}
+	if r.OperatorNamespace == "" || r.OperatorServiceAccount == "" {
+		return errors.New("kernelcache capture identity requires operator identity")
+	}
+	if r.Reader == nil {
+		r.Reader = mgr.GetAPIReader()
+	}
+	// Capture identities are bootstrapped when an MCV Pod is created. Later Pod
+	// updates must not recreate identities after terminal capture cleanup.
+	podCreatePredicate := predicate.Funcs{
+		CreateFunc: func(e event.CreateEvent) bool {
+			pod, ok := e.Object.(*corev1.Pod)
+			return ok && isMCVCapturePod(pod)
+		},
+		UpdateFunc:  func(event.UpdateEvent) bool { return false },
+		DeleteFunc:  func(event.DeleteEvent) bool { return false },
+		GenericFunc: func(event.GenericEvent) bool { return false },
+	}
+	b := ctrl.NewControllerManagedBy(mgr).Named("kernelcache-capture").
+		For(&v1beta1.InferenceService{}).
+		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(r.captureConfigRequests), builder.WithPredicates(predicate.NewPredicateFuncs(isInferenceServiceConfigMap))).
+		Watches(&rbacv1.RoleBinding{}, handler.EnqueueRequestsFromMapFunc(r.tokenRequesterBindingRequests), builder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
+			switch obj.GetName() {
+			case reporter.TokenRequesterRole,
+				registryauth.ControllerPushRoleBindingName,
+				registryauth.ControllerPullRoleBindingName:
+				return true
+			default:
+				return false
+			}
+		}))).
+		Watches(&corev1.Pod{}, handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
+			pod, ok := obj.(*corev1.Pod)
+			if !ok || !isMCVCapturePod(pod) {
+				return nil
+			}
+			return []reconcile.Request{{NamespacedName: client.ObjectKeyFromObject(obj)}}
+		}), builder.WithPredicates(podCreatePredicate))
+	if r.hasLLM {
+		b = b.Watches(&v1alpha2.LLMInferenceService{}, handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
+			return []reconcile.Request{{NamespacedName: client.ObjectKey{Namespace: obj.GetNamespace(), Name: obj.GetName()}}}
+		}))
+	}
+	return b.Complete(r)
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;trainedmodelcontroller.TrainedModelReconciler{&#10;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;v1beta1Controllers&quot;).WithName(&quot;TrainedModel&quot;),&#10;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;v1beta1Controllers&quot;}),&#10;&#9;&#9;ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="245" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go" line="538"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmisvc.LLMISVCReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;Clientset:     clientSet,&#10;&#9;&#9;EventRecorder: llmEventBroadcaster.NewRecorder(scheme, corev1.EventSource{Component: &quot;LLMInferenceServiceController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/llmisvc/main.go" line="307" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go" line="538"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;kernelcachecontroller.KernelCacheReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Reader: mgr.GetAPIReader(),&#10;&#9;&#9;Log:    ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;KernelCache&quot;),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="244" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go" line="538"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

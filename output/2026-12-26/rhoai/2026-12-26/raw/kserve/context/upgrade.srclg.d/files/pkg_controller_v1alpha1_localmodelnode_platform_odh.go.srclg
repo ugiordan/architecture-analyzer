@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha1/localmodelnode/platform_odh.go" language="go">
+        <function name="ensureModelRootFolderExistsAndIsWritable" kind="function">
+          <source line="419"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="19" lines="100"/>
+          <code><![CDATA[func (c *LocalModelNodeReconciler) ensureModelRootFolderExistsAndIsWritable(ctx context.Context,
+) (*ensureModelRootFolderResult, error) {
+	needsPermFix := false
+
+	// Create model root folder — tolerate permission errors
+	if err := fsHelper.ensureModelRootFolderExists(); err != nil {
+		if os.IsPermission(err) {
+			c.Log.Info("Model root folder not writable, need permission fix", "path", modelsRootFolder, "error", err)
+			needsPermFix = true
+		} else {
+			return nil, fmt.Errorf("failed to ensure model root folder: %w", err)
+		}
+	}
+
+	// Check existing subdirectories for permission issues — a download job or prior
+	// agent run may have created subdirectories with different ownership (e.g.
+	// root:root), leaving them inaccessible to the current agent UID.
+	if !needsPermFix && isModelRootWritable() {
+		entries, readErr := os.ReadDir(modelsRootFolder)
+		if readErr != nil && os.IsPermission(readErr) {
+			needsPermFix = true
+		} else if readErr == nil {
+			for _, entry := range entries {
+				if !entry.IsDir() {
+					continue
+				}
+				subdir := filepath.Join(modelsRootFolder, entry.Name())
+				if _, err := os.ReadDir(subdir); err != nil {
+					if os.IsPermission(err) {
+						c.Log.Info("Subdirectory has permission issues", "path", subdir, "error", err)
+						needsPermFix = true
+						break
+					}
+					// Non-permission error (e.g. the entry was removed between listing the
+					// parent and this read): log and skip rather than probing the SELinux
+					// label of a path that may no longer exist.
+					c.Log.Info("Skipping unreadable subdirectory", "path", subdir, "error", err)
+					continue
+				}
+				// A folder carrying MCS categories (i.e. not the shared level) is unreadable from
+				// a consuming namespace whose category set does not dominate it — the download job
+				// writes files at the job namespace's MCS, so the agent (same MCS) reads fine and
+				// marks NodeDownloaded, but a serving pod in another namespace is denied. Relabel
+				// to the shared level. This also self-heals caches downloaded before this fix.
+				categorized, mcsErr := folderHasNonSharedMCS(subdir)
+				if mcsErr != nil || categorized {
+					// Bound retries. A folder that can never reach the shared level (read-only
+					// mount, a filesystem that rejects the relabel, or a persistent xattr read
+					// error) must not recreate a privileged relabel job every reconcile once the
+					// prior job's TTL expires. launchPermissionFixJob's dedupe only holds while a
+					// job object exists — it does not survive the TTL GC — so it is not a loop
+					// guard on its own. After the cap, give up on this folder and surface an error.
+					if relabelAttemptCount(subdir) >= maxRelabelAttempts {
+						c.Log.Error(mcsErr, "Giving up on SELinux relabel after repeated attempts; manual intervention required",
+							"path", subdir, "attempts", maxRelabelAttempts, "categorized", categorized)
+						continue
+					}
+					recordRelabelAttempt(subdir)
+					if mcsErr != nil {
+						c.Log.Info("Could not read SELinux label, relabeling conservatively", "path", subdir, "error", mcsErr)
+					} else {
+						c.Log.Info("Subdirectory carries non-shared MCS categories, needs relabel", "path", subdir)
+					}
+					needsPermFix = true
+					break
+				}
+				// Folder is at the shared level — clear any prior failed-attempt count.
+				resetRelabelAttempts(subdir)
+			}
+		}
+		if !needsPermFix {
+			return &ensureModelRootFolderResult{Continue: true}, nil
+		}
+	}
+
+	c.Log.Info("Launching permission fix job", "path", modelsRootFolder)
+
+	// Load OpenShift config for permission fix image
+	openshiftConfig, err := v1beta1.NewOpenShiftConfig(c.IsvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get OpenShift config")
+		return nil, err
+	}
+
+	permissionFixImage := openshiftConfig.ModelcachePermissionFixImage
+	if permissionFixImage == "" {
+		return nil, errors.New("modelcachePermissionFixImage not configured in inferenceservice-config")
+	}
+	// Fetch the LocalModelNode to set as owner of the permission fix job
+	lmn := &v1alpha1.LocalModelNode{}
+	if err := c.Get(ctx, types.NamespacedName{Name: nodeName}, lmn); err != nil {
+		return nil, fmt.Errorf("failed to get LocalModelNode for owner reference: %w", err)
+	}
+
+	if err := c.launchPermissionFixJob(ctx, permissionFixImage, lmn); err != nil {
+		c.Log.Error(err, "Failed to launch permission fix job")
+		return nil, err
+	}
+	return &ensureModelRootFolderResult{Result: ctrl.Result{RequeueAfter: 10 * time.Second}}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

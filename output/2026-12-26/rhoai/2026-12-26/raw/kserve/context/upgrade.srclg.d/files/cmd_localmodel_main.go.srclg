@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="cmd/localmodel/main.go" language="go">
+        <function name="main" kind="function">
+          <source line="104"/>
+          <metrics complexity="25" lines="211"/>
+          <code><![CDATA[func main() {
+	options := GetOptions()
+	if options.logFormat == oteljson.FormatOTelJSON {
+		oteljson.Apply(&options.zapOpts, "kserve-localmodel-controller", os.Stdout)
+	}
+	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&options.zapOpts)))
+
+	// Get a config to talk to the apiserver
+	setupLog.Info("Setting up client for manager")
+	cfg, err := config.GetConfig()
+	if err != nil {
+		setupLog.Error(err, "unable to set up client config")
+		os.Exit(1)
+	}
+
+	// Setup clientset to directly talk to the api server
+	clientSet, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		setupLog.Error(err, "unable to create clientSet")
+		os.Exit(1)
+	}
+
+	tlsOpts, err := resolveTLS(context.Background(), cfg, options.tlsMinVersion, options.tlsCipherSuites)
+	if err != nil {
+		setupLog.Error(err, "unable to resolve TLS configuration")
+		os.Exit(1)
+	}
+
+	// Create a new Cmd to provide shared dependencies and start components
+	setupLog.Info("Setting up manager")
+	// Cache policies resolve custom resource types while the manager is created.
+	scheme := runtime.NewScheme()
+	setupLog.Info("Setting up controller schemes")
+	if err := kservescheme.AddControllerAPIs(scheme); err != nil {
+		setupLog.Error(err, "unable to add controller APIs to scheme")
+		os.Exit(1)
+	}
+	if err := kservescheme.AddDistroAPIs(scheme); err != nil {
+		setupLog.Error(err, "unable to add distro APIs to scheme")
+		os.Exit(1)
+	}
+	cacheOptions := localmodelcontroller.NewCacheOptions()
+	for object, options := range modelCacheConfigMapCacheOptions().ByObject {
+		cacheOptions.ByObject[object] = options
+	}
+	metricsServerOptions, err := kservemetrics.ConfigureServerOptions(metricsserver.Options{
+		BindAddress:   options.metricsAddr,
+		SecureServing: options.metricsSecure,
+		CertDir:       options.metricsCertPath,
+		TLSOpts:       tlsOpts,
+	})
+	if err != nil {
+		setupLog.Error(err, "unable to configure metrics server")
+		os.Exit(1)
+	}
+
+	mgrOpts := manager.Options{
+		Scheme:  scheme,
+		Metrics: metricsServerOptions,
+		WebhookServer: webhook.NewServer(webhook.Options{
+			Port:    options.webhookPort,
+			TLSOpts: tlsOpts,
+		}),
+		LeaderElection:         options.enableLeaderElection,
+		LeaderElectionID:       LeaderLockName,
+		HealthProbeBindAddress: options.probeAddr,
+		Cache:                  cacheOptions,
+		Client:                 localmodelcontroller.NewClientOptions(),
+	}
+	if err := manageropts.Apply(&mgrOpts, localmodelcontroller.PlatformOptions(cfg)...); err != nil {
+		setupLog.Error(err, "unable to apply platform manager options")
+		os.Exit(1)
+	}
+	mgr, err := manager.New(cfg, mgrOpts)
+	if err != nil {
+		setupLog.Error(err, "unable to set up overall controller manager")
+		os.Exit(1)
+	}
+
+	setupLog.Info("Registering Components.")
+
+	// Setup LocalModel controller
+	localModelEventBroadcaster := record.NewBroadcaster()
+	setupLog.Info("Setting up v1alpha1 LocalModel controller")
+	localModelEventBroadcaster.StartRecordingToSink(&typedcorev1.EventSinkImpl{Interface: clientSet.CoreV1().Events("")})
+	if err = (&localmodelcontroller.LocalModelReconciler{
+		Client:    mgr.GetClient(),
+		Clientset: clientSet,
+		Log:       ctrl.Log.WithName("v1alpha1Controllers").WithName("LocalModel"),
+		Scheme:    mgr.GetScheme(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "LocalModel")
+		os.Exit(1)
+	}
+
+	// Setup LocalModelNamespaceCache controller
+	setupLog.Info("Setting up v1alpha1 LocalModelNamespaceCache controller")
+	if err = (&localmodelcontroller.LocalModelNamespaceCacheReconciler{
+		Client:    mgr.GetClient(),
+		Clientset: clientSet,
+		Log:       ctrl.Log.WithName("v1alpha1Controllers").WithName("LocalModelNamespaceCache"),
+		Scheme:    mgr.GetScheme(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "LocalModelNamespaceCache")
+		os.Exit(1)
+	}
+
+	// Setup KernelCache capture identity and status controllers.
+	setupLog.Info("Setting up v1alpha1 KernelCache capture controller")
+	if err = (&kernelcachecontroller.KernelCacheCaptureControllerReconciler{
+		Client:                 mgr.GetClient(),
+		Clientset:              clientSet,
+		Reader:                 mgr.GetAPIReader(),
+		OperatorNamespace:      constants.KServeNamespace,
+		OperatorServiceAccount: "kserve-localmodel-controller-manager",
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "KernelCacheCapture")
+		os.Exit(1)
+	}
+	if err = (&kernelcachecontroller.KernelCacheCaptureReconciler{
+		Client: mgr.GetClient(),
+		Reader: mgr.GetAPIReader(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "KernelCacheCapture")
+		os.Exit(1)
+	}
+
+	// Setup KernelCacheNode lifecycle controller.
+	setupLog.Info("Setting up v1alpha1 KernelCacheNode controller")
+	if err = (&kernelcachecontroller.KernelCacheNodeReconciler{
+		Client: mgr.GetClient(),
+		Reader: mgr.GetAPIReader(),
+		Log:    ctrl.Log.WithName("v1alpha1Controllers").WithName("KernelCacheNode"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "KernelCacheNode")
+		os.Exit(1)
+	}
+
+	// Setup KernelCache preparation and aggregation controller.
+	setupLog.Info("Setting up v1alpha1 KernelCache controller")
+	if err = (&kernelcachecontroller.KernelCacheReconciler{
+		Client: mgr.GetClient(),
+		Reader: mgr.GetAPIReader(),
+		Log:    ctrl.Log.WithName("v1alpha1Controllers").WithName("KernelCache"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "KernelCache")
+		os.Exit(1)
+	}
+	if err := setupDistroControllers(mgr); err != nil {
+		setupLog.Error(err, "unable to create distro controllers")
+		os.Exit(1)
+	}
+
+	// Setup webhook
+	setupLog.Info("setting up webhook server")
+	// Validation checks status references even after a consumer loses its cache
+	// label, so it must not read through the filtered consumer informer.
+	validationClient, err := client.New(cfg, client.Options{Scheme: mgr.GetScheme()})
+	if err != nil {
+		setupLog.Error(err, "unable to create validation client")
+		os.Exit(1)
+	}
+	if err = ctrl.NewWebhookManagedBy(mgr, &v1alpha1.LocalModelCache{}).
+		WithValidator(&localmodelwebhook.LocalModelCacheValidator{Client: validationClient}).
+		Complete(); err != nil {
+		setupLog.Error(err, "unable to create webhook", "webhook", "LocalModelCache")
+		os.Exit(1)
+	}
+
+	if err = ctrl.NewWebhookManagedBy(mgr, &v1alpha1.LocalModelNamespaceCache{}).
+		WithValidator(&localmodelnamespacecachewebhook.LocalModelNamespaceCacheValidator{Client: validationClient}).
+		Complete(); err != nil {
+		setupLog.Error(err, "unable to create webhook", "webhook", "LocalModelNamespaceCache")
+		os.Exit(1)
+	}
+
+	setupLog.Info("registering KernelCache pod mutating webhook")
+	mgr.GetWebhookServer().Register("/mutate-kernelcache-pods", &webhook.Admission{
+		Handler: &kernelcachewebhook.PodMutator{
+			Client:    mgr.GetClient(),
+			Reader:    mgr.GetAPIReader(),
+			Clientset: clientSet,
+			Decoder:   admission.NewDecoder(mgr.GetScheme()),
+		},
+	})
+	mgr.GetWebhookServer().Register("/validate-kernelcachecapture-status", &webhook.Admission{
+		Handler: &kernelcachewebhook.CaptureStatusValidator{
+			Decoder: admission.NewDecoder(mgr.GetScheme()),
+		},
+	})
+
+	if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to set up health check")
+		os.Exit(1)
+	}
+	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+		setupLog.Error(err, "unable to set up ready check")
+		os.Exit(1)
+	}
+
+	// Start the Cmd
+	setupLog.Info("Starting the Cmd.")
+	startCtx, err := setupDistroStartup(signals.SetupSignalHandler(), mgr)
+	if err != nil {
+		setupLog.Error(err, "Failed to set up distro startup; profile changes will not trigger a restart")
+	}
+	if err := mgr.Start(startCtx); err != nil {
+		setupLog.Error(err, "unable to run the manager")
+		os.Exit(1)
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/apis/gie/v1alpha2pool/inferencepool_conversion.go" language="go">
+        <function name="ConvertTo" kind="function">
+          <source line="33"/>
+          <params>
+            <param name="dst" type="*v1.InferencePool"/>
+          </params>
+          <metrics complexity="6"/>
+          <meta domain="upgrade" key="conversion" value="true"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="ConvertFrom" kind="function">
+          <source line="66"/>
+          <params>
+            <param name="src" type="*v1.InferencePool"/>
+          </params>
+          <metrics complexity="7"/>
+          <meta domain="upgrade" key="conversion" value="true"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertStatusToV1" kind="function">
+          <source line="101"/>
+          <params>
+            <param name="src" type="*InferencePoolStatus"/>
+          </params>
+          <metrics complexity="9" lines="37"/>
+          <code><![CDATA[func convertStatusToV1(src *InferencePoolStatus) (*v1.InferencePoolStatus, error) {
+	if src == nil {
+		return nil, errors.New("src cannot be nil")
+	}
+	if len(src.Parents) == 0 {
+		return &v1.InferencePoolStatus{}, nil
+	}
+	out := &v1.InferencePoolStatus{
+		Parents: make([]v1.ParentStatus, 0, len(src.Parents)),
+	}
+	for _, p := range src.Parents {
+		if isV1Alpha2DefaultParent(p) {
+			continue
+		}
+		ps := v1.ParentStatus{
+			ParentRef:  toV1ParentRef(p.GatewayRef),
+			Conditions: nil,
+		}
+		for _, c := range p.Conditions {
+			if isV1Alpha2DefaultCondition(c) {
+				continue
+			}
+			cc := c
+			if cc.Type == string(v1.InferencePoolConditionAccepted) {
+				cc.Reason = mapAcceptedReasonToV1(cc.Reason)
+			}
+			ps.Conditions = append(ps.Conditions, cc)
+		}
+
+		out.Parents = append(out.Parents, ps)
+	}
+
+	if len(out.Parents) == 0 {
+		return &v1.InferencePoolStatus{}, nil
+	}
+	return out, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertStatusFromV1" kind="function">
+          <source line="139"/>
+          <params>
+            <param name="src" type="*v1.InferencePoolStatus"/>
+          </params>
+          <metrics complexity="7"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertExtensionRefToV1" kind="function">
+          <source line="240"/>
+          <params>
+            <param name="src" type="*Extension"/>
+          </params>
+          <metrics complexity="9" lines="35"/>
+          <code><![CDATA[func convertExtensionRefToV1(src *Extension) (v1.EndpointPickerRef, error) {
+	endpointPickerRef := v1.EndpointPickerRef{}
+	if src == nil {
+		return endpointPickerRef, errors.New("src cannot be nil")
+	}
+	if src.Name == "" {
+		return endpointPickerRef, errors.New("v1alpha2 InferencePool extensionRef name cannot be empty when converting to v1 endpointPickerRef")
+	}
+	if src.Group != nil {
+		endpointPickerRef.Group = ptr.To(v1.Group(*src.Group))
+	}
+	kind := v1.Kind("Service")
+	if src.Kind != nil {
+		kind = v1.Kind(*src.Kind)
+	}
+	endpointPickerRef.Kind = kind
+	endpointPickerRef.Name = v1.ObjectName(src.Name)
+	if src.PortNumber != nil {
+		endpointPickerRef.Port = ptr.To(v1.Port{Number: v1.PortNumber(*src.PortNumber)})
+	}
+	failureMode := v1.EndpointPickerFailClose
+	if src.FailureMode != nil {
+		failureMode = v1.EndpointPickerFailureMode(*src.FailureMode)
+	}
+	endpointPickerRef.FailureMode = failureMode
+
+	// The v1 InferencePool CRD requires port when kind is "Service" or unspecified. Old
+	// v1alpha2 pools may omit PortNumber, which would make the converted v1 object fail
+	// the CEL rule. Default to the standard EPP gRPC port (9002).
+	if (endpointPickerRef.Port == nil || endpointPickerRef.Port.Number == 0) && (endpointPickerRef.Kind == "Service" || endpointPickerRef.Kind == "") {
+		endpointPickerRef.Port = ptr.To(v1.Port{Number: 9002})
+	}
+
+	return endpointPickerRef, nil
+}]]></code>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+        <function name="convertEndpointPickerRefFromV1" kind="function">
+          <source line="276"/>
+          <params>
+            <param name="src" type="*v1.EndpointPickerRef"/>
+          </params>
+          <metrics complexity="4"/>
+          <meta domain="upgrade" key="migration" value="true"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="typedObj.ConvertTo" file="pkg/webhook/admission/llminferenceservice/defaulter.go" line="54" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/gie/v1alpha2pool/inferencepool_conversion.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="original.ConvertTo" file="pkg/apis/gie/v1alpha2pool/inferencepool_test.go" line="275" resolved="false"/>
+        <to function="ConvertTo" file="pkg/apis/gie/v1alpha2pool/inferencepool_conversion.go" line="33"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="ip.ConvertFrom" file="pkg/controller/v1alpha2/llmisvc/scheduler.go" line="451" resolved="false"/>
+        <to function="ConvertFrom" file="pkg/apis/gie/v1alpha2pool/inferencepool_conversion.go" line="66"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

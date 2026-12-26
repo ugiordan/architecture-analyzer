@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="kserve-module/pkg/kservemodule/status.go" language="go">
+        <function name="applyAuditLoggingCapabilityConditions" kind="function">
+          <source line="67"/>
+          <params>
+            <param name="condMgr" type="*conditions.Manager"/>
+            <param name="kserve" type="*platformv1alpha1.Kserve"/>
+            <param name="capabilities" type="auditLoggingCapabilities"/>
+          </params>
+          <metrics complexity="9" lines="58"/>
+          <code><![CDATA[func applyAuditLoggingCapabilityConditions(condMgr *conditions.Manager, kserve *platformv1alpha1.Kserve, capabilities auditLoggingCapabilities) {
+	if platformv1alpha1.GetManagementState(kserve) == common.Removed {
+		condMgr.MarkFalse(ConditionISVCAuditLoggingAvailable,
+			conditions.WithSeverity(common.ConditionSeverityInfo),
+			conditions.WithReason("KServeRemoved"),
+			conditions.WithMessage("InferenceService audit logging is unavailable while KServe is Removed"),
+			conditions.WithObservedGeneration(kserve.Generation))
+	} else {
+		condMgr.MarkTrue(ConditionISVCAuditLoggingAvailable,
+			conditions.WithReason("BuiltInSupport"),
+			conditions.WithMessage("InferenceService audit logging is built into KServe; check each InferenceService AuditLoggingConfigured condition"),
+			conditions.WithObservedGeneration(kserve.Generation))
+	}
+
+	for _, capability := range []struct {
+		typeName string
+		err      error
+	}{
+		{ConditionLLMISVCCustomAuditFieldsAvailable, capabilities.customFieldsErr},
+		{ConditionLLMISVCOCSFAuditLoggingAvailable, capabilities.ocsfErr},
+	} {
+		if capability.err != nil {
+			condMgr.MarkFalse(capability.typeName,
+				conditions.WithSeverity(common.ConditionSeverityInfo),
+				conditions.WithReason("CRDSchemaUnavailable"),
+				conditions.WithMessage("%s", capability.err.Error()),
+				conditions.WithObservedGeneration(kserve.Generation))
+		} else {
+			condMgr.MarkTrue(capability.typeName,
+				conditions.WithReason("CRDSchemaSupported"),
+				conditions.WithObservedGeneration(kserve.Generation))
+		}
+	}
+
+	switch {
+	case capabilities.ocsfErr == nil && capabilities.customFieldsErr == nil:
+		condMgr.MarkTrue(ConditionLLMISVCAuditLoggingAvailable,
+			conditions.WithReason("OCSFAndCustomFieldsAvailable"),
+			conditions.WithMessage("TelemetryPolicy OCSF and custom audit fields are supported by the installed CRD schemas"),
+			conditions.WithObservedGeneration(kserve.Generation))
+	case capabilities.ocsfErr == nil:
+		condMgr.MarkTrue(ConditionLLMISVCAuditLoggingAvailable,
+			conditions.WithReason("OCSFOnly"),
+			conditions.WithMessage("TelemetryPolicy OCSF is supported; custom audit fields are unavailable: %s", capabilities.customFieldsErr),
+			conditions.WithObservedGeneration(kserve.Generation))
+	case capabilities.customFieldsErr == nil:
+		condMgr.MarkTrue(ConditionLLMISVCAuditLoggingAvailable,
+			conditions.WithReason("CustomFieldsOnly"),
+			conditions.WithMessage("Custom audit fields are supported; OCSF is unavailable: %s. Configure Authorino and a TelemetryPolicy to use custom fields", capabilities.ocsfErr),
+			conditions.WithObservedGeneration(kserve.Generation))
+	default:
+		condMgr.MarkFalse(ConditionLLMISVCAuditLoggingAvailable,
+			conditions.WithSeverity(common.ConditionSeverityInfo),
+			conditions.WithReason("NoAuditLoggingCapability"),
+			conditions.WithMessage("OCSF unavailable: %s; custom fields unavailable: %s", capabilities.ocsfErr, capabilities.customFieldsErr),
+			conditions.WithObservedGeneration(kserve.Generation))
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

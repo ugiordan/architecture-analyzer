@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="kserve-module/pkg/kservemodule/setup.go" language="go">
+        <function name="SetupWithManager" kind="function">
+          <source line="176"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="11" lines="138"/>
+          <code><![CDATA[func (r *KserveModuleReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	if r.Deployer == nil {
+		return fmt.Errorf("deployer must not be nil")
+	}
+
+	r.cache = mgr.GetCache()
+	// Uncached reader for CRD existence checks: a CRD this module installs itself
+	// is not yet in the cached client's store during the reconcile that installs
+	// it, so registerDynamicWatches must read through to the API server to see it.
+	r.apiReader = mgr.GetAPIReader()
+
+	// Register dynamic watches up front so their CRD names can be fed to the CRD
+	// watch predicate below. When a CRD this module installs itself (e.g.
+	// serving.kserve.io) is created, that enqueues a reconcile and lets
+	// registerDynamicWatches attach the watch. Without it, watch registration
+	// races startup and, once the reconciler reaches steady state (no requeue),
+	// never retries -- leaving deleted presets unrecreated.
+	r.dynamicWatches = r.buildDynamicWatches()
+
+	b := ctrl.NewControllerManagedBy(mgr).
+		For(&platformv1alpha1.Kserve{}).
+		Owns(&corev1.ConfigMap{}, builder.OnlyMetadata).
+		Owns(&corev1.Secret{}, builder.OnlyMetadata).
+		Owns(&corev1.Service{}).
+		Owns(&corev1.ServiceAccount{}).
+		Owns(&corev1.PersistentVolume{}).
+		Owns(&corev1.PersistentVolumeClaim{}).
+		Owns(&appsv1.Deployment{}).
+		Owns(&appsv1.DaemonSet{}).
+		Owns(&networkingv1.NetworkPolicy{}).
+		Owns(&rbacv1.Role{}).
+		Owns(&rbacv1.RoleBinding{}).
+		Owns(&rbacv1.ClusterRole{}).
+		Owns(&rbacv1.ClusterRoleBinding{}).
+		Owns(&admissionregistrationv1.MutatingWebhookConfiguration{}).
+		Owns(&admissionregistrationv1.ValidatingWebhookConfiguration{}).
+		WatchesMetadata(
+			&apiextensionsv1.CustomResourceDefinition{},
+			handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(r.crdWatchPredicate()),
+		).
+		WatchesMetadata(&corev1.ConfigMap{},
+			handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+				return o.GetName() == platformVersionConfigMap &&
+					o.GetNamespace() == r.getApplicationsNamespace()
+			})),
+		).
+		// Watch Nodes so that newly added or relabeled nodes trigger
+		// reconciliation of labelModelCacheNodes, and so a node gaining or losing an
+		// accelerator in status.allocatable re-renders hardware-aware presets.
+		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.Or(
+				predicate.GenerationChangedPredicate{},
+				predicate.LabelChangedPredicate{},
+				nodeAllocatableChangedPredicate(),
+			)),
+		).
+		Watches(&nodev1.RuntimeClass{}, handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+				return hasRuntimeClassPrefix(o.GetName(), cocoRuntimeClassPrefixes)
+			})),
+		)
+
+	// Dynamic Resource Allocation ResourceSlices are a built-in API (resource.k8s.io) whose
+	// served version varies by cluster version (v1beta1/v1beta2/v1). Discover the served GVK
+	// via the RESTMapper; when present, watch it so an accelerator appearing/disappearing via
+	// DRA re-renders hardware-aware presets, and record the GVK for the read side to list.
+	draGK := schema.GroupKind{Group: "resource.k8s.io", Kind: "ResourceSlice"}
+	if mapping, err := mgr.GetRESTMapper().RESTMapping(draGK); err == nil {
+		r.draResourceSliceGVK = mapping.GroupVersionKind
+		sliceObj := &unstructured.Unstructured{}
+		sliceObj.SetGroupVersionKind(mapping.GroupVersionKind)
+		b.Watches(sliceObj, handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.GenerationChangedPredicate{}),
+		)
+	}
+
+	// SecurityContextConstraints CRD is always present on OpenShift (OLM); never on XKS.
+	sccGK := schema.GroupKind{Group: "security.openshift.io", Kind: "SecurityContextConstraints"}
+	if err := cluster.CustomResourceDefinitionExists(context.Background(), mgr.GetAPIReader(), sccGK); err == nil {
+		b.Owns(&securityv1.SecurityContextConstraints{})
+	}
+
+	// Subscription CRD is always present on OpenShift (OLM); never on XKS.
+	// One-time conditional watch at startup — no dynamic retry needed.
+	subGK := schema.GroupKind{Group: "operators.coreos.com", Kind: "Subscription"}
+	if err := cluster.CustomResourceDefinitionExists(context.Background(), mgr.GetAPIReader(), subGK); err == nil {
+		subObj := &unstructured.Unstructured{}
+		subObj.SetGroupVersionKind(schema.GroupVersionKind{Group: "operators.coreos.com", Version: "v1alpha1", Kind: "Subscription"})
+		b.Watches(subObj,
+			handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.NewPredicateFuncs(isWatchedSubscription)),
+		)
+	}
+
+	// ClusterExtension CRD is present when OLMv1 is installed. Watch catalog
+	// package requests because the resource name is not the package identity.
+	clusterExtensionGK := schema.GroupKind{Group: "olm.operatorframework.io", Kind: "ClusterExtension"}
+	if err := cluster.CustomResourceDefinitionExists(context.Background(), mgr.GetAPIReader(), clusterExtensionGK); err == nil {
+		clusterExtensionObj := &unstructured.Unstructured{}
+		clusterExtensionObj.SetGroupVersionKind(schema.GroupVersionKind{
+			Group: "olm.operatorframework.io", Version: "v1", Kind: "ClusterExtension",
+		})
+		b.Watches(clusterExtensionObj,
+			handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(predicate.NewPredicateFuncs(isWatchedClusterExtension)),
+		)
+	}
+
+	for _, dw := range r.dynamicWatches {
+		if err := r.dynamicWatchCRDExists(context.Background(), mgr.GetAPIReader(), dw); err != nil {
+			continue
+		}
+		obj := &unstructured.Unstructured{}
+		obj.SetGroupVersionKind(dw.gvk)
+		b.Watches(obj, handler.EnqueueRequestsFromMapFunc(mapToKserve),
+			builder.WithPredicates(dynamicWatchPredicates(dw)...))
+		dw.registered = true
+	}
+
+	c, err := b.Named("kserve-module").
+		WithOptions(controller.Options{MaxConcurrentReconciles: 1}).
+		Build(r)
+	if err != nil {
+		return err
+	}
+	r.controller = c
+
+	if err := mgr.Add(&upgradeRunnable{
+		client:        mgr.GetClient(),
+		applicationNS: r.getApplicationsNamespace(),
+	}); err != nil {
+		return fmt.Errorf("error registering upgrade runnable: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;trainedmodelcontroller.TrainedModelReconciler{&#10;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;v1beta1Controllers&quot;).WithName(&quot;TrainedModel&quot;),&#10;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;v1beta1Controllers&quot;}),&#10;&#9;&#9;ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="245" resolved="false"/>
+        <to function="SetupWithManager" file="kserve-module/pkg/kservemodule/setup.go" line="176"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmisvc.LLMISVCReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;Clientset:     clientSet,&#10;&#9;&#9;EventRecorder: llmEventBroadcaster.NewRecorder(scheme, corev1.EventSource{Component: &quot;LLMInferenceServiceController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/llmisvc/main.go" line="307" resolved="false"/>
+        <to function="SetupWithManager" file="kserve-module/pkg/kservemodule/setup.go" line="176"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;kernelcachecontroller.KernelCacheReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Reader: mgr.GetAPIReader(),&#10;&#9;&#9;Log:    ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;KernelCache&quot;),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="244" resolved="false"/>
+        <to function="SetupWithManager" file="kserve-module/pkg/kservemodule/setup.go" line="176"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="reconciler.SetupWithManager" file="cmd/kernelcachenode/main.go" line="111" resolved="false"/>
+        <to function="SetupWithManager" file="kserve-module/pkg/kservemodule/setup.go" line="176"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

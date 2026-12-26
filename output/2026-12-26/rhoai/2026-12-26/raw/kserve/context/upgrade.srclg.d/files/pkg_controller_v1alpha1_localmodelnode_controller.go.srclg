@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/controller/v1alpha1/localmodelnode/controller.go" language="go">
+        <function name="launchJob" kind="function">
+          <source line="128"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="localModelNode" type="v1alpha1.LocalModelNode"/>
+            <param name="modelInfo" type="v1alpha1.LocalModelInfo"/>
+          </params>
+          <metrics complexity="18" lines="134"/>
+          <code><![CDATA[func (c *LocalModelNodeReconciler) launchJob(ctx context.Context, localModelNode v1alpha1.LocalModelNode, modelInfo v1alpha1.LocalModelInfo) (*batchv1.Job, error) {
+	jobName := modelInfo.ModelName + "-" + localModelNode.Name
+
+	// Use NodeGroup from modelInfo if set, otherwise fall back to getNodeGroupFromNode
+	nodeGroupName := modelInfo.NodeGroup
+	if nodeGroupName == "" {
+		nodeGroup, err := c.getNodeGroupFromNode(ctx, nodeName)
+		if nodeGroup == nil {
+			c.Log.Error(err, "Failed to get node group for current node", "node name", nodeName)
+			return nil, err
+		}
+		nodeGroupName = nodeGroup.Name
+	}
+
+	pvcName := modelInfo.ModelName + "-" + nodeGroupName
+	if modelInfo.Namespace != "" {
+		pvcName += "-" + modelInfo.Namespace + "-download"
+	}
+	c.Log.Info("Using PVC name to create download job", "current node", nodeName, "node group", nodeGroupName, "PVC name", pvcName)
+
+	// Resolve the download container from ClusterStorageContainer (backward compatibility) or
+	// the StorageInitializerConfig fallback.
+	container, err := jobs.ResolveDownloadContainer(ctx, c.Client, storageInitializerConfig, modelInfo.SourceModelUri)
+	if err != nil {
+		return nil, err
+	}
+
+	// Use hash-based folder path for storage deduplication
+	storageKey := v1alpha1.GetStorageKey(modelInfo.SourceModelUri)
+	storageUri := modelInfo.SourceModelUri
+	if _, normalized, isOci := kserveutils.ParseOciScheme(storageUri); isOci {
+		storageUri = normalized
+	}
+	container.Args = []string{storageUri, MountPath}
+	container.VolumeMounts = []corev1.VolumeMount{
+		{
+			MountPath: MountPath,
+			Name:      constants.PvcSourceMountName,
+			ReadOnly:  false,
+			SubPath:   filepath.Join("models", storageKey),
+		},
+	}
+
+	volumes := []corev1.Volume{
+		{
+			Name: constants.PvcSourceMountName,
+			VolumeSource: corev1.VolumeSource{
+				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
+					ClaimName: pvcName,
+				},
+			},
+		},
+	}
+
+	jobNs := jobNamespace
+
+	if secretName, ok := credentials.FirstNamedImagePullSecret(modelInfo.ImagePullSecrets); ok {
+		reader := c.APIReader
+		if reader == nil {
+			reader = c.Client
+		}
+		if err := credentials.FetchAndValidateDockerConfigJSONSecret(ctx, reader, jobNs, secretName); err != nil {
+			return nil, fmt.Errorf("%w: %w", errInvalidImagePullSecret, err)
+		}
+		credentials.MountImagePullSecretsAsDockerConfig(modelInfo.ImagePullSecrets, container, &volumes)
+	}
+
+	// Only inject if credentials are explicitly configured in LocalModelCache
+	if modelInfo.ServiceAccountName != "" || modelInfo.Storage != nil {
+		if err := jobs.InjectCredentials(ctx, c.CredentialBuilder, c.Log, container, &volumes, modelInfo.ServiceAccountName, modelInfo.Storage, jobNs); err != nil {
+			c.Log.Error(err, "Failed to inject credentials", "model", modelInfo.ModelName)
+			// Don't fail the job creation, continue with whatever credentials were injected
+		}
+	}
+
+	if _, _, isOci := kserveutils.ParseOciScheme(modelInfo.SourceModelUri); isOci {
+		if storageInitializerConfig != nil && storageInitializerConfig.OciInsecureRegistry {
+			credentials.SetOciInsecureRegistryEnv(container)
+		}
+		credentials.MountOciCaBundle(storageInitializerConfig, jobNs, container, &volumes)
+	}
+
+	// Mount CA bundle ConfigMap as volume if AWS_CA_BUNDLE_CONFIGMAP env was injected
+	c.mountCaBundleVolume(container, &volumes)
+
+	// Note: statusKey (namespace/modelName) cannot be used as a label value since labels
+	// cannot contain '/'. We store namespace separately and reconstruct statusKey when needed.
+	jobLabels := map[string]string{
+		"model": modelInfo.ModelName,
+		"node":  localModelNode.Name,
+	}
+	if modelInfo.Namespace != "" {
+		jobLabels["modelNamespace"] = modelInfo.Namespace
+	}
+
+	job := &batchv1.Job{
+		ObjectMeta: metav1.ObjectMeta{
+			GenerateName: jobName,
+			Namespace:    jobNs,
+			Labels:       jobLabels,
+		},
+		Spec: batchv1.JobSpec{
+			TTLSecondsAfterFinished: &jobTTLSecondsAfterFinished,
+			Template: corev1.PodTemplateSpec{
+				Spec: corev1.PodSpec{
+					NodeSelector:  map[string]string{"kubernetes.io/hostname": nodeName},
+					Containers:    []corev1.Container{*container},
+					RestartPolicy: corev1.RestartPolicyNever,
+					Volumes:       volumes,
+					SecurityContext: &corev1.PodSecurityContext{
+						FSGroup: FSGroup,
+					},
+				},
+			},
+		},
+	}
+	if err := c.enhanceDownloadJob(ctx, job, storageKey); err != nil {
+		c.Log.Error(err, "Failed to enhance download job", "name", modelInfo.ModelName)
+		return nil, err
+	}
+	if err := controllerutil.SetControllerReference(&localModelNode, job, c.Scheme); err != nil {
+		c.Log.Error(err, "Failed to set controller reference", "name", modelInfo.ModelName)
+		return nil, err
+	}
+	jobs := c.Clientset.BatchV1().Jobs(jobNs)
+	createdJob, err := jobs.Create(ctx, job, metav1.CreateOptions{})
+	if err != nil {
+		c.Log.Error(err, "Failed to create job.", "name", job.Name)
+		return nil, err
+	}
+	c.Log.Info("Created job", "name", createdJob.Name, "namespace", createdJob.Namespace,
+		"model", modelInfo.ModelName, "storageKey", storageKey)
+	return createdJob, err
+}]]></code>
+        </function>
+        <function name="downloadModels" kind="function">
+          <source line="367"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="localModelNode" type="*v1alpha1.LocalModelNode"/>
+          </params>
+          <metrics complexity="19" lines="110"/>
+          <code><![CDATA[func (c *LocalModelNodeReconciler) downloadModels(ctx context.Context, localModelNode *v1alpha1.LocalModelNode) error {
+	c.Log.Info("Downloading models to", "node", localModelNode.Name)
+
+	newStatus := map[string]v1alpha1.ModelStatus{}
+	// Track which storage keys (URI hashes) have been processed for download deduplication
+	processedStorageKeys := map[string]v1alpha1.ModelStatus{}
+
+	for _, modelInfo := range localModelNode.Spec.LocalModels {
+		statusKey := modelInfo.GetStatusKey()
+		storageKey := v1alpha1.GetStorageKey(modelInfo.SourceModelUri)
+		c.Log.Info("checking model from spec", "model", modelInfo.ModelName, "namespace", modelInfo.Namespace, "statusKey", statusKey, "storageKey", storageKey)
+
+		// Check if another CR with the same URI has already been processed
+		// If so, reuse its status (storage deduplication - same folder on disk)
+		if status, exists := processedStorageKeys[storageKey]; exists {
+			c.Log.Info("Reusing status from another CR with same URI", "statusKey", statusKey, "storageKey", storageKey, "status", status)
+			newStatus[statusKey] = status
+			continue
+		}
+
+		var job *batchv1.Job
+		folderExists, err := fsHelper.hasModelFolder(storageKey)
+		if err != nil {
+			c.Log.Error(err, "Failed to check model folder", "model", modelInfo.ModelName, "storageKey", storageKey)
+			return err
+		}
+		if folderExists {
+			c.Log.Info("Model folder found", "model", modelInfo.ModelName, "storageKey", storageKey)
+			// If folder exists and the job has been successfully completed, do nothing
+			// If the job is cleaned up, no new job is created because the status is already set to ModelDownloaded
+			if status, ok := localModelNode.Status.ModelStatus[statusKey]; ok {
+				if status == v1alpha1.ModelDownloaded {
+					newStatus[statusKey] = v1alpha1.ModelDownloaded
+					processedStorageKeys[storageKey] = v1alpha1.ModelDownloaded
+					continue
+				}
+			}
+			job, _, err = c.getLatestJob(ctx, modelInfo, nodeName)
+			if err != nil {
+				c.Log.Error(err, "Failed to getLatestJob", "model", modelInfo.ModelName, "node", nodeName)
+				return err
+			}
+			// If job is not found, create a new one. Because download could be incomplete.
+			if job == nil {
+				c.Log.Info("Model folder exists, creating download job", "model", modelInfo.ModelName, "storageKey", storageKey)
+				job, err = c.launchJob(ctx, *localModelNode, modelInfo)
+				if err != nil {
+					c.Log.Error(err, "Failed to create Job", "model", modelInfo.ModelName, "node", nodeName)
+					if errors.Is(err, errInvalidImagePullSecret) {
+						newStatus[statusKey] = v1alpha1.ModelDownloadError
+						processedStorageKeys[storageKey] = v1alpha1.ModelDownloadError
+						continue
+					}
+					return err
+				}
+			}
+			status := getModelStatusFromJobStatus(job.Status)
+			newStatus[statusKey] = status
+			processedStorageKeys[storageKey] = status
+			c.Log.Info("model downloading status:", "model", modelInfo.ModelName, "statusKey", statusKey,
+				"node", localModelNode.Name, "status", status)
+		} else {
+			// Folder does not exist
+			c.Log.Info("Model folder not found", "model", modelInfo.ModelName, "storageKey", storageKey)
+			job, jobCount, err := c.getLatestJob(ctx, modelInfo, nodeName)
+			if err != nil {
+				c.Log.Error(err, "Failed to getLatestJob", "model", modelInfo.ModelName, "node", nodeName)
+				return err
+			}
+			if job != nil {
+				c.Log.Info("model status from latest job", "model", modelInfo.ModelName, "status", getModelStatusFromJobStatus(job.Status))
+			}
+			// Recreate job if it has been terminated because the model is missing locally
+			// If the job has failed, we do not retry here because there are retries on the job.
+			// To retry the download, users can manually fix the issue and delete the failed job.
+			// Add the job count check for protection to ensure not creating more than 2 jobs including the previous one.
+			if job == nil || (job.Status.Succeeded > 0 && jobCount < 2) {
+				job, err = c.launchJob(ctx, *localModelNode, modelInfo)
+				if err != nil {
+					c.Log.Error(err, "Failed to create job", "model", modelInfo.ModelName, "node", nodeName)
+					if errors.Is(err, errInvalidImagePullSecret) {
+						newStatus[statusKey] = v1alpha1.ModelDownloadError
+						processedStorageKeys[storageKey] = v1alpha1.ModelDownloadError
+						continue
+					}
+					return err
+				}
+			}
+			status := getModelStatusFromJobStatus(job.Status)
+			newStatus[statusKey] = status
+			processedStorageKeys[storageKey] = status
+			c.Log.Info("model downloading status:", "model", modelInfo.ModelName, "statusKey", statusKey,
+				"node", localModelNode.Name, "status", status)
+		}
+	}
+
+	// Skip update if no changes to status
+	if maps.Equal(localModelNode.Status.ModelStatus, newStatus) {
+		return nil
+	}
+
+	localModelNode.Status.ModelStatus = newStatus
+	if err := c.Status().Update(ctx, localModelNode); err != nil {
+		c.Log.Error(err, "Update local model cache status error", "name", localModelNode.Name)
+		return err
+	}
+	c.Log.Info("status updated", "name", localModelNode.Name, "num of models in status", len(localModelNode.Status.ModelStatus))
+
+	return nil
+}]]></code>
+        </function>
+        <function name="deleteModels" kind="function">
+          <source line="480"/>
+          <params>
+            <param name="localModelNode" type="v1alpha1.LocalModelNode"/>
+          </params>
+          <metrics complexity="8"/>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="557"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="15" lines="81"/>
+          <code><![CDATA[func (c *LocalModelNodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	if req.Name != nodeName {
+		c.Log.Info("Skipping LocalModelNode because it is not for current node", "name", req.Name, "current node", nodeName)
+		return reconcile.Result{}, nil
+	}
+
+	c.Log.Info("Agent reconciling LocalModelNode", "name", req.Name, "node", nodeName)
+
+	// 1. Load config
+	configNamespace := inferenceServiceConfigNamespace()
+	isvcConfigMap, err := getInferenceServiceConfigMap(ctx, c.Clientset)
+	if err != nil {
+		c.Log.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", configNamespace)
+		return reconcile.Result{}, err
+	}
+	c.IsvcConfigMap = isvcConfigMap
+	localModelConfig, err := v1beta1.NewLocalModelConfig(isvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get local model config")
+		return reconcile.Result{}, err
+	}
+	jobNamespace = localModelConfig.JobNamespace
+	FSGroup = localModelConfig.FSGroup
+	if localModelConfig.ReconcilationFrequencyInSecs != nil {
+		reconcilationFreqency = time.Duration(*localModelConfig.ReconcilationFrequencyInSecs) * time.Second
+	}
+	if localModelConfig.JobTTLSecondsAfterFinished != nil {
+		jobTTLSecondsAfterFinished = *localModelConfig.JobTTLSecondsAfterFinished
+	}
+
+	storageInitializerConfig, err = v1beta1.GetStorageInitializerConfigs(isvcConfigMap)
+	if err != nil {
+		c.Log.Error(err, "Failed to get storage initializer config, using defaults")
+		// Don't fail, just use defaults
+	}
+
+	if c.CredentialBuilder == nil {
+		c.CredentialBuilder = credentials.NewCredentialBuilder(c.Client, c.Clientset, isvcConfigMap)
+	}
+
+	// 2. Init fsHelper and ensure model root folder exists and is writable
+	if fsHelper == nil {
+		fsHelper = NewFileSystemHelper(modelsRootFolder)
+	}
+
+	folderResult, err := c.ensureModelRootFolderExistsAndIsWritable(ctx)
+	if err != nil || !folderResult.Continue {
+		if folderResult != nil {
+			return folderResult.Result, err
+		}
+		return ctrl.Result{}, err
+	}
+
+	// 3. Get LocalModelNode CR
+	localModelNode := v1alpha1.LocalModelNode{}
+	if err := c.Get(ctx, req.NamespacedName, &localModelNode); err != nil {
+		c.Log.Error(err, "Error getting LocalModelNode", "name", req.Name)
+		return reconcile.Result{}, client.IgnoreNotFound(err)
+	}
+
+	// 4. Cleanup jobs for models that are not in the spec
+	if err := c.cleanupJobs(ctx, localModelNode); err != nil {
+		c.Log.Error(err, "Job cleanup err")
+		return reconcile.Result{}, err
+	}
+
+	// 5. Download models not present locally
+	if err := c.downloadModels(ctx, &localModelNode); err != nil {
+		c.Log.Error(err, "Model download err")
+		return reconcile.Result{}, err
+	}
+
+	// 6. Delete models that are not in the spec
+	if err := c.deleteModels(localModelNode); err != nil {
+		c.Log.Error(err, "Model deletion err")
+		return reconcile.Result{}, err
+	}
+
+	// Requeue to check local folders periodically
+	return reconcile.Result{RequeueAfter: reconcilationFreqency}, nil
+}]]></code>
+        </function>
+        <function name="SetupWithManager" kind="function">
+          <source line="639"/>
+          <params>
+            <param name="mgr" type="ctrl.Manager"/>
+          </params>
+          <metrics complexity="2"/>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="c.launchJob" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="444" resolved="false"/>
+        <to function="launchJob" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="128"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;trainedmodelcontroller.TrainedModelReconciler{&#10;&#9;&#9;Client:                mgr.GetClient(),&#10;&#9;&#9;Log:                   ctrl.Log.WithName(&quot;v1beta1Controllers&quot;).WithName(&quot;TrainedModel&quot;),&#10;&#9;&#9;Scheme:                mgr.GetScheme(),&#10;&#9;&#9;Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: &quot;v1beta1Controllers&quot;}),&#10;&#9;&#9;ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),&#10;&#9;}).SetupWithManager" file="cmd/manager/main.go" line="245" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="639"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;llmisvc.LLMISVCReconciler{&#10;&#9;&#9;Client:        mgr.GetClient(),&#10;&#9;&#9;Config:        mgr.GetConfig(),&#10;&#9;&#9;Clientset:     clientSet,&#10;&#9;&#9;EventRecorder: llmEventBroadcaster.NewRecorder(scheme, corev1.EventSource{Component: &quot;LLMInferenceServiceController&quot;}),&#10;&#9;}).SetupWithManager" file="cmd/llmisvc/main.go" line="307" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="639"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="(&amp;kernelcachecontroller.KernelCacheReconciler{&#10;&#9;&#9;Client: mgr.GetClient(),&#10;&#9;&#9;Reader: mgr.GetAPIReader(),&#10;&#9;&#9;Log:    ctrl.Log.WithName(&quot;v1alpha1Controllers&quot;).WithName(&quot;KernelCache&quot;),&#10;&#9;}).SetupWithManager" file="cmd/localmodel/main.go" line="244" resolved="false"/>
+        <to function="SetupWithManager" file="pkg/controller/v1alpha1/localmodelnode/controller.go" line="639"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

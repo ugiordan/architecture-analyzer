@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/webhook/admission/kernelcache/consumer.go" language="go">
+        <function name="injectKernelCacheMount" kind="function">
+          <source line="185"/>
+          <params>
+            <param name="pod" type="*corev1.Pod"/>
+            <param name="kernelCache" type="*v1alpha1.KernelCache"/>
+            <param name="cfg" type="*v1beta1.KernelCacheConfig"/>
+          </params>
+          <metrics complexity="20" lines="100"/>
+          <code><![CDATA[func injectKernelCacheMount(pod *corev1.Pod, kernelCache *v1alpha1.KernelCache, cfg *v1beta1.KernelCacheConfig) error {
+	if len(kernelCache.Spec.Artifact.CachePaths) == 0 {
+		return fmt.Errorf("KernelCache %s/%s has no cache paths", kernelCache.Namespace, kernelCache.Name)
+	}
+	if kernelCache.Spec.Artifact.ImageReference == "" {
+		return fmt.Errorf("KernelCache %s/%s has no artifact image reference", kernelCache.Namespace, kernelCache.Name)
+	}
+
+	resolvedCachePaths := make([]v1alpha1.KernelCachePath, len(kernelCache.Spec.Artifact.CachePaths))
+	containerIndexes := make(map[string]int, len(kernelCache.Spec.Artifact.CachePaths))
+	for index, cachePath := range kernelCache.Spec.Artifact.CachePaths {
+		containerName, err := kernelcacheutil.ResolveRuntimeContainerName(pod.Spec.Containers, cachePath.ContainerName)
+		if err != nil {
+			return err
+		}
+		cachePath.ContainerName = containerName
+		containerIndex := findContainerIndex(pod.Spec.Containers, cachePath.ContainerName)
+		if containerIndex < 0 {
+			return fmt.Errorf("cache container %q was not found", cachePath.ContainerName)
+		}
+		containerPath, err := kernelcacheutil.ResolveContainerPath(&pod.Spec.Containers[containerIndex], cachePath.ContainerPath)
+		if err != nil {
+			return err
+		}
+		cachePath.ContainerPath = containerPath
+		ociPath, err := kernelcacheutil.ResolveOCIPath(cachePath.OCIPath)
+		if err != nil {
+			return err
+		}
+		cachePath.OCIPath = ociPath
+		resolvedCachePaths[index] = cachePath
+		if err := validateCachePath(cachePath); err != nil {
+			return err
+		}
+		containerIndexes[cachePath.ContainerName] = containerIndex
+	}
+
+	mountType := kernelCache.Spec.MountType
+	if mountType == "" {
+		mountType = v1alpha1.KernelCacheMountType(cfg.DefaultMountType)
+	}
+	if mountType == "" {
+		mountType = v1alpha1.KernelCacheMountTypeOCI
+	}
+	if mountType != v1alpha1.KernelCacheMountTypeOCI {
+		return fmt.Errorf("unsupported KernelCache mount type %q", mountType)
+	}
+
+	sourceVolume, err := kernelCacheSourceVolume(kernelCache, mountType)
+	if err != nil {
+		return err
+	}
+	if err := addKernelCacheVolume(&pod.Spec, sourceVolume); err != nil {
+		return err
+	}
+
+	linkerArgs := []string{kernelCacheLinkerScript, kernelCacheLinkerName}
+	linker := corev1.Container{
+		Name:            kernelCacheLinkerName,
+		Image:           kernelCacheLinkerImage(cfg),
+		ImagePullPolicy: corev1.PullIfNotPresent,
+		Command:         []string{"/bin/sh", "-c"},
+	}
+	linker.VolumeMounts = append(linker.VolumeMounts, corev1.VolumeMount{
+		Name:      kernelCacheSourceVolumeName,
+		MountPath: kernelCacheSourceMountPath,
+		ReadOnly:  true,
+	})
+
+	for index, cachePath := range resolvedCachePaths {
+		container := &pod.Spec.Containers[containerIndexes[cachePath.ContainerName]]
+		targetMount, err := ensureKernelCacheTargetMount(&pod.Spec, container, index, cachePath)
+		if err != nil {
+			return err
+		}
+		if err := addKernelCacheVolumeMount(&linker, targetMount, false); err != nil {
+			return err
+		}
+		linkerArgs = append(linkerArgs,
+			path.Join(kernelCacheSourceMountPath, path.Clean(cachePath.OCIPath)),
+			cachePath.ContainerPath,
+		)
+		if err := addKernelCacheVolumeMount(container, corev1.VolumeMount{
+			Name:      kernelCacheSourceVolumeName,
+			MountPath: kernelCacheSourceMountPath,
+			ReadOnly:  true,
+		}, true); err != nil {
+			return err
+		}
+	}
+	linker.Args = linkerArgs
+
+	if findContainerIndex(pod.Spec.InitContainers, kernelCacheLinkerName) < 0 {
+		pod.Spec.InitContainers = append([]corev1.Container{linker}, pod.Spec.InitContainers...)
+	}
+	if err := recordKernelCacheUsage(pod, kernelCache); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

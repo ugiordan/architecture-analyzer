@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <producer>arch-analyzer 0967b4a9feab589edc8d9144f44074382cd9b8b7</producer>
+    <repository uri="red-hat-data-services/caikit-tgis-serving">
+      <commit sha="4f503c4b65c9b9ba0b555b968768848cc36d2c22"/>
+    </repository>
+    <component>caikit-tgis-serving</component>
+    <extracted>2026-12-26T05:29:08Z</extracted>
+    <layer name="netpolicy"/>
+    <languages>
+      <language name="python"/>
+    </languages>
+  </head>
+  <body>
+    <layer name="netpolicy">
+      <finding id="CGA-N01-001" domain="netpolicy" severity="high" rule="CGA-N01">
+        <source file="demo/kserve/custom-manifests/metrics/networkpolicy-uwm.yaml"/>
+        <title>NetworkPolicy "allow-from-openshift-monitoring-ns" allows ingress from namespaces matching name=openshift-user-workload-monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</title>
+        <description>NetworkPolicy "allow-from-openshift-monitoring-ns" allows ingress from namespaces matching name=openshift-user-workload-monitoring without podSelector or port restrictions. Any pod in matching namespaces gets full access.</description>
+      </finding>
+      <finding id="ext-NETPOL_MISSING_EGRESS_POLICY-001" domain="extraction" severity="low" rule="NETPOL_MISSING_EGRESS_POLICY">
+        <source file="demo/kserve/custom-manifests/metrics/networkpolicy-uwm.yaml"/>
+        <title>NetworkPolicy "allow-from-openshift-monitoring-ns" does not include Egress in policyTypes (all egress allowed by default)</title>
+        <description>NetworkPolicy "allow-from-openshift-monitoring-ns" does not include Egress in policyTypes (all egress allowed by default)</description>
+      </finding>
+      <resource kind="NetworkPolicy" name="allow-from-openshift-monitoring-ns">
+        <source file="demo/kserve/custom-manifests/metrics/networkpolicy-uwm.yaml" line="0"/>
+        <origin>manifest</origin>
+        <summary>Ingress, 1 ingress, 0 egress, 3 issues</summary>
+        <policy-types>Ingress</policy-types>
+        <pod-selector labels="{}"/>
+        <ingress-rule from="namespace:name=openshift-user-workload-monitoring" ports="[]"/>
+        <issue>ingress rule 1 allows all ports (no port restriction)</issue>
+        <issue>policyTypes does not include Egress (all egress traffic is allowed)</issue>
+        <issue>empty podSelector (applies to all pods in namespace)</issue>
+      </resource>
+    </layer>
+  </body>
+</srclang>

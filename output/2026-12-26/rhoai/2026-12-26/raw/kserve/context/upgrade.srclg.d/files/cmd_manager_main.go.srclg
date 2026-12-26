@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="cmd/manager/main.go" language="go">
+        <function name="main" kind="function">
+          <source line="114"/>
+          <metrics complexity="28" lines="228"/>
+          <code><![CDATA[func main() {
+	options := GetOptions()
+	if options.logFormat == oteljson.FormatOTelJSON {
+		oteljson.Apply(&options.zapOpts, "kserve-controller-manager", os.Stdout)
+	}
+	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&options.zapOpts)))
+
+	// Get a config to talk to the apiserver
+	setupLog.Info("Setting up client for manager")
+	cfg, err := config.GetConfig()
+	if err != nil {
+		setupLog.Error(err, "unable to set up client config")
+		os.Exit(1)
+	}
+
+	// Setup clientset to directly talk to the api server
+	clientSet, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		setupLog.Error(err, "unable to create clientSet")
+		os.Exit(1)
+	}
+
+	tlsOpts, err := resolveTLS(context.Background(), cfg, options.tlsMinVersion, options.tlsCipherSuites)
+	if err != nil {
+		setupLog.Error(err, "unable to resolve TLS configuration")
+		os.Exit(1)
+	}
+
+	// Create a new Cmd to provide shared dependencies and start components
+	setupLog.Info("Setting up manager")
+
+	cacheOpts, err := v1beta1controller.NewCacheOptions()
+	if err != nil {
+		setupLog.Error(err, "unable to create cache options")
+		os.Exit(1)
+	}
+	clientOpts, err := v1beta1controller.NewClientOptions(cfg)
+	if err != nil {
+		setupLog.Error(err, "unable to create client options")
+		os.Exit(1)
+	}
+
+	// Cache policies resolve custom resource types while the manager is created.
+	scheme := runtime.NewScheme()
+	if err := kservescheme.AddAll(scheme); err != nil {
+		setupLog.Error(err, "unable to register API schemes")
+		os.Exit(1)
+	}
+	if err := registerDistroSchemes(scheme); err != nil {
+		setupLog.Error(err, "unable to register distro-specific API schemes")
+		os.Exit(1)
+	}
+	metricsServerOptions, err := kservemetrics.ConfigureServerOptions(metricsserver.Options{
+		BindAddress:   options.metricsAddr,
+		SecureServing: options.metricsSecure,
+		CertDir:       options.metricsCertPath,
+		TLSOpts:       tlsOpts,
+	})
+	if err != nil {
+		setupLog.Error(err, "unable to configure metrics server")
+		os.Exit(1)
+	}
+
+	mgrOpts := manager.Options{
+		Scheme:  scheme,
+		Metrics: metricsServerOptions,
+		WebhookServer: webhook.NewServer(webhook.Options{
+			Port:    options.webhookPort,
+			TLSOpts: tlsOpts,
+		}),
+		LeaderElection:         options.enableLeaderElection,
+		LeaderElectionID:       LeaderLockName,
+		HealthProbeBindAddress: options.probeAddr,
+		Cache:                  cacheOpts,
+		Client:                 clientOpts,
+	}
+	if err := manageropts.Apply(&mgrOpts, v1beta1controller.PlatformOptions(cfg)...); err != nil {
+		setupLog.Error(err, "unable to apply platform manager options")
+		os.Exit(1)
+	}
+	mgr, err := manager.New(cfg, mgrOpts)
+	if err != nil {
+		setupLog.Error(err, "unable to set up overall controller manager")
+		os.Exit(1)
+	}
+
+	setupLog.Info("Registering Components.")
+
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(context.Background(), clientSet)
+	if err != nil {
+		setupLog.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", constants.KServeNamespace)
+		os.Exit(1)
+	}
+	deployConfig, err := v1beta1.NewDeployConfig(isvcConfigMap)
+	if err != nil {
+		setupLog.Error(err, "unable to get deploy config.")
+		os.Exit(1)
+	}
+	ingressConfig, err := v1beta1.NewIngressConfig(isvcConfigMap)
+	if err != nil {
+		setupLog.Error(err, "unable to get ingress config.")
+		os.Exit(1)
+	}
+
+	// Update Global GPU Resource Type List when custom GPU resource types are provided
+	_, err = v1beta1.NewMultiNodeConfig(isvcConfigMap)
+	if err != nil {
+		setupLog.Error(err, "unable to get multiNode config.")
+		os.Exit(1)
+	}
+
+	// Setup all Controllers
+	setupLog.Info("Setting up v1beta1 controller")
+	eventBroadcaster := record.NewBroadcaster()
+	eventBroadcaster.StartRecordingToSink(&typedcorev1.EventSinkImpl{Interface: clientSet.CoreV1().Events("")})
+	if err = (&v1beta1controller.InferenceServiceReconciler{
+		Client:    mgr.GetClient(),
+		Clientset: clientSet,
+		Log:       ctrl.Log.WithName("v1beta1Controllers").WithName("InferenceService"),
+		Scheme:    mgr.GetScheme(),
+		Recorder: eventBroadcaster.NewRecorder(
+			mgr.GetScheme(), corev1.EventSource{Component: "v1beta1Controllers"}),
+	}).SetupWithManager(mgr, deployConfig, ingressConfig); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1beta1Controller", "InferenceService")
+		os.Exit(1)
+	}
+
+	// Setup TrainedModel controller
+	trainedModelEventBroadcaster := record.NewBroadcaster()
+	setupLog.Info("Setting up v1beta1 TrainedModel controller")
+	trainedModelEventBroadcaster.StartRecordingToSink(&typedcorev1.EventSinkImpl{Interface: clientSet.CoreV1().Events("")})
+	if err = (&trainedmodelcontroller.TrainedModelReconciler{
+		Client:                mgr.GetClient(),
+		Log:                   ctrl.Log.WithName("v1beta1Controllers").WithName("TrainedModel"),
+		Scheme:                mgr.GetScheme(),
+		Recorder:              eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: "v1beta1Controllers"}),
+		ModelConfigReconciler: modelconfig.NewModelConfigReconciler(mgr.GetClient(), clientSet, mgr.GetScheme()),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1beta1Controllers", "TrainedModel")
+		os.Exit(1)
+	}
+
+	// Setup Inference graph controller
+	inferenceGraphEventBroadcaster := record.NewBroadcaster()
+	setupLog.Info("Setting up InferenceGraph controller")
+	inferenceGraphEventBroadcaster.StartRecordingToSink(&typedcorev1.EventSinkImpl{Interface: clientSet.CoreV1().Events("")})
+	if err = (&graphcontroller.InferenceGraphReconciler{
+		Client:    mgr.GetClient(),
+		Clientset: clientSet,
+		Log:       ctrl.Log.WithName("v1alpha1Controllers").WithName("InferenceGraph"),
+		Scheme:    mgr.GetScheme(),
+		Recorder:  eventBroadcaster.NewRecorder(mgr.GetScheme(), corev1.EventSource{Component: "InferenceGraphController"}),
+	}).SetupWithManager(mgr, deployConfig); err != nil {
+		setupLog.Error(err, "unable to create controller", "v1alpha1Controllers", "InferenceGraph")
+		os.Exit(1)
+	}
+
+	setupLog.Info("setting up webhook server")
+	hookServer := mgr.GetWebhookServer()
+
+	setupLog.Info("registering webhooks to the webhook server")
+	hookServer.Register("/mutate-pods", &webhook.Admission{
+		Handler: &pod.Mutator{Client: mgr.GetClient(), Clientset: clientSet, Decoder: admission.NewDecoder(mgr.GetScheme())},
+	})
+
+	csrAvailable, err := kserveutils.IsCrdAvailable(mgr.GetConfig(), v1alpha1.SchemeGroupVersion.String(), "ClusterServingRuntime")
+	if err != nil {
+		setupLog.Error(err, "failed to check ClusterServingRuntime CRD availability")
+		os.Exit(1)
+	}
+	if csrAvailable {
+		setupLog.Info("registering cluster serving runtime validator webhook to the webhook server")
+		hookServer.Register("/validate-serving-kserve-io-v1alpha1-clusterservingruntime", &webhook.Admission{
+			Handler: &servingruntime.ClusterServingRuntimeValidator{Client: mgr.GetClient(), Decoder: admission.NewDecoder(mgr.GetScheme())},
+		})
+	}
+
+	setupLog.Info("registering serving runtime validator webhook to the webhook server")
+	hookServer.Register("/validate-serving-kserve-io-v1alpha1-servingruntime", &webhook.Admission{
+		Handler: &servingruntime.ServingRuntimeValidator{Client: mgr.GetClient(), Decoder: admission.NewDecoder(mgr.GetScheme())},
+	})
+
+	if err = ctrl.NewWebhookManagedBy(mgr, &v1alpha1.TrainedModel{}).
+		WithValidator(&v1alpha1.TrainedModelValidator{}).
+		Complete(); err != nil {
+		setupLog.Error(err, "unable to create webhook", "webhook", "v1alpha1")
+		os.Exit(1)
+	}
+
+	if err = ctrl.NewWebhookManagedBy(mgr, &v1alpha1.InferenceGraph{}).
+		WithValidator(&v1alpha1.InferenceGraphValidator{}).
+		Complete(); err != nil {
+		setupLog.Error(err, "unable to create webhook", "webhook", "v1alpha1")
+		os.Exit(1)
+	}
+
+	if err = ctrl.NewWebhookManagedBy(mgr, &v1beta1.InferenceService{}).
+		WithDefaulter(&v1beta1.InferenceServiceDefaulter{}).
+		WithValidator(&v1beta1.InferenceServiceValidator{}).
+		Complete(); err != nil {
+		setupLog.Error(err, "unable to create webhook", "webhook", "v1beta1")
+		os.Exit(1)
+	}
+
+	if err := mgr.AddHealthzCheck("healthz", func(req *http.Request) error {
+		return mgr.GetWebhookServer().StartedChecker()(req)
+	}); err != nil {
+		setupLog.Error(err, "Unable to set up health check")
+		os.Exit(1)
+	}
+	if err := mgr.AddReadyzCheck("readyz", func(req *http.Request) error {
+		return mgr.GetWebhookServer().StartedChecker()(req)
+	}); err != nil {
+		setupLog.Error(err, "Unable to set up ready check")
+		os.Exit(1)
+	}
+
+	// Start the Cmd
+	setupLog.Info("Starting the Cmd.")
+	startCtx, err := setupDistroStartup(signals.SetupSignalHandler(), mgr)
+	if err != nil {
+		setupLog.Error(err, "Failed to set up distro startup; profile changes will not trigger a restart")
+	}
+	if err := mgr.Start(startCtx); err != nil {
+		setupLog.Error(err, "unable to run the manager")
+		os.Exit(1)
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

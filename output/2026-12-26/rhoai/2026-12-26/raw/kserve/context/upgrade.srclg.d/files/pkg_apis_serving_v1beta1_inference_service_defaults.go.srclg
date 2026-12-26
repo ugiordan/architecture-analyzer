@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/apis/serving/v1beta1/inference_service_defaults.go" language="go">
+        <function name="Default" kind="function">
+          <source line="96"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*InferenceService"/>
+          </params>
+          <metrics complexity="14" lines="63"/>
+          <code><![CDATA[func (d *InferenceServiceDefaulter) Default(ctx context.Context, isvc *InferenceService) error {
+	mutatorLogger.Info("Defaulting InferenceService", "namespace", isvc.Namespace, "isvc", isvc.Spec.Predictor)
+	cfg, err := config.GetConfig()
+	if err != nil {
+		mutatorLogger.Error(err, "unable to set up client config")
+		return err
+	}
+	clientSet, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		mutatorLogger.Error(err, "unable to create clientSet")
+		return err
+	}
+	configMap, err := GetInferenceServiceConfigMap(ctx, clientSet)
+	if err != nil {
+		mutatorLogger.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", constants.KServeNamespace)
+		return err
+	}
+	isvcConfig, err := NewInferenceServicesConfig(configMap)
+	if err != nil {
+		return err
+	}
+	deployConfig, err := NewDeployConfig(configMap)
+	if err != nil {
+		return err
+	}
+	localModelConfig, err := NewLocalModelConfig(configMap)
+	if err != nil {
+		return err
+	}
+	securityConfig, err := NewSecurityConfig(configMap)
+	if err != nil {
+		return err
+	}
+
+	_, localModelDisabledForIsvc := isvc.Annotations[constants.DisableLocalModelKey]
+	var models *v1alpha1.LocalModelCacheList
+	var nsModels *v1alpha1.LocalModelNamespaceCacheList
+	if !localModelDisabledForIsvc && localModelConfig.Enabled {
+		modelScheme := runtime.NewScheme()
+		if err := v1alpha1.AddToScheme(modelScheme); err != nil {
+			return err
+		}
+		var c client.Client
+		if c, err = client.New(cfg, client.Options{Scheme: modelScheme}); err != nil {
+			mutatorLogger.Error(err, "Failed to start client")
+			return err
+		}
+		models = &v1alpha1.LocalModelCacheList{}
+		if err := c.List(ctx, models); err != nil {
+			mutatorLogger.Error(err, "Cannot List local models")
+			return err
+		}
+		// List namespace-scoped LocalModelNamespaceCache in the ISVC's namespace
+		nsModels = &v1alpha1.LocalModelNamespaceCacheList{}
+		if err := c.List(ctx, nsModels, client.InNamespace(isvc.Namespace)); err != nil {
+			mutatorLogger.Error(err, "Cannot List namespace-scoped local models", "namespace", isvc.Namespace)
+			return err
+		}
+	}
+
+	isvc.DefaultInferenceService(isvcConfig, deployConfig, securityConfig, models, nsModels)
+	return defaultPlatformInferenceService(ctx, isvc, configMap)
+}]]></code>
+        </function>
+      </file>
+      <relationship kind="calls">
+        <from function="(&amp;v1beta1.InferenceServiceDefaulter{}).Default" file="pkg/controller/v1beta1/inferenceservice/cache_policy_test.go" line="93" resolved="false"/>
+        <to function="Default" file="pkg/apis/serving/v1beta1/inference_service_defaults.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="securityConfig.Default" file="pkg/apis/serving/v1beta1/configmap.go" line="783" resolved="false"/>
+        <to function="Default" file="pkg/apis/serving/v1beta1/inference_service_defaults.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="scenario.spec.XGBoost.Default" file="pkg/apis/serving/v1beta1/predictor_xgboost_test.go" line="160" resolved="false"/>
+        <to function="Default" file="pkg/apis/serving/v1beta1/inference_service_defaults.go" line="96"/>
+      </relationship>
+      <relationship kind="calls">
+        <from function="scenario.spec.PyTorch.Default" file="pkg/apis/serving/v1beta1/predictor_torchserve_test.go" line="157" resolved="false"/>
+        <to function="Default" file="pkg/apis/serving/v1beta1/inference_service_defaults.go" line="96"/>
+      </relationship>
+    </layer>
+  </body>
+</srclang>

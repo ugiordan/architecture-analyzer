@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/reconciler/externalmodel/reconciler.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="133"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="20" lines="115"/>
+          <code><![CDATA[func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ctx = oteljson.IntoContext(ctx)
+	oteljson.FromContext(ctx).Info("Reconciling ExternalModel", "namespace", req.Namespace, "name", req.Name)
+
+	extModel := &maasv1alpha1.ExternalModel{}
+	if err := r.Get(ctx, req.NamespacedName, extModel); err != nil {
+		if apierrors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	// Nothing to do on deletion — OwnerReferences handle cleanup
+	if !extModel.GetDeletionTimestamp().IsZero() {
+		return ctrl.Result{}, nil
+	}
+
+	inferenceEM, err := r.getInferenceExternalModel(ctx, extModel)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Release before the superseded check: an inference ExternalModel without a
+	// route name yet would still be garbage-collected with its legacy owner.
+	if inferenceEM != nil {
+		if err := r.releaseMigratedResources(ctx, extModel, inferenceEM); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	// If an inference.opendatahub.io ExternalModel exists for this model,
+	// the IPP controller owns networking. Tear down legacy maas-* children.
+	if superseded, err := isSupersededByInference(extModel, inferenceEM); err != nil {
+		return ctrl.Result{}, err
+	} else if superseded {
+		oteljson.FromContext(ctx).Info("inference ExternalModel exists, tearing down legacy networking",
+			"name", req.Name, "namespace", req.Namespace)
+		if _, err := r.teardownLegacyChildren(ctx, extModel); err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, r.markMigrated(ctx, extModel)
+	}
+
+	tls, port, err := getTLSInfo(extModel)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("invalid ExternalModel annotations: %w", err)
+	}
+
+	logger := oteljson.FromContext(ctx).WithValues("externalmodel", req.NamespacedName)
+	logger.Info("Reconciling ExternalModel",
+		"provider", extModel.Spec.Provider,
+		"endpoint", extModel.Spec.Endpoint,
+		"tls", tls,
+	)
+
+	ns := extModel.Namespace
+	name := extModel.Name
+	resourceName := modelnaming.ExternalModelResourceName(name)
+	gwName := r.gatewayName()
+	gwNamespace := r.gatewayNamespace()
+	labels := commonLabels(name)
+
+	// 1. ExternalName Service (backend for HTTPRoute)
+	svc := buildService(extModel.Spec.Endpoint, resourceName, ns, port, labels)
+	if err := controllerutil.SetControllerReference(extModel, svc, r.Scheme); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to set owner on Service: %w", err)
+	}
+	if err := r.applyService(ctx, logger, svc); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to create Service: %w", err)
+	}
+
+	// 2. ServiceEntry (registers external host in mesh)
+	se := buildServiceEntry(extModel.Spec.Endpoint, resourceName, ns, port, tls, labels)
+	if err := r.setUnstructuredOwner(extModel, se); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to set owner on ServiceEntry: %w", err)
+	}
+	if err := r.applyUnstructured(ctx, logger, se); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to create ServiceEntry: %w", err)
+	}
+
+	// 3. DestinationRule (only if TLS; delete stale DR when TLS is disabled)
+	if tls {
+		dr := buildDestinationRule(extModel.Spec.Endpoint, resourceName, ns, labels)
+		if err := r.setUnstructuredOwner(extModel, dr); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to set owner on DestinationRule: %w", err)
+		}
+		if err := r.applyUnstructured(ctx, logger, dr); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to create DestinationRule: %w", err)
+		}
+	} else {
+		if err := r.deleteIfExists(ctx, logger, "DestinationRule", resourceName, ns, schema.GroupVersionKind{
+			Group: "networking.istio.io", Version: "v1", Kind: "DestinationRule",
+		}); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to delete stale DestinationRule: %w", err)
+		}
+	}
+
+	// 4. HTTPRoute (routes requests to external provider via gateway)
+	hr := buildHTTPRoute(extModel.Spec.Endpoint, resourceName, resourceName, name, extModel.Spec.TargetModel, ns, port, gwName, gwNamespace, labels)
+	if err := controllerutil.SetControllerReference(extModel, hr, r.Scheme); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to set owner on HTTPRoute: %w", err)
+	}
+	if err := r.applyHTTPRoute(ctx, logger, hr); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to create HTTPRoute: %w", err)
+	}
+
+	logger.Info("ExternalModel resources reconciled successfully",
+		"service", svc.Name,
+		"serviceEntry", se.GetName(),
+		"httpRoute", hr.Name,
+		"namespace", ns,
+	)
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

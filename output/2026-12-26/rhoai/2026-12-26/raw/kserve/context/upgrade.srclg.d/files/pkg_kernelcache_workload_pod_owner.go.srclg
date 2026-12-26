@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="pkg/kernelcache/workload/pod_owner.go" language="go">
+        <function name="resolveDeploymentBackedWorkload" kind="function">
+          <source line="47"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="reader" type="client.Reader"/>
+            <param name="pod" type="*corev1.Pod"/>
+          </params>
+          <metrics complexity="12" lines="47"/>
+          <code><![CDATA[func resolveDeploymentBackedWorkload(ctx context.Context, reader client.Reader, pod *corev1.Pod) (*WorkloadRevision, error) {
+	if reader == nil || pod == nil {
+		return nil, nil
+	}
+
+	replicaSetRef := controllerOwner(pod, appsv1.SchemeGroupVersion.String(), replicaSetKind)
+	if replicaSetRef == nil {
+		return nil, nil
+	}
+	replicaSet := &appsv1.ReplicaSet{}
+	if err := reader.Get(ctx, client.ObjectKey{Namespace: pod.Namespace, Name: replicaSetRef.Name}, replicaSet); err != nil {
+		return nil, err
+	}
+	if replicaSet.UID != replicaSetRef.UID {
+		return nil, nil
+	}
+
+	deploymentRef := controllerOwner(replicaSet, appsv1.SchemeGroupVersion.String(), deploymentKind)
+	if deploymentRef == nil {
+		return nil, nil
+	}
+	deployment := &appsv1.Deployment{}
+	if err := reader.Get(ctx, client.ObjectKey{Namespace: replicaSet.Namespace, Name: deploymentRef.Name}, deployment); err != nil {
+		return nil, err
+	}
+	if deployment.UID != deploymentRef.UID {
+		return nil, nil
+	}
+
+	inferenceServiceRef := controllerOwner(deployment, v1beta1.SchemeGroupVersion.String(), inferenceServiceKind)
+	if inferenceServiceRef == nil {
+		return nil, nil
+	}
+	inferenceService := &v1beta1.InferenceService{}
+	if err := reader.Get(ctx, client.ObjectKey{Namespace: deployment.Namespace, Name: inferenceServiceRef.Name}, inferenceService); err != nil {
+		return nil, err
+	}
+	if inferenceService.UID != inferenceServiceRef.UID {
+		return nil, nil
+	}
+
+	revisionID := pod.Labels[appsv1.DefaultDeploymentUniqueLabelKey]
+	if revisionID == "" {
+		revisionID = replicaSet.Labels[appsv1.DefaultDeploymentUniqueLabelKey]
+	}
+	return &WorkloadRevision{Source: inferenceService, ReplicaSet: replicaSet, RevisionID: revisionID}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

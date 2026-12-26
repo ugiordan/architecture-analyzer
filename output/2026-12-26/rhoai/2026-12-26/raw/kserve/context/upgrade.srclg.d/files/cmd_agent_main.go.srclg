@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="upgrade"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="upgrade">
+      <file path="cmd/agent/main.go" language="go">
+        <function name="startLogger" kind="function">
+          <source line="278"/>
+          <params>
+            <param name="workers" type="int"/>
+            <param name="workQueueSize" type="int"/>
+            <param name="logStorePath" type="*string"/>
+            <param name="marshallerUrl" type="string"/>
+            <param name="marshallerPort" type="int"/>
+            <param name="batchSize" type="int"/>
+            <param name="batchInterval" type="time.Duration"/>
+            <param name="log" type="*zap.SugaredLogger"/>
+          </params>
+          <metrics complexity="21" lines="105"/>
+          <code><![CDATA[func startLogger(workers int, workQueueSize int, logStorePath *string, marshallerUrl string, marshallerPort int,
+	batchSize int, batchInterval time.Duration, log *zap.SugaredLogger,
+) *loggerArgs {
+	loggingMode := v1beta1.LoggerType(*logMode)
+	switch loggingMode {
+	case v1beta1.LogAll, v1beta1.LogRequest, v1beta1.LogResponse:
+	default:
+		log.Errorf("Malformed log-mode %s", *logMode)
+		os.Exit(-1)
+	}
+
+	logUrlParsed, err := url.Parse(*logUrl)
+	if err != nil {
+		log.Errorf("Malformed log-url %s", *logUrl)
+		os.Exit(-1)
+	}
+
+	if *sourceUri == "" {
+		*sourceUri = fmt.Sprintf("http://localhost:%s/", *port)
+	}
+
+	sourceUriParsed, err := url.Parse(*sourceUri)
+	if err != nil {
+		log.Errorf("Malformed source_uri %s", *sourceUri)
+		os.Exit(-1)
+	}
+
+	annotationKVPair := map[string]string{}
+	for _, annotations := range *metadataAnnotations {
+		k, v, found := strings.Cut(annotations, "=")
+		if found {
+			annotationKVPair[k] = v
+		} else {
+			log.Errorf("annotation does not adhere to desired format got key: %s value: %s", k, v)
+			os.Exit(-1)
+		}
+	}
+
+	// Select BatchStrategy based on flags.
+	var batchStrategy kfslogger.BatchStrategy
+	switch {
+	case batchSize > 1 && batchInterval > 0:
+		batchStrategy = kfslogger.NewTimedBatch(batchSize, batchInterval)
+	case batchSize > 1:
+		batchStrategy = kfslogger.NewSizeBatch(batchSize)
+	default:
+		batchStrategy = &kfslogger.ImmediateBatch{}
+	}
+
+	var store kfslogger.Store
+	if kfslogger.GetStorageStrategy(*logUrl) != kfslogger.HttpStorage {
+		if logStorePath != nil && *logStorePath != "" {
+			// Start the embedded marshaller HTTP server only when blob storage is needed.
+			var marshallerHandler http.Handler
+			switch *logStoreFormat {
+			case "csv":
+				marshallerHandler = kfslogger.NewCSVMarshallerHandler()
+			case "parquet":
+				marshallerHandler = kfslogger.NewParquetMarshallerHandler()
+			default:
+				marshallerHandler = kfslogger.NewJSONMarshallerHandler()
+			}
+			marshallerAddr := fmt.Sprintf(":%d", marshallerPort)
+			marshallerServer := &http.Server{
+				Addr:              marshallerAddr,
+				Handler:           marshallerHandler,
+				ReadHeaderTimeout: 30 * time.Second,
+			}
+			go func() {
+				log.Infof("Starting embedded log marshaller server on %s", marshallerAddr)
+				if err := marshallerServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+					log.Errorf("Log marshaller server failed: %v", err)
+				}
+			}()
+
+			// Create HTTPMarshaller client pointing to the configured URL.
+			httpClient := &http.Client{Timeout: 30 * time.Second}
+			marshaller := kfslogger.NewHTTPMarshaller(marshallerUrl, httpClient)
+
+			log.Infow("Logger storage is enabled", "path", *logStorePath, "marshallerUrl", marshallerUrl)
+			store, err = kfslogger.NewStoreForScheme(logUrlParsed.Scheme, *logStorePath, marshaller, log)
+			if err != nil {
+				log.Errorw("Error creating logger store", zap.Error(err))
+				os.Exit(-1)
+			}
+		}
+	}
+
+	log.Info("Starting the log dispatcher")
+	kfslogger.StartDispatcher(workers, workQueueSize, store, batchStrategy, log)
+	return &loggerArgs{
+		loggerType:       loggingMode,
+		logUrl:           logUrlParsed,
+		sourceUrl:        sourceUriParsed,
+		inferenceService: *inferenceService,
+		endpoint:         *endpoint,
+		namespace:        *namespace,
+		component:        *component,
+		metadataHeaders:  *metadataHeaders,
+		annotations:      annotationKVPair,
+		certName:         *CaCertFile,
+		tlsSkipVerify:    *TlsSkipVerify,
+		logAllResponses:  *logAllResponses,
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
