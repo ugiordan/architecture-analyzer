@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="kserve-module/pkg/kservemodule/hardware_filter_test.go" language="go">
+        <function name="nodeSchemeReconciler" kind="function">
+          <source line="68"/>
+          <metrics complexity="1" lines="8"/>
+          <code><![CDATA[func nodeSchemeReconciler(objs ...runtime.Object) *KserveModuleReconciler {
+	s := runtime.NewScheme()
+	_ = corev1.AddToScheme(s)
+	s.AddKnownTypeWithName(llmISVCConfigGVK, &unstructured.Unstructured{})
+	s.AddKnownTypeWithName(llmISVCConfigListGVK, &unstructured.UnstructuredList{})
+	cli := fake.NewClientBuilder().WithScheme(s).WithRuntimeObjects(objs...).Build()
+	return &KserveModuleReconciler{Client: cli, applicationsNamespace: "opendatahub"}
+}]]></code>
+        </function>
+        <function name="draReconciler" kind="function">
+          <source line="91"/>
+          <metrics complexity="1" lines="14"/>
+          <code><![CDATA[func draReconciler(objs ...runtime.Object) *KserveModuleReconciler {
+	s := runtime.NewScheme()
+	_ = corev1.AddToScheme(s)
+	s.AddKnownTypeWithName(llmISVCConfigGVK, &unstructured.Unstructured{})
+	s.AddKnownTypeWithName(llmISVCConfigListGVK, &unstructured.UnstructuredList{})
+	s.AddKnownTypeWithName(draResourceSliceGVKTest, &unstructured.Unstructured{})
+	s.AddKnownTypeWithName(draResourceSliceGVKTest.GroupVersion().WithKind("ResourceSliceList"), &unstructured.UnstructuredList{})
+	cli := fake.NewClientBuilder().WithScheme(s).WithRuntimeObjects(objs...).Build()
+	return &KserveModuleReconciler{
+		Client:                cli,
+		applicationsNamespace: "opendatahub",
+		draResourceSliceGVK:   draResourceSliceGVKTest,
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

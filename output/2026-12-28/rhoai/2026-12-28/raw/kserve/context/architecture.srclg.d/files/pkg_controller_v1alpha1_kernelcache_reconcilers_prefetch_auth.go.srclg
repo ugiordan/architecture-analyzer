@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/kernelcache/reconcilers/prefetch_auth.go" language="go">
+        <function name="reconcilePrefetchServiceAccountAccess" kind="function">
+          <source line="38"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="kernelCache" type="*v1alpha1.KernelCache"/>
+            <param name="config" type="*v1beta1.KernelCacheConfig"/>
+          </params>
+          <metrics complexity="20" lines="76"/>
+          <code><![CDATA[func (r *KernelCacheReconciler) reconcilePrefetchServiceAccountAccess(
+	ctx context.Context,
+	kernelCache *v1alpha1.KernelCache,
+	config *v1beta1.KernelCacheConfig,
+) (bool, error) {
+	requiresPullBinding := config.Registry.Auth.Type ==
+		v1beta1.KernelCacheRegistryAuthTypeServiceAccountToken
+
+	if requiresPullBinding && config.Registry.Auth.PullRoleRef == nil {
+		return false, errors.New("registry pull RoleRef is required for serviceAccountToken authentication")
+	}
+
+	if err := r.ensurePrefetchServiceAccount(ctx, config.JobNamespace); err != nil {
+		return false, err
+	}
+
+	desired := buildPrefetchImagePullRoleBinding(kernelCache.Namespace, config.JobNamespace, config.Registry.Auth.PullRoleRef)
+	current := &rbacv1.RoleBinding{}
+	err := r.Get(ctx, client.ObjectKeyFromObject(desired), current)
+	if apierrors.IsNotFound(err) {
+		if !requiresPullBinding {
+			return true, nil
+		}
+		if err := r.Create(ctx, desired); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	if current.Labels[kernelCachePrefetchManagedLabel] != "true" {
+		if !requiresPullBinding {
+			return true, nil
+		}
+		return false, fmt.Errorf("reserved RoleBinding %s/%s already exists and is not managed by KernelCache", kernelCache.Namespace, kernelCachePrefetchRoleBinding)
+	}
+	if len(current.Subjects) != 1 || current.Subjects[0].Kind != "ServiceAccount" || current.Subjects[0].Name != kernelCachePrefetchServiceAccount {
+		return false, fmt.Errorf("managed RoleBinding %s/%s has an unexpected ServiceAccount subject", kernelCache.Namespace, kernelCachePrefetchRoleBinding)
+	}
+
+	jobNamespaces := prefetchJobServiceAccountNamespaces(current, config.JobNamespace)
+	hasActiveJobs, err := r.hasActivePrefetchJobsUsingSourceNamespace(ctx, kernelCache.Namespace, jobNamespaces)
+	if err != nil {
+		return false, err
+	}
+	if hasActiveJobs {
+		return false, nil
+	}
+
+	if !requiresPullBinding {
+		if err := r.deleteManagedPrefetchRoleBinding(ctx, current); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+
+	if current.RoleRef != desired.RoleRef {
+		if err := r.replaceManagedPrefetchRoleBinding(ctx, current, desired); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+
+	if len(current.Subjects) == 1 && current.Subjects[0] == desired.Subjects[0] {
+		return true, nil
+	}
+
+	base := current.DeepCopy()
+	current.Subjects = desired.Subjects
+	if err := r.Patch(ctx, current, client.MergeFromWithOptions(base, client.MergeFromWithOptimisticLock{})); err != nil {
+		return false, err
+	}
+	return true, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

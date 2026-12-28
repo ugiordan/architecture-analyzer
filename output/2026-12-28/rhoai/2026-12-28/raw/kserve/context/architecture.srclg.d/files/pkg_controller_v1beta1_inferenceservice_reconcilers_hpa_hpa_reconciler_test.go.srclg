@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/hpa/hpa_reconciler_test.go" language="go">
+        <function name="TestNewHPAReconcilerCPUAverageValue" kind="function">
+          <source line="43"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="3" lines="41"/>
+          <code><![CDATA[func TestNewHPAReconcilerCPUAverageValue(t *testing.T) {
+	for _, tt := range []struct {
+		name         string
+		averageValue *v1beta1.MetricQuantity
+		wantError    bool
+	}{
+		{name: "missing quantity", wantError: true},
+		{name: "valid quantity", averageValue: v1beta1.NewMetricQuantity("500m")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			componentExt := &v1beta1.ComponentExtensionSpec{
+				AutoScaling: &v1beta1.AutoScalingSpec{
+					Metrics: []v1beta1.MetricsSpec{{
+						Type: v1beta1.ResourceMetricSourceType,
+						Resource: &v1beta1.ResourceMetricSource{
+							Name: v1beta1.ResourceMetricCPU,
+							Target: v1beta1.MetricTarget{
+								Type:         v1beta1.AverageValueMetricType,
+								AverageValue: tt.averageValue,
+							},
+						},
+					}},
+				},
+			}
+			reconciler, err := NewHPAReconciler(nil, nil, metav1.ObjectMeta{}, componentExt)
+			if tt.wantError {
+				require.ErrorContains(t, err, "averageValue must be set for cpu metric with AverageValue target")
+				require.Nil(t, reconciler)
+				return
+			}
+			require.NoError(t, err)
+			require.NotNil(t, reconciler)
+			require.Len(t, reconciler.HPA.Spec.Metrics, 1)
+			target := reconciler.HPA.Spec.Metrics[0].Resource.Target
+			require.Equal(t, autoscalingv2.AverageValueMetricType, target.Type)
+			require.NotNil(t, target.AverageValue)
+			require.True(t, target.AverageValue.Equal(resource.MustParse("500m")))
+			require.Nil(t, target.AverageUtilization)
+		})
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

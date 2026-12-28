@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/monitoring_odh.go" language="go">
+        <function name="reconcileMonitoringResources" kind="function">
+          <source line="55"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="6" lines="29"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMonitoringResources(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	logger := log.FromContext(ctx).WithName("reconcileMonitoring")
+	ctx = log.IntoContext(ctx, logger)
+
+	if err := r.reconcileNetworkPolicies(ctx, llmSvc, config); err != nil {
+		return fmt.Errorf("failed to reconcile network policies: %w", err)
+	}
+
+	if monitoringDisabled {
+		logger.Info("Monitoring is disabled via LLMISVC_MONITORING_DISABLED, skipping monitoring reconciliation")
+		return nil
+	}
+
+	logger.Info("Reconciling Monitoring Resources for LLMInferenceService")
+
+	if err := r.reconcileMetricsReaderRBAC(ctx, llmSvc); err != nil {
+		return fmt.Errorf("failed to reconcile metrics reader RBAC: %w", err)
+	}
+
+	if err := r.reconcileVLLMEngineMonitor(ctx, llmSvc, config); err != nil {
+		return fmt.Errorf("failed to reconcile VLLM engine monitor: %w", err)
+	}
+
+	if err := r.reconcileSchedulerMonitor(ctx, llmSvc, config); err != nil {
+		return fmt.Errorf("failed to reconcile scheduler monitor: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileMetricsReaderRBAC" kind="function">
+          <source line="87"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="5" lines="27"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileMetricsReaderRBAC(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService) error {
+	log.FromContext(ctx).Info("Reconciling LLMInferenceService metrics reader RBAC for namespace")
+
+	if utils.GetForceStopRuntime(llmSvc) {
+		// Note: We don't delete these resources when service is stopped because they are shared across
+		// all LLMInferenceServices in the namespace and are cleaned up in cleanupMonitoringResources
+		// when the last service in the namespace is deleted
+		return nil
+	}
+
+	serviceAccount := r.expectedMetricsReaderServiceAccount(llmSvc)
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, nil, &corev1.ServiceAccount{}, serviceAccount, semanticServiceAccountIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile metrics reader service account %s/%s: %w", serviceAccount.GetNamespace(), serviceAccount.GetName(), err)
+	}
+
+	secret := r.expectedMetricsReaderSecret(llmSvc)
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, nil, &corev1.Secret{}, secret, semanticSecretSATokenIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile metrics reader secret %s/%s: %w", secret.GetNamespace(), secret.GetName(), err)
+	}
+
+	clusterRoleBinding := r.expectedMetricsReaderClusterRoleBinding(llmSvc)
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, nil, &rbacv1.ClusterRoleBinding{}, clusterRoleBinding, semanticClusterRoleBindingIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile metrics reader cluster role binding %s: %w", clusterRoleBinding.GetName(), err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileVLLMEngineMonitor" kind="function">
+          <source line="122"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="8" lines="46"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileVLLMEngineMonitor(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	log.FromContext(ctx).Info("Reconciling LLMInferenceService engine monitor")
+
+	if utils.GetForceStopRuntime(llmSvc) {
+		// Per-service PodMonitors are owned by the LLMInferenceService via ownerReference
+		// and will be cleaned up by GC when the service is deleted.
+		return nil
+	}
+
+	enableTLS := config == nil || config.EnableTLS
+
+	monitor, err := r.expectedVLLMEngineMonitor(llmSvc, enableTLS)
+	if err != nil {
+		return fmt.Errorf("failed to build vLLM engine monitor: %w", err)
+	}
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, llmSvc, &monitoringv1.PodMonitor{}, monitor, semanticPodMonitorIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile vLLM engine monitor %s/%s: %w", monitor.GetNamespace(), monitor.GetName(), err)
+	}
+
+	// This is kept for backward compatibility, do not remove.
+	relabeledMonitor, err := r.expectedVLLMEngineMonitor(llmSvc, enableTLS, monitoringv1.RelabelConfig{
+		SourceLabels: []monitoringv1.LabelName{"__name__"},
+		Action:       "replace",
+		Replacement:  ptr.To("kserve_$1"),
+		TargetLabel:  "__name__",
+	})
+	if err != nil {
+		return fmt.Errorf("failed to build vLLM engine relabeled monitor: %w", err)
+	}
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, llmSvc, &monitoringv1.PodMonitor{}, relabeledMonitor, semanticPodMonitorIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile vLLM engine monitor %s/%s: %w", relabeledMonitor.GetNamespace(), relabeledMonitor.GetName(), err)
+	}
+
+	// Delete legacy shared PodMonitors that used fixed namespace-wide names. These were replaced
+	// by per-service monitors. The delete is idempotent via client.IgnoreNotFound.
+	for _, legacyName := range []string{"kserve-llm-isvc-vllm-engine-default", "kserve-llm-isvc-vllm-engine"} {
+		legacy := &monitoringv1.PodMonitor{}
+		legacy.Name = legacyName
+		legacy.Namespace = llmSvc.GetNamespace()
+		if err := client.IgnoreNotFound(r.Delete(ctx, legacy)); err != nil {
+			return fmt.Errorf("failed to delete legacy vLLM engine monitor %s/%s: %w", legacy.GetNamespace(), legacy.GetName(), err)
+		}
+	}
+
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileSchedulerMonitor" kind="function">
+          <source line="171"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="5" lines="33"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileSchedulerMonitor(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) error {
+	log.FromContext(ctx).Info("Reconciling LLMInferenceService scheduler monitor")
+
+	if utils.GetForceStopRuntime(llmSvc) {
+		// Per-service ServiceMonitors are owned by the LLMInferenceService and collected by GC
+		// when it is deleted.
+		return nil
+	}
+
+	// The normal reconcile path returns on configuration load errors. Preserve existing
+	// monitors if another caller has not obtained that configuration yet.
+	if config == nil {
+		return errors.New("scheduler monitoring configuration is unavailable")
+	}
+
+	monitor := r.expectedSchedulerMonitor(llmSvc)
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, llmSvc, &monitoringv1.ServiceMonitor{}, monitor, semanticServiceMonitorIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile scheduler monitor %s/%s: %w", monitor.GetNamespace(), monitor.GetName(), err)
+	}
+
+	// This is kept for backward compatibility, do not remove.
+	relabeledMonitor := r.expectedSchedulerMonitor(llmSvc, monitoringv1.RelabelConfig{
+		SourceLabels: []monitoringv1.LabelName{"__name__"},
+		Action:       "replace",
+		Replacement:  ptr.To("kserve_$1"),
+		TargetLabel:  "__name__",
+	})
+	if err := Reconcile[*v1alpha2.LLMInferenceService](ctx, r, llmSvc, &monitoringv1.ServiceMonitor{}, relabeledMonitor, semanticServiceMonitorIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile scheduler monitor %s/%s: %w", relabeledMonitor.GetNamespace(), relabeledMonitor.GetName(), err)
+	}
+
+	return r.cleanupLegacySchedulerMonitors(ctx, llmSvc.GetNamespace())
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
