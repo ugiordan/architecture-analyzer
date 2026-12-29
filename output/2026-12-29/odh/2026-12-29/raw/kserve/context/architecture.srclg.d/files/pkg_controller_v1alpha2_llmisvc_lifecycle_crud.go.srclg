@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/lifecycle_crud.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="125"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="c" type="clientWithRecorder"/>
+            <param name="owner" type="O"/>
+            <param name="empty" type="T"/>
+            <param name="expected" type="T"/>
+            <param name="isEqual" type="SemanticEqual[T]"/>
+          </params>
+          <metrics complexity="3" lines="15"/>
+          <code><![CDATA[func Reconcile[O client.Object, T client.Object](ctx context.Context, c clientWithRecorder, owner O, empty, expected T, isEqual SemanticEqual[T], opts ...UpdateOption[T]) error {
+	typeLogLine := logLineForObject(expected)
+
+	// Try to fetch the current state of the resource
+	curr := empty.DeepCopyObject().(T)
+	if err := c.Get(ctx, client.ObjectKeyFromObject(expected), curr); err != nil {
+		if client.IgnoreNotFound(err) != nil {
+			return fmt.Errorf("failed to get %s %s/%s: %w", typeLogLine, expected.GetNamespace(), expected.GetName(), err)
+		}
+		// Resource doesn't exist, create it
+		return Create(ctx, c, owner, expected)
+	}
+	// Resource exists, update it if necessary
+	return Update(ctx, c, owner, curr, expected, isEqual, opts...)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

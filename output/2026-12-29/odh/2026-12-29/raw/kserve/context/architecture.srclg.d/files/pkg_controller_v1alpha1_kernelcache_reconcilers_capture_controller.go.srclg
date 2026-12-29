@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="44" lines="151"/>
+          <code><![CDATA[func (r *KernelCacheCaptureControllerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ns := req.Namespace
+	if ns == "" {
+		return ctrl.Result{}, nil
+	}
+	namespace := &corev1.Namespace{}
+	if err := r.Reader.Get(ctx, client.ObjectKey{Name: ns}, namespace); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	if namespace.DeletionTimestamp != nil {
+		return ctrl.Result{}, nil
+	}
+	cfg, err := kernelcacheconfig.Load(ctx, r.Reader)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	capturePod := &corev1.Pod{}
+	isCapturePod := false
+	var inferenceService *v1beta1.InferenceService
+	var capture *v1alpha1.KernelCacheCapture
+	if err := r.Reader.Get(ctx, client.ObjectKey{Namespace: ns, Name: req.Name}, capturePod); err == nil {
+		if capturePod.DeletionTimestamp != nil {
+			return ctrl.Result{}, nil
+		}
+		_, found, configErr := captureConfigFromPod(capturePod)
+		if configErr != nil {
+			return ctrl.Result{}, configErr
+		}
+		if found {
+			inferenceService, err = workload.ResolveDeploymentBackedInferenceService(ctx, r.Reader, capturePod)
+			if apierrors.IsNotFound(err) {
+				return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+			}
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if inferenceService == nil {
+				return ctrl.Result{}, nil
+			}
+			isCapturePod = true
+		}
+	} else if !apierrors.IsNotFound(err) {
+		return ctrl.Result{}, err
+	}
+	captureEnabled := cfg.Enabled
+	if captureEnabled {
+		if !isCapturePod {
+			captureEnabled, err = r.hasCaptureWorkload(ctx, ns, cfg)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	}
+	if !captureEnabled {
+		if !cfg.Enabled || cfg.Registry.Auth.Type != v1beta1.KernelCacheRegistryAuthTypeServiceAccountToken {
+			if err := r.cleanupControllerRegistryBindings(ctx, ns); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+		bindings := map[string]string{
+			reporter.TokenRequesterRole: reporter.TokenRequesterManagedLabel,
+		}
+		for name, managedLabel := range bindings {
+			binding := &rbacv1.RoleBinding{}
+			if err := r.Reader.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, binding); err != nil {
+				if apierrors.IsNotFound(err) {
+					continue
+				}
+				return ctrl.Result{}, err
+			}
+			if binding.Labels[managedLabel] == "true" {
+				if err := r.Delete(ctx, binding, client.Preconditions{UID: &binding.UID, ResourceVersion: &binding.ResourceVersion}); client.IgnoreNotFound(err) != nil {
+					return ctrl.Result{}, err
+				}
+			}
+		}
+		return ctrl.Result{}, nil
+	}
+	if cfg.Registry.Auth.Type == v1beta1.KernelCacheRegistryAuthTypeServiceAccountToken {
+		if err := r.ensureControllerRegistryBindings(ctx, ns, cfg.Registry); err != nil {
+			return ctrl.Result{}, err
+		}
+	} else if err := r.cleanupControllerRegistryBindings(ctx, ns); err != nil {
+		return ctrl.Result{}, err
+	}
+	if isCapturePod {
+		captureAvailable, err := r.ensureCaptureForPod(ctx, capturePod, inferenceService, cfg)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if !captureAvailable {
+			return ctrl.Result{}, nil
+		}
+		captureConfig, _, err := captureConfigFromPod(capturePod)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		capture = &v1alpha1.KernelCacheCapture{}
+		if err := r.Reader.Get(ctx, client.ObjectKey{Namespace: ns, Name: captureConfig.Capture.Name}, capture); err != nil {
+			return ctrl.Result{}, err
+		}
+		if isTerminalCapture(capture) {
+			if !isReopenableProducerGoneCapture(capture) {
+				return ctrl.Result{}, nil
+			}
+			reopened, reopenErr := reopenProducerGoneCapture(ctx, r.Client, r.Reader, client.ObjectKeyFromObject(capture))
+			if reopenErr != nil {
+				return ctrl.Result{}, reopenErr
+			}
+			if reopened == nil {
+				return ctrl.Result{}, nil
+			}
+			capture = reopened
+		}
+		// Reporter credentials use TokenRequest even when registry publishing
+		// authentication is disabled. Ensure the static binding exists before
+		// issuing the first reporter token.
+		if err := r.ensureTokenRequesterBinding(ctx, ns); err != nil {
+			return ctrl.Result{}, err
+		}
+		if err := r.ensureReporterIdentityForCapture(ctx, capture); err != nil {
+			return ctrl.Result{}, err
+		}
+		if r.Clientset == nil {
+			return ctrl.Result{}, errors.New("kernelcache reporter access requires a Kubernetes clientset")
+		}
+		owner := captureOwnerReference(capture)
+		_, issueErr := (&reporter.Credentials{Client: r.Clientset}).IssueForCapture(ctx, capturePod, capture.Name, owner)
+		if issueErr != nil {
+			if apierrors.IsNotFound(issueErr) || apierrors.IsGone(issueErr) {
+				return ctrl.Result{}, nil
+			}
+			return ctrl.Result{RequeueAfter: 10 * time.Second}, fmt.Errorf("issue capture reporter access: %w", issueErr)
+		}
+		if cfg.Registry.Auth.Type == v1beta1.KernelCacheRegistryAuthTypeServiceAccountToken {
+			if err := r.ensurePusherIdentityForCapture(ctx, capture, cfg.Registry); err != nil {
+				return ctrl.Result{}, err
+			}
+			if _, err := (&registryauth.Credentials{Client: r.Clientset}).IssueForCapture(ctx, capturePod, capture.Name, cfg.Registry); err != nil {
+				if apierrors.IsNotFound(err) || apierrors.IsGone(err) {
+					return ctrl.Result{}, nil
+				}
+				return ctrl.Result{RequeueAfter: 10 * time.Second}, fmt.Errorf("issue capture registry access: %w", err)
+			}
+		}
+	}
+	if isCapturePod {
+		return ctrl.Result{RequeueAfter: time.Minute}, nil
+	}
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
