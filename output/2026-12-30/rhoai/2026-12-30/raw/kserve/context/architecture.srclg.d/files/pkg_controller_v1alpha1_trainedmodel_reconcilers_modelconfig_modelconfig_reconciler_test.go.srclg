@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/trainedmodel/reconcilers/modelconfig/modelconfig_reconciler_test.go" language="go">
+        <function name="TestModelConfigReconciler_Reconcile" kind="function">
+          <source line="68"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="42"/>
+          <code><![CDATA[func TestModelConfigReconciler_Reconcile(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	_ = v1alpha1.AddToScheme(scheme)
+
+	const (
+		ns         = "test-ns"
+		isvc       = "my-isvc"
+		model      = "my-model"
+		tmName     = "tm1"
+		shardId    = "0"
+		configName = "my-isvc-0-modelconfig"
+	)
+
+	t.Run("configmap not found", func(t *testing.T) {
+		tm := makeTrainedModel(tmName, isvc, model, false)
+		client := fake.NewClientBuilder().WithScheme(scheme).Build()
+		clientset := k8sfake.NewSimpleClientset()
+		clientset.PrependReactor("get", "configmaps", func(action k8stesting.Action) (handled bool, ret runtime.Object, err error) {
+			return true, nil, errors.New("not found")
+		})
+
+		reconciler := NewModelConfigReconciler(client, clientset, scheme)
+		req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+		err := reconciler.Reconcile(t.Context(), req, tm)
+		assert.Error(t, err)
+	})
+
+	t.Run("update error", func(t *testing.T) {
+		tm := makeTrainedModel(tmName, isvc, model, false)
+		cm := makeConfigMap(configName, ns, map[string]string{})
+		client := &fakeErrorClient{Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).Build()}
+		clientset := k8sfake.NewSimpleClientset(cm)
+
+		reconciler := NewModelConfigReconciler(client, clientset, scheme)
+		req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+		err := reconciler.Reconcile(t.Context(), req, tm)
+		assert.Error(t, err)
+	})
+}]]></code>
+        </function>
+        <function name="TestModelConfigReconciler_Reconcile_AddOrUpdateModel_Success" kind="function">
+          <source line="111"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="26"/>
+          <code><![CDATA[func TestModelConfigReconciler_Reconcile_AddOrUpdateModel_Success(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	_ = v1alpha1.AddToScheme(scheme)
+
+	const (
+		ns         = "test-ns"
+		isvc       = "my-isvc"
+		model      = "gs://foo/bar"
+		tmName     = "tm1"
+		shardId    = "0"
+		configName = "modelconfig-my-isvc-0"
+	)
+
+	tm := makeTrainedModel(tmName, isvc, model, false)
+	cm := makeConfigMap(configName, ns, map[string]string{})
+
+	client := fake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).Build()
+	clientset := k8sfake.NewSimpleClientset(cm)
+
+	reconciler := NewModelConfigReconciler(client, clientset, scheme)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+	err := reconciler.Reconcile(t.Context(), req, tm)
+	assert.NoError(t, err)
+}]]></code>
+        </function>
+        <function name="TestModelConfigReconciler_Reconcile_DeleteModel_Success" kind="function">
+          <source line="138"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="28"/>
+          <code><![CDATA[func TestModelConfigReconciler_Reconcile_DeleteModel_Success(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	_ = v1alpha1.AddToScheme(scheme)
+
+	const (
+		ns         = "test-ns"
+		isvc       = "my-isvc"
+		model      = "gs://foo/bar"
+		tmName     = "tm1"
+		shardId    = "0"
+		configName = "modelconfig-my-isvc-0"
+	)
+
+	tm := makeTrainedModel(tmName, isvc, model, true)
+	cm := makeConfigMap(configName, ns, map[string]string{
+		tmName: `{"name":"tm1","storageUri":"gs://foo/bar"}`,
+	})
+
+	client := fake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).Build()
+	clientset := k8sfake.NewSimpleClientset(cm)
+
+	reconciler := NewModelConfigReconciler(client, clientset, scheme)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+	err := reconciler.Reconcile(t.Context(), req, tm)
+	assert.NoError(t, err)
+}]]></code>
+        </function>
+        <function name="TestModelConfigReconciler_Reconcile_ProcessError_AddOrUpdate" kind="function">
+          <source line="167"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="29"/>
+          <code><![CDATA[func TestModelConfigReconciler_Reconcile_ProcessError_AddOrUpdate(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	_ = v1alpha1.AddToScheme(scheme)
+
+	const (
+		ns         = "test-ns"
+		isvc       = "my-isvc"
+		model      = "gs://foo/bar"
+		tmName     = "tm1"
+		shardId    = "0"
+		configName = "my-isvc-0-modelconfig"
+	)
+
+	tm := makeTrainedModel(tmName, isvc, model, false)
+	// Intentionally create a configmap with invalid data to cause Process to fail
+	cm := makeConfigMap(configName, ns, map[string]string{
+		"invalid": string([]byte{0xff, 0xfe}),
+	})
+
+	client := fake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).Build()
+	clientset := k8sfake.NewSimpleClientset(cm)
+
+	reconciler := NewModelConfigReconciler(client, clientset, scheme)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+	err := reconciler.Reconcile(t.Context(), req, tm)
+	assert.Error(t, err)
+}]]></code>
+        </function>
+        <function name="TestModelConfigReconciler_Reconcile_ProcessError_Delete" kind="function">
+          <source line="197"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="29"/>
+          <code><![CDATA[func TestModelConfigReconciler_Reconcile_ProcessError_Delete(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	_ = v1alpha1.AddToScheme(scheme)
+
+	const (
+		ns         = "test-ns"
+		isvc       = "my-isvc"
+		model      = "gs://foo/bar"
+		tmName     = "tm1"
+		shardId    = "0"
+		configName = "my-isvc-0-modelconfig"
+	)
+
+	tm := makeTrainedModel(tmName, isvc, model, true)
+	// Intentionally create a configmap with invalid data to cause Process to fail
+	cm := makeConfigMap(configName, ns, map[string]string{
+		"invalid": string([]byte{0xff, 0xfe}),
+	})
+
+	client := fake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).Build()
+	clientset := k8sfake.NewSimpleClientset(cm)
+
+	reconciler := NewModelConfigReconciler(client, clientset, scheme)
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: ns, Name: tmName}}
+
+	err := reconciler.Reconcile(t.Context(), req, tm)
+	assert.Error(t, err)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

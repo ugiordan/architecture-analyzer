@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/router_platform_networking_odh.go" language="go">
+        <function name="reconcileRouterPlatformNetworking" kind="function">
+          <source line="104"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="9" lines="36"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileRouterPlatformNetworking(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService) error {
+	log.FromContext(ctx).Info("Reconciling Istio Destination Rules")
+
+	config, err := r.loadConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to load config: %w", err)
+	}
+
+	if llmSvc.Spec.Router == nil {
+		return r.reconcileIstioDestinationRules(ctx, llmSvc, false, config.EnableTLS)
+	}
+
+	routes, err := r.collectReferencedRoutes(ctx, llmSvc)
+	if err != nil {
+		return fmt.Errorf("failed to collect referenced routes: %w", err)
+	}
+
+	if llmSvc.Spec.Router.Route != nil && !llmSvc.Spec.Router.Route.HTTP.HasRefs() {
+		cfg, err := r.loadConfig(ctx)
+		if err != nil {
+			return fmt.Errorf("failed to load config: %w", err)
+		}
+		route, err := r.expectedHTTPRoute(ctx, llmSvc, cfg)
+		if err != nil {
+			return fmt.Errorf("failed to build expected HTTPRoute: %w", err)
+		}
+		routes = append(routes, route)
+	}
+
+	isIstio, err := r.hasIstioGateway(ctx, routes)
+	if err != nil {
+		return fmt.Errorf("failed to discover gateways: %w", err)
+	}
+
+	return r.reconcileIstioDestinationRules(ctx, llmSvc, isIstio, config.EnableTLS)
+}]]></code>
+        </function>
+        <function name="reconcileIstioDestinationRules" kind="function">
+          <source line="141"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="isIstio" type="bool"/>
+            <param name="enableTLS" type="bool"/>
+          </params>
+          <metrics complexity="4" lines="17"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileIstioDestinationRules(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, isIstio bool, enableTLS bool) error {
+	shouldDelete := !isIstio || !enableTLS || utils.GetForceStopRuntime(llmSvc)
+	// The scheduler DestinationRule carries outlier detection for the ext_proc
+	// cluster, which has nothing to do with TLS origination. Keep it whenever the
+	// gateway is Istio, and omit the TLS settings when TLS is disabled.
+	shouldDeleteScheduler := !isIstio || utils.GetForceStopRuntime(llmSvc)
+	if err := r.reconcileIstioDestinationRuleForScheduler(ctx, llmSvc, shouldDeleteScheduler, enableTLS); err != nil {
+		return fmt.Errorf("failed to reconcile Istio destination rule for scheduler: %w", err)
+	}
+	if err := r.reconcileIstioDestinationRuleForWorkload(ctx, llmSvc, shouldDelete); err != nil {
+		return fmt.Errorf("failed to reconcile Istio destination rule for workload: %w", err)
+	}
+	if err := r.reconcileIstioDestinationRuleForShadowService(ctx, llmSvc, shouldDelete); err != nil {
+		return fmt.Errorf("failed to reconcile Istio destination rule for shadow service: %w", err)
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileIstioDestinationRuleForShadowService" kind="function">
+          <source line="159"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="shouldDelete" type="bool"/>
+          </params>
+          <metrics complexity="4" lines="16"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileIstioDestinationRuleForShadowService(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, shouldDelete bool) error {
+	expected, err := r.expectedIstioDestinationRuleForShadowService(ctx, llmSvc)
+	if err != nil {
+		return fmt.Errorf("failed to get expected Istio destination rule for shadow service: %w", err)
+	}
+	if shouldDelete || llmSvc.Spec.Router == nil || llmSvc.Spec.Router.Scheduler == nil {
+		return Delete(ctx, r, llmSvc, expected)
+	}
+	if expected.Spec.GetHost() == "" {
+		// Host is required. This happens when the shadow service hasn't been created yet.
+		// The resource will get re-queued once the shadow service is created.
+		log.FromContext(ctx).Info("Istio shadow service is not present yet, skipping DestinationRule reconciliation")
+		return nil
+	}
+	return Reconcile(ctx, r, llmSvc, &istioapi.DestinationRule{}, expected, semanticDestinationRuleIsEqual)
+}]]></code>
+        </function>
+        <function name="reconcileIstioDestinationRuleForWorkload" kind="function">
+          <source line="176"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="shouldDelete" type="bool"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileIstioDestinationRuleForWorkload(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, shouldDelete bool) error {
+	expected := r.expectedIstioDestinationRuleForWorkload(ctx, llmSvc)
+	if shouldDelete || llmSvc.Spec.Router == nil {
+		return Delete(ctx, r, llmSvc, expected)
+	}
+	return Reconcile(ctx, r, llmSvc, &istioapi.DestinationRule{}, expected, semanticDestinationRuleIsEqual)
+}]]></code>
+        </function>
+        <function name="reconcileIstioDestinationRuleForScheduler" kind="function">
+          <source line="184"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="shouldDelete" type="bool"/>
+            <param name="enableTLS" type="bool"/>
+          </params>
+          <metrics complexity="3" lines="10"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileIstioDestinationRuleForScheduler(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, shouldDelete bool, enableTLS bool) error {
+	expected, err := r.expectedIstioDestinationRuleForScheduler(ctx, llmSvc, enableTLS)
+	if err != nil {
+		return fmt.Errorf("failed to get expected Istio destination rule for scheduler: %w", err)
+	}
+	if shouldDelete || llmSvc.Spec.Router == nil || llmSvc.Spec.Router.Scheduler == nil {
+		return Delete(ctx, r, llmSvc, expected)
+	}
+	return Reconcile(ctx, r, llmSvc, &istioapi.DestinationRule{}, expected, semanticDestinationRuleIsEqual)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/aitenant_controller_test.go" language="go">
+        <function name="reconcileAITenantTwice" kind="function">
+          <source line="260"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="r" type="*AITenantReconciler"/>
+            <param name="key" type="types.NamespacedName"/>
+          </params>
+          <metrics complexity="3" lines="22"/>
+          <code><![CDATA[func reconcileAITenantTwice(t *testing.T, r *AITenantReconciler, key types.NamespacedName) {
+	t.Helper()
+	g := NewWithT(t)
+	ctx := context.Background()
+
+	res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: key})
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(res.RequeueAfter).To(Equal(time.Second))
+
+	// Finalizer convergence and tenant namespace creation can each requeue for
+	// one second before MaasTenantConfig is created.
+	converged := false
+	for i := 0; i < 3; i++ {
+		res, err = r.Reconcile(ctx, ctrl.Request{NamespacedName: key})
+		g.Expect(err).NotTo(HaveOccurred())
+		if res.RequeueAfter != time.Second {
+			converged = true
+			break
+		}
+	}
+	g.Expect(converged).To(BeTrue(), "AITenant bootstrap did not converge after expected one-second requeues")
+}]]></code>
+        </function>
+        <function name="reconcileAITenantToActive" kind="function">
+          <source line="283"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="r" type="*AITenantReconciler"/>
+            <param name="key" type="types.NamespacedName"/>
+          </params>
+          <metrics complexity="1" lines="9"/>
+          <code><![CDATA[func reconcileAITenantToActive(t *testing.T, r *AITenantReconciler, key types.NamespacedName) {
+	t.Helper()
+	g := NewWithT(t)
+
+	res := reconcileAITenantWithReadyTenantConfig(t, r, key)
+	// AITenants with OIDC configured requeue every oidcRequeueInterval to
+	// re-probe the issuer; tenants without OIDC return no requeue.
+	g.Expect(res.RequeueAfter).To(SatisfyAny(BeZero(), Equal(oidcRequeueInterval)))
+}]]></code>
+        </function>
+        <function name="reconcileAITenantWithReadyTenantConfig" kind="function">
+          <source line="295"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+            <param name="r" type="*AITenantReconciler"/>
+            <param name="key" type="types.NamespacedName"/>
+          </params>
+          <metrics complexity="1" lines="29"/>
+          <code><![CDATA[func reconcileAITenantWithReadyTenantConfig(t *testing.T, r *AITenantReconciler, key types.NamespacedName) ctrl.Result {
+	t.Helper()
+	g := NewWithT(t)
+	ctx := context.Background()
+
+	reconcileAITenantTwice(t, r, key)
+
+	var aitenant maasv1alpha1.AITenant
+	g.Expect(r.Get(ctx, key, &aitenant)).To(Succeed())
+	var tenantConfig maasv1alpha1.MaasTenantConfig
+	tenantConfigKey := client.ObjectKey{
+		Name:      maasv1alpha1.MaasTenantConfigInstanceName,
+		Namespace: aitenant.Status.TenantNamespace,
+	}
+	g.Expect(r.Get(ctx, tenantConfigKey, &tenantConfig)).To(Succeed())
+	tenantConfig.Status.Phase = "Active"
+	apimeta.SetStatusCondition(&tenantConfig.Status.Conditions, metav1.Condition{
+		Type:               tenantreconcile.ReadyConditionType,
+		Status:             metav1.ConditionTrue,
+		Reason:             "Reconciled",
+		ObservedGeneration: tenantConfig.Generation,
+		LastTransitionTime: metav1.Now(),
+	})
+	g.Expect(r.Update(ctx, &tenantConfig)).To(Succeed())
+
+	res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: key})
+	g.Expect(err).NotTo(HaveOccurred())
+	return res
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
