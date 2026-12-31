@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/controller.go" language="go">
+        <function name="Reconcile" kind="function">
+          <source line="122"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="60" lines="322"/>
+          <code><![CDATA[func (r *InferenceServiceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	// Fetch the InferenceService instance
+	isvc := &v1beta1.InferenceService{}
+	if err := r.Get(ctx, req.NamespacedName, isvc); err != nil {
+		if apierr.IsNotFound(err) {
+			// Object not found, return.  Created objects are automatically garbage collected.
+			// For additional cleanup logic use finalizers.
+			return reconcile.Result{}, nil
+		}
+		return reconcile.Result{}, err
+	}
+
+	isvcConfigMap, err := v1beta1.GetInferenceServiceConfigMap(ctx, r.Clientset)
+	if err != nil {
+		r.Log.Error(err, "unable to get configmap", "name", constants.InferenceServiceConfigMapName, "namespace", constants.KServeNamespace)
+		return reconcile.Result{}, err
+	}
+	isvcConfig, err := v1beta1.NewInferenceServicesConfig(isvcConfigMap)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrapf(err, "fails to create InferenceServicesConfig")
+	}
+
+	// get annotations from isvc
+	annotations := utils.Filter(isvc.Annotations, func(key string) bool {
+		return !utils.Includes(isvcConfig.ServiceAnnotationDisallowedList, key)
+	})
+	forceStopRuntime := utils.GetForceStopRuntime(isvc)
+
+	deployConfig, err := v1beta1.NewDeployConfig(isvcConfigMap)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrapf(err, "fails to create DeployConfig")
+	}
+
+	deploymentMode := isvcutils.GetDeploymentMode(isvc.Status.DeploymentMode, annotations, deployConfig)
+	r.Log.Info("Inference service deployment mode ", "deployment mode ", deploymentMode)
+
+	if deploymentMode == constants.ModelMeshDeployment {
+		if isvc.Spec.Transformer == nil {
+			// Skip if no transformers; still ensure status is written
+			r.Log.Info("Skipping reconciliation for InferenceService", constants.DeploymentMode, deploymentMode,
+				"apiVersion", isvc.APIVersion, "isvc", isvc.Name)
+			if isvc.Status.GetCondition(apis.ConditionReady) == nil {
+				isvc.Status.InitializeConditions()
+			}
+			if err := r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+				r.Log.Error(err, "Error updating status when skipping ModelMesh reconciliation")
+			}
+			return ctrl.Result{}, nil
+		}
+		// Continue to reconcile when there is a transformer
+		r.Log.Info("Continue reconciliation for InferenceService", constants.DeploymentMode, deploymentMode,
+			"apiVersion", isvc.APIVersion, "isvc", isvc.Name)
+	}
+
+	// name of our custom finalizer
+	finalizerName := "inferenceservice.finalizers"
+
+	// examine DeletionTimestamp to determine if object is under deletion
+	if isvc.DeletionTimestamp.IsZero() {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer and update the object. This is equivalent
+		// registering our finalizer.
+		if !controllerutil.ContainsFinalizer(isvc, finalizerName) {
+			controllerutil.AddFinalizer(isvc, finalizerName)
+			patchYaml := "metadata:\n  finalizers: [" + strings.Join(isvc.Finalizers, ",") + "]"
+			patchJson, _ := yaml.YAMLToJSON([]byte(patchYaml))
+			if err := r.Patch(ctx, isvc, client.RawPatch(types.MergePatchType, patchJson)); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	} else {
+		// The object is being deleted
+		if controllerutil.ContainsFinalizer(isvc, finalizerName) {
+			// our finalizer is present, so lets handle any external dependency
+			if err := r.deleteExternalResources(ctx, isvc); err != nil {
+				// if fail to delete the external dependency here, return with error
+				// so that it can be retried
+				return ctrl.Result{}, err
+			}
+
+			if err := r.finalizePlatform(ctx, isvc); err != nil {
+				return ctrl.Result{}, err
+			}
+
+			// remove our finalizer from the list and update it.
+			controllerutil.RemoveFinalizer(isvc, finalizerName)
+			patchYaml := "metadata:\n  finalizers: [" + strings.Join(isvc.Finalizers, ",") + "]"
+			patchJson, _ := yaml.YAMLToJSON([]byte(patchYaml))
+			if err := r.Patch(ctx, isvc, client.RawPatch(types.MergePatchType, patchJson)); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+
+		// Stop reconciliation as the item is being deleted
+		return ctrl.Result{}, nil
+	}
+
+	// Ensure status is initialized so we always have a status section (fixes empty status when reconciliation fails early).
+	// This must happen after the finalizer patch, whose response replaces the in-memory status, before any
+	// early-return path that calls updateStatus, and before preReconcilePlatform: a condition it records can add
+	// Ready without the other dependents, which would skip initialization.
+	if isvc.Status.GetCondition(apis.ConditionReady) == nil {
+		isvc.Status.InitializeConditions()
+	}
+
+	// Check if auto-update is disabled, this will skip the reconciliation if the annotation is present.
+	// Used for when k8s autoreconciles the InferenceService.
+	reconciliationPaused := annotations[constants.DisableAutoUpdateAnnotationKey] == "true" && isvc.Status.IsReady()
+
+	statusBeforePlatform := isvc.Status.DeepCopy()
+	ctx, err = r.preReconcilePlatform(ctx, isvc, deploymentMode, reconciliationPaused)
+	if err != nil {
+		return reconcile.Result{}, err
+	}
+
+	if reconciliationPaused {
+		r.Log.Info("Auto-update is disabled for InferenceService, skipping reconciliation", "InferenceService", isvc.Name)
+		// A paused InferenceService is only written to when preReconcilePlatform recorded status.
+		if !equality.Semantic.DeepEqual(statusBeforePlatform, &isvc.Status) {
+			if err := r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+		return ctrl.Result{}, nil
+	}
+
+	// Advisory warning: if oci+native:// mode is configured, check the cluster K8s version
+	// and surface an OciImageVolumeCompatible condition when ImageVolume support may be absent.
+	if storageInitializerConfig, siErr := v1beta1.GetStorageInitializerConfigs(isvcConfigMap); siErr != nil {
+		r.Log.V(1).Info("Skipping OCI version check: failed to parse storageInitializer config", "error", siErr)
+	} else {
+		warnIfImageVolumeUnsupported(ctx, r.Clientset.Discovery(),
+			isvc, kservetypes.ResolveOciModelMode(storageInitializerConfig))
+	}
+
+	// Abort early if the resolved deployment mode is Knative, but Knative Services are not available
+	var allowZeroInitialScale bool
+	if deploymentMode == constants.Knative {
+		ksvcAvailable, checkKsvcErr := utils.IsCrdAvailable(r.ClientConfig, knservingv1.SchemeGroupVersion.String(), constants.KnativeServiceKind)
+		if checkKsvcErr != nil {
+			if updateErr := r.updateStatus(ctx, isvc, deploymentMode); updateErr != nil {
+				r.Log.Error(updateErr, "Error updating status after Knative CRD availability check failure")
+			}
+			return reconcile.Result{}, checkKsvcErr
+		}
+
+		if !ksvcAvailable {
+			r.Recorder.Event(isvc, corev1.EventTypeWarning, "ServerlessModeRejected",
+				"It is not possible to use Knative deployment mode when Knative Services are not available")
+			if err := r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+				r.Log.Error(err, "Error updating status when Knative mode rejected")
+			}
+			return reconcile.Result{}, reconcile.TerminalError(fmt.Errorf("the resolved deployment mode of InferenceService '%s' is Knative, but Knative Serving is not available", isvc.Name))
+		}
+
+		// Retrieve the allow-zero-initial-scale value from the knative autoscaler configuration.
+		allowZeroInitialScale, err = knutils.CheckZeroInitialScaleAllowed(ctx, r.Clientset)
+		if err != nil {
+			if updateErr := r.updateStatus(ctx, isvc, deploymentMode); updateErr != nil {
+				r.Log.Error(updateErr, "Error updating status after zero-initial-scale check failure")
+			}
+			return ctrl.Result{}, errors.Wrapf(err, "failed to retrieve the knative autoscaler configuration")
+		}
+	}
+
+	// Setup reconcilers
+	r.Log.Info("Reconciling inference service", "apiVersion", isvc.APIVersion, "isvc", isvc.Name, "namespace", isvc.Namespace)
+
+	// Reconcile cabundleConfigMap
+	caBundleConfigMapReconciler := cabundleconfigmap.NewCaBundleConfigMapReconciler(r.Client, r.Clientset)
+	if err := caBundleConfigMapReconciler.Reconcile(ctx, isvc.Namespace); err != nil {
+		if updateErr := r.updateStatus(ctx, isvc, deploymentMode); updateErr != nil {
+			r.Log.Error(updateErr, "Error updating status after cabundle configmap reconcile failure")
+		}
+		return reconcile.Result{}, err
+	}
+
+	componentReconcilers := []components.Component{}
+	if deploymentMode != constants.ModelMeshDeployment {
+		componentReconcilers = append(componentReconcilers, components.NewPredictor(r.Client, r.Clientset, r.Scheme, isvcConfig, deploymentMode, allowZeroInitialScale))
+	}
+	if isvc.Spec.Transformer != nil {
+		componentReconcilers = append(componentReconcilers, components.NewTransformer(r.Client, r.Clientset, r.Scheme, isvcConfig, deploymentMode, allowZeroInitialScale))
+	}
+	if isvc.Spec.Explainer != nil {
+		componentReconcilers = append(componentReconcilers, components.NewExplainer(r.Client, r.Clientset, r.Scheme, isvcConfig, deploymentMode, allowZeroInitialScale))
+	}
+	for _, reconciler := range componentReconcilers {
+		result, err := reconciler.Reconcile(ctx, isvc)
+		if err != nil {
+			r.Log.Error(err, "Failed to reconcile", "reconciler", reflect.ValueOf(reconciler), "Name", isvc.Name)
+			r.Recorder.Event(isvc, corev1.EventTypeWarning, "InternalError", err.Error())
+			if err := r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+				r.Log.Error(err, "Error updating status")
+				return result, err
+			}
+			return reconcile.Result{}, errors.Wrapf(err, "fails to reconcile component")
+		}
+		if result.RequeueAfter > 0 {
+			return result, nil
+		}
+	}
+
+	// Runs after the components so that the runtime selected for the predictor is recorded in
+	// isvc.Status.ServingRuntimeName or isvc.Status.ClusterServingRuntimeName.
+	if err := r.postReconcilePlatform(ctx, isvc, isvcConfigMap); err != nil {
+		return ctrl.Result{}, err
+	}
+
+	// Handle InferenceService status updates based on the force stop annotation.
+	// If true, transition the service to a stopped and unready state; otherwise, ensure it's not marked as stopped.
+	existingStoppedCondition := isvc.Status.GetCondition(v1beta1.Stopped)
+	if existingStoppedCondition == nil {
+		defaultStoppedCondition := &apis.Condition{
+			Type:   v1beta1.Stopped,
+			Status: corev1.ConditionFalse,
+		}
+		isvc.Status.SetCondition(v1beta1.Stopped, defaultStoppedCondition)
+		existingStoppedCondition = defaultStoppedCondition
+	}
+	if forceStopRuntime {
+		// If the inference service's stopped condition is not set or
+		// If the inference service is currently running, update its status to signal that it should be stopped
+		if existingStoppedCondition.Status == corev1.ConditionFalse {
+			// Add the stopped condition
+			stoppedCondition := &apis.Condition{
+				Type:   v1beta1.Stopped,
+				Status: corev1.ConditionTrue,
+			}
+			isvc.Status.SetCondition(v1beta1.Stopped, stoppedCondition)
+		}
+	} else {
+		// If the inference service's stopped condition is not set or
+		// If the inference service is currently stopped, update its status to signal that it should resume
+		if existingStoppedCondition.Status == corev1.ConditionTrue {
+			resumeCondition := &apis.Condition{
+				Type:   v1beta1.Stopped,
+				Status: corev1.ConditionFalse,
+			}
+			isvc.Status.SetCondition(v1beta1.Stopped, resumeCondition)
+		}
+	}
+	// reconcile RoutesReady and LatestDeploymentReady conditions for serverless deployment
+	if deploymentMode == constants.Knative {
+		componentList := []v1beta1.ComponentType{v1beta1.PredictorComponent}
+		if isvc.Spec.Transformer != nil {
+			componentList = append(componentList, v1beta1.TransformerComponent)
+		}
+		if isvc.Spec.Explainer != nil {
+			componentList = append(componentList, v1beta1.ExplainerComponent)
+		}
+		if !forceStopRuntime {
+			isvc.Status.PropagateCrossComponentStatus(componentList, v1beta1.RoutesReady)
+			isvc.Status.PropagateCrossComponentStatus(componentList, v1beta1.LatestDeploymentReady)
+		}
+	}
+	// Reconcile ingress
+	ingressConfig, err := v1beta1.NewIngressConfig(isvcConfigMap)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrapf(err, "fails to create IngressConfig")
+	}
+
+	// Reconcile ingress using factory
+	factory := reconcilers.NewReconcilerFactory()
+
+	// Notify user when the Istio VirtualService CRD is not present but
+	// Istio virtual host is expected (disableIstioVirtualHost == false).
+	// This makes the skip visible instead of silent.
+	if !r.VirtualServiceAvailable && !ingressConfig.DisableIstioVirtualHost {
+		r.Log.Error(nil, "Istio VirtualService CRD not present; VirtualService reconciliation skipped",
+			"InferenceService", isvc.Name, "namespace", isvc.Namespace)
+		r.Recorder.Event(isvc, corev1.EventTypeWarning, "VirtualServiceCRDNotFound",
+			"Istio VirtualService CRD not present; VirtualService reconciliation skipped. If you do not use Istio, set ingress.disableIstioVirtualHost=true.")
+	}
+
+	ingressReconciler, err := factory.CreateIngressReconciler(
+		deploymentMode,
+		reconcilers.IngressReconcilerParams{
+			Client:                    r.Client,
+			Clientset:                 r.Clientset,
+			Scheme:                    r.Scheme,
+			IngressConfig:             ingressConfig,
+			IsvcConfig:                isvcConfig,
+			IsVirtualServiceAvailable: r.VirtualServiceAvailable,
+		},
+	)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrapf(err, "failed to create ingress reconciler")
+	}
+
+	r.Log.Info("Reconciling ingress for inference service", "isvc", isvc.Name)
+	result, err := ingressReconciler.Reconcile(ctx, isvc)
+	if err != nil {
+		if updateErr := r.updateStatus(ctx, isvc, deploymentMode); updateErr != nil {
+			r.Log.Error(updateErr, "Error updating status after ingress reconcile failure")
+		}
+		return result, errors.Wrapf(err, "fails to reconcile ingress")
+	}
+	if result.RequeueAfter > 0 {
+		// Persist status before requeue so deployment errors are visible on the ISVC
+		if err := r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+			r.Log.Error(err, "Error updating status before requeue")
+		}
+		return result, nil
+	}
+
+	// Reconcile modelConfig
+	configMapReconciler := modelconfig.NewModelConfigReconciler(r.Client, r.Clientset, r.Scheme)
+	if err := configMapReconciler.Reconcile(ctx, isvc); err != nil {
+		if updateErr := r.updateStatus(ctx, isvc, deploymentMode); updateErr != nil {
+			r.Log.Error(updateErr, "Error updating status after modelconfig reconcile failure")
+		}
+		return reconcile.Result{}, err
+	}
+
+	if err = r.updateStatus(ctx, isvc, deploymentMode); err != nil {
+		r.Recorder.Event(isvc, corev1.EventTypeWarning, "InternalError", err.Error())
+		return reconcile.Result{}, err
+	}
+
+	return ctrl.Result{}, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

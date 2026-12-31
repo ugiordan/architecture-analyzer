@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/kernelcache/reconcilers/capture_cache_reconciler.go" language="go">
+        <function name="reconcileCaptureKernelCache" kind="function">
+          <source line="59"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+          </params>
+          <metrics complexity="15" lines="69"/>
+          <code><![CDATA[func (r *KernelCacheReconciler) reconcileCaptureKernelCache(ctx context.Context, req ctrl.Request) error {
+	config, err := kernelcacheconfig.Load(ctx, r.Client)
+	if err != nil {
+		return err
+	}
+	if !config.Enabled {
+		return nil
+	}
+
+	capture, err := r.findCompletedCapture(ctx, req.NamespacedName)
+	if err != nil || capture == nil {
+		return err
+	}
+
+	mountType, err := captureMountType(config)
+	if err != nil {
+		return err
+	}
+	selection, err := r.captureNodeGroup(ctx, capture, config)
+	if err != nil {
+		var selectionErr *nodeGroupSelectionError
+		if !errors.As(err, &selectionErr) {
+			return err
+		}
+		r.Log.Info("Skipping KernelCache creation", "capture", client.ObjectKeyFromObject(capture), "reason", selectionErr.Reason, "message", selectionErr.Message)
+		if r.Recorder != nil {
+			r.Recorder.Eventf(capture, nil, corev1.EventTypeWarning, selectionErr.Reason, "SelectNodeGroup", selectionErr.Message)
+		}
+		return nil
+	}
+
+	kernelCache := &v1alpha1.KernelCache{}
+	if err := r.Get(ctx, req.NamespacedName, kernelCache); err != nil {
+		if !apierrors.IsNotFound(err) {
+			return err
+		}
+		kernelCache = &v1alpha1.KernelCache{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      req.Name,
+				Namespace: req.Namespace,
+				Annotations: map[string]string{
+					constants.KernelCacheNodeGroupSelectionSourceAnnotationKey: selection.Source,
+				},
+			},
+			Spec: v1alpha1.KernelCacheSpec{
+				Artifact:     *capture.Status.Artifact.DeepCopy(),
+				MountType:    mountType,
+				NodeGroupRef: &corev1.LocalObjectReference{Name: selection.Name},
+			},
+		}
+		if err := r.Create(ctx, kernelCache); err != nil {
+			if !apierrors.IsAlreadyExists(err) {
+				return err
+			}
+			reader := r.Reader
+			if reader == nil {
+				reader = r.Client
+			}
+			if err := reader.Get(ctx, req.NamespacedName, kernelCache); err != nil {
+				return err
+			}
+		}
+	}
+
+	if err := r.setCaptureKernelCacheRef(ctx, capture, kernelCache); err != nil {
+		return err
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileCaptureKernelCacheRef" kind="function">
+          <source line="272"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="kernelCache" type="*v1alpha1.KernelCache"/>
+          </params>
+          <metrics complexity="2" lines="7"/>
+          <code><![CDATA[func (r *KernelCacheReconciler) reconcileCaptureKernelCacheRef(ctx context.Context, kernelCache *v1alpha1.KernelCache) error {
+	capture, err := r.findCompletedCapture(ctx, client.ObjectKeyFromObject(kernelCache))
+	if err != nil || capture == nil {
+		return err
+	}
+	return r.setCaptureKernelCacheRef(ctx, capture, kernelCache)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

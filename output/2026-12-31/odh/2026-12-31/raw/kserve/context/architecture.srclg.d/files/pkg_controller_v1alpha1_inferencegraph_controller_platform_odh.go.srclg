@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/inferencegraph/controller_platform_odh.go" language="go">
+        <function name="reconcilePlatformFinalizer" kind="function">
+          <source line="40"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="graph" type="*v1alpha1.InferenceGraph"/>
+          </params>
+          <metrics complexity="7" lines="38"/>
+          <code><![CDATA[func (r *InferenceGraphReconciler) reconcilePlatformFinalizer(ctx context.Context, graph *v1alpha1.InferenceGraph) (bool, error) {
+	// examine DeletionTimestamp to determine if object is under deletion
+	if graph.DeletionTimestamp.IsZero() {
+		// The object is not being deleted, so if it does not have our finalizer,
+		// then lets add the finalizer.
+		if !utils.Includes(graph.Finalizers, constants.InferenceGraphFinalizerName) {
+			graph.Finalizers = append(graph.Finalizers, constants.InferenceGraphFinalizerName)
+			patchYaml := "metadata:\n  finalizers: [" + strings.Join(graph.Finalizers, ",") + "]"
+			patchJson, _ := yaml.YAMLToJSON([]byte(patchYaml))
+			if err := r.Patch(ctx, graph, client.RawPatch(types.MergePatchType, patchJson)); err != nil {
+				return false, err
+			}
+		}
+	} else {
+		// The object is being deleted
+		if utils.Includes(graph.Finalizers, constants.InferenceGraphFinalizerName) {
+			// our finalizer is present, so lets cleanup resources
+			if err := r.onDeleteCleanup(ctx, graph); err != nil {
+				// if fail to delete the external dependency here, return with error
+				// so that it can be retried
+				return true, err
+			}
+
+			// remove our finalizer from the list and update it.
+			graph.Finalizers = utils.RemoveString(graph.Finalizers, constants.InferenceGraphFinalizerName)
+			patchYaml := "metadata:\n  finalizers: [" + strings.Join(graph.Finalizers, ",") + "]"
+			patchJson, _ := yaml.YAMLToJSON([]byte(patchYaml))
+			if err := r.Patch(ctx, graph, client.RawPatch(types.MergePatchType, patchJson)); err != nil {
+				return true, err
+			}
+		}
+
+		// Stop reconciliation as the item is being deleted
+		return true, nil
+	}
+
+	return false, nil
+}]]></code>
+        </function>
+        <function name="reconcileRawPlatformPrerequisites" kind="function">
+          <source line="91"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="graph" type="*v1alpha1.InferenceGraph"/>
+          </params>
+          <metrics complexity="2" lines="6"/>
+          <code><![CDATA[func (r *InferenceGraphReconciler) reconcileRawPlatformPrerequisites(ctx context.Context, graph *v1alpha1.InferenceGraph) error {
+	if err := handleInferenceGraphRawAuthResources(ctx, r.Clientset, r.Scheme, graph); err != nil {
+		return errors.Wrapf(err, "fails to reconcile resources for auth verification")
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileRawPlatformNetworking" kind="function">
+          <source line="101"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="graph" type="*v1alpha1.InferenceGraph"/>
+            <param name="url" type="*apis.URL"/>
+          </params>
+          <metrics complexity="3" lines="17"/>
+          <code><![CDATA[func (r *InferenceGraphReconciler) reconcileRawPlatformNetworking(ctx context.Context, graph *v1alpha1.InferenceGraph, url *apis.URL) (*apis.URL, error) {
+	routeAvailable, _ := utils.IsCrdAvailable(r.ClientConfig, osv1.GroupVersion.String(), "Route")
+	if routeAvailable {
+		routeReconciler := OpenShiftRouteReconciler{
+			Scheme: r.Scheme,
+			Client: r.Client,
+		}
+		hostname, err := routeReconciler.Reconcile(ctx, graph)
+		url.Host = hostname
+		url.Scheme = "https"
+		if err != nil {
+			return nil, errors.Wrapf(err, "fails to reconcile Route for InferenceGraph")
+		}
+	}
+
+	return url, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
