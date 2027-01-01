@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha1/trainedmodel/reconcilers/modelconfig/modelconfig_reconciler.go" language="go">
+        <function name="NewModelConfigReconciler" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="clientset" type="kubernetes.Interface"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewModelConfigReconciler(client client.Client, clientset kubernetes.Interface, scheme *runtime.Scheme) *ModelConfigReconciler {
+	return &ModelConfigReconciler{
+		client:    client,
+		clientset: clientset,
+		scheme:    scheme,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="52"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="req" type="ctrl.Request"/>
+            <param name="tm" type="*v1alpha1.TrainedModel"/>
+          </params>
+          <metrics complexity="7" lines="43"/>
+          <code><![CDATA[func (c *ModelConfigReconciler) Reconcile(ctx context.Context, req ctrl.Request, tm *v1alpha1.TrainedModel) error {
+	log.Info("Reconciling TrainedModel", "apiVersion", tm.APIVersion, "trainedmodel", tm.Spec)
+	shardStrategy := memory.MemoryStrategy{}
+	shardId := shardStrategy.GetOrAssignShard(tm)
+	// Use tm's parent InferenceService field to get the model modelConfig
+	modelConfigName := constants.ModelConfigName(tm.Spec.InferenceService, shardId)
+	log.Info("Reconciling modelConfig", "modelConfigName", modelConfigName, "namespace", req.Namespace)
+	desiredModelConfig, err := c.clientset.CoreV1().ConfigMaps(req.Namespace).Get(ctx, modelConfigName, metav1.GetOptions{})
+	if err != nil {
+		log.Error(err, "Failed to find model ConfigMap to reconcile for InferenceService", "name", tm.Spec.Model, "namespace", req.Namespace)
+		// Error reading the object - requeue the request.
+		return err
+	}
+	if tm.DeletionTimestamp != nil {
+		// A TrainedModel is being deleted, remove the model from the model configmap
+		deletedConfigs := []string{tm.Name}
+		configDelta := modelconfig.NewConfigsDelta([]modelconfig.ModelConfig{}, deletedConfigs)
+		err := configDelta.Process(desiredModelConfig)
+		if err != nil {
+			return fmt.Errorf("Can not remove model %v from config because of error %w", tm.Name, err)
+		}
+		// Update the model Config created by the InferenceService controller
+		err = c.client.Update(ctx, desiredModelConfig)
+		if err != nil {
+			return err
+		}
+	} else {
+		// A TrainedModel is created or updated, add or update the model from the model configmap
+		modelConfig := modelconfig.ModelConfig{Name: tm.Name, Spec: tm.Spec.Model}
+		updatedConfigs := []modelconfig.ModelConfig{modelConfig}
+		configDelta := modelconfig.NewConfigsDelta(updatedConfigs, nil)
+		err := configDelta.Process(desiredModelConfig)
+		if err != nil {
+			return fmt.Errorf("Can not add or update a model %v from config because of error %w", tm.Name, err)
+		}
+		// Update the model Config created by the InferenceService controller
+		err = c.client.Update(ctx, desiredModelConfig)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

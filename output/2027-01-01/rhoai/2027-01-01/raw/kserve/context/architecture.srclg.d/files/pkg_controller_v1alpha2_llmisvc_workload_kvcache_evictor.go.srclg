@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/workload_kvcache_evictor.go" language="go">
+        <function name="reconcilePVCEvictors" kind="function">
+          <source line="802"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="config" type="*Config"/>
+          </params>
+          <metrics complexity="40" lines="142"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcilePVCEvictors(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService, config *Config) (err error) {
+	var expected map[string]*appsv1.Deployment
+	current := &appsv1.DeploymentList{}
+	// reconcileWorkload rolled up WorkloadsReady before this runs. Roll it up again on
+	// every exit, or the status write pairs the new PVCEvictorReady with a stale
+	// WorkloadsReady and Ready.
+	defer func() {
+		// Every service also cleans up orphaned evictors in its namespace. Only one that
+		// renders evictors of its own is marked NotReady when that fails; any other keeps
+		// its condition, including a stale one that finalization reads as "had evictors".
+		ownsEvictors := !utils.GetForceStopRuntime(llmSvc) && len(collectPVCEvictorTargets(llmSvc)) > 0
+		if err != nil && ownsEvictors && apierrors.IsConflict(err) {
+			// The evictor ServiceAccount and Deployments are shared with peer services and
+			// written by other controllers, so a conflict means another writer changed them
+			// since the cache read, not that the evictor is broken. Report the evictors this
+			// pass listed, as a clean pass would, and requeue on the returned error. Keeping
+			// the previous condition instead would report Ready before the evictor was ever
+			// seen, or keep it Ready for a PVC path added since.
+			markPVCEvictorReadiness(llmSvc, expected, current.Items)
+		} else if err != nil && ownsEvictors {
+			reason := "ReconcilePVCEvictorError"
+			if errors.Is(err, errPVCEvictorUnsupportedAccessMode) {
+				reason = "UnsupportedPVCAccessMode"
+			} else if errors.Is(err, reconcile.TerminalError(nil)) {
+				reason = "InvalidPVCEvictorConfiguration"
+			}
+			llmSvc.MarkPVCEvictorNotReady(reason, "%s", err.Error())
+		}
+		llmSvc.DetermineWorkloadReadiness()
+	}()
+
+	expected, err = r.expectedPVCEvictorDeployments(ctx, llmSvc)
+	if err != nil {
+		return err
+	}
+	// Listed before the first write, so a conflict on any write below has the evictors to report.
+	if err := r.List(ctx, current,
+		client.InNamespace(llmSvc.Namespace),
+		client.MatchingLabels{pvcEvictorLabel: "true"},
+	); err != nil {
+		return fmt.Errorf("failed to list PVC evictor deployments: %w", err)
+	}
+	if len(expected) > 0 {
+		if err := r.ensurePVCEvictorServiceAccount(ctx, llmSvc.Namespace); err != nil {
+			return err
+		}
+	}
+	if len(expected) == 0 && len(current.Items) == 0 && !r.hasPVCEvictorServiceAccount(ctx, llmSvc.Namespace) {
+		// Nothing to render and nothing left to clean up, so skip resolving every peer in the namespace.
+		markPVCEvictorReadiness(llmSvc, expected, current.Items)
+		return nil
+	}
+	var agreements map[string]pvcEvictorTemplateAgreement
+	if len(expected) > 0 {
+		agreements, err = r.desiredPVCEvictorTemplateAgreements(ctx, llmSvc, config)
+		if err != nil {
+			return err
+		}
+		for _, deployment := range expected {
+			if !pvcEvictorRequiresNodeAffinity(deployment) {
+				continue
+			}
+			identity := pvcEvictorIdentity(
+				deployment.Annotations[pvcEvictorPVCName],
+				deployment.Annotations[pvcEvictorPVCPath],
+			)
+			if agreement, ok := agreements[identity]; ok {
+				if !agreement.unresolved {
+					deployment.Spec.Template.Spec.Tolerations = slices.Clone(agreement.tolerations)
+				}
+				if agreement.consumerNodeHash != "" {
+					if deployment.Spec.Template.Annotations == nil {
+						deployment.Spec.Template.Annotations = make(map[string]string)
+					}
+					deployment.Spec.Template.Annotations[pvcEvictorConsumerNodeHash] = agreement.consumerNodeHash
+				}
+			}
+		}
+	}
+	pendingPVCs, err := r.cleanupUnusedPVCEvictorsWithResult(ctx, llmSvc.Namespace, config, llmSvc, "")
+	if err != nil {
+		if errors.Is(err, errPVCEvictorCleanupUnsafe) {
+			pendingPVCs = nil
+		} else {
+			return err
+		}
+	}
+	deletionBlocksExpected := false
+	for _, deployment := range expected {
+		if pvcEvictorRequiresNodeAffinity(deployment) {
+			if _, ok := pendingPVCs[deployment.Annotations[pvcEvictorPVCName]]; ok {
+				deletionBlocksExpected = true
+				break
+			}
+		}
+	}
+	if deletionBlocksExpected {
+		markPVCEvictorReadiness(llmSvc, expected, current.Items)
+		return nil
+	}
+
+	logger := log.FromContext(ctx)
+	for _, name := range slices.Sorted(maps.Keys(expected)) {
+		deployment := expected[name]
+		matches := findPVCEvictorDeployments(current.Items, deployment.Name, deployment.Annotations[pvcEvictorPVCName], deployment.Annotations[pvcEvictorPVCPath])
+		if len(matches) > 0 {
+			existing := matches[0]
+			if err := r.reconcileExistingPVCEvictorDeployment(ctx, agreements, existing, deployment); err != nil {
+				return err
+			}
+			for _, duplicate := range matches[1:] {
+				if err := r.deletePVCEvictorDeployment(ctx, duplicate); err != nil && !apierrors.IsNotFound(err) {
+					return fmt.Errorf("failed to delete duplicate PVC evictor Deployment %s/%s: %w", duplicate.Namespace, duplicate.Name, err)
+				}
+				logger.Info("Deleted duplicate shared PVC evictor Deployment", "deployment", duplicate.Name,
+					"pvcName", deployment.Annotations[pvcEvictorPVCName], "pvcPath", deployment.Annotations[pvcEvictorPVCPath])
+			}
+			logger.Info("Reusing existing shared PVC evictor Deployment", "deployment", existing.Name,
+				"pvcName", deployment.Annotations[pvcEvictorPVCName], "pvcPath", deployment.Annotations[pvcEvictorPVCPath])
+			continue
+		}
+		createErr := r.Create(ctx, deployment)
+		if createErr != nil && !apierrors.IsAlreadyExists(createErr) {
+			return fmt.Errorf("failed to create shared PVC evictor Deployment %s: %w", deployment.Name, createErr)
+		}
+		if apierrors.IsAlreadyExists(createErr) {
+			existing, getErr := r.getPVCEvictorDeployment(ctx, deployment)
+			if getErr != nil {
+				return fmt.Errorf("failed to inspect existing PVC evictor Deployment %s/%s: %w", deployment.Namespace, deployment.Name, getErr)
+			}
+			if !samePVCEvictorIdentity(existing, deployment) {
+				return fmt.Errorf("Deployment %s/%s already exists but does not identify the expected PVC evictor", deployment.Namespace, deployment.Name)
+			}
+			if err := r.reconcileExistingPVCEvictorDeployment(ctx, agreements, existing, deployment); err != nil {
+				return err
+			}
+			logger.Info("Shared PVC evictor Deployment was created concurrently; reusing it", "deployment", deployment.Name)
+		}
+	}
+	markPVCEvictorReadiness(llmSvc, expected, current.Items)
+	return nil
+}]]></code>
+        </function>
+        <function name="reconcileExistingPVCEvictorDeployment" kind="function">
+          <source line="1115"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="agreements" type="map[string]pvcEvictorTemplateAgreement"/>
+            <param name="current" type="*appsv1.Deployment"/>
+            <param name="expected" type="*appsv1.Deployment"/>
+          </params>
+          <metrics complexity="28" lines="91"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileExistingPVCEvictorDeployment(ctx context.Context, agreements map[string]pvcEvictorTemplateAgreement, current, expected *appsv1.Deployment) error {
+	if !current.DeletionTimestamp.IsZero() {
+		return nil
+	}
+	identity := pvcEvictorIdentity(expected.Annotations[pvcEvictorPVCName], expected.Annotations[pvcEvictorPVCPath])
+	if agreement := agreements[identity]; agreement.unresolved && pvcEvictorRequiresNodeAffinity(expected) {
+		expected = expected.DeepCopy()
+		expected.Spec.Template.Spec.Tolerations = mergePVCEvictorTolerations(
+			slices.Clone(current.Spec.Template.Spec.Tolerations), agreement.tolerations...,
+		)
+		if agreement.consumerNodeHash != "" {
+			if expected.Spec.Template.Annotations == nil {
+				expected.Spec.Template.Annotations = make(map[string]string)
+			}
+			expected.Spec.Template.Annotations[pvcEvictorConsumerNodeHash] = agreement.consumerNodeHash
+		}
+	}
+	if (current.Annotations[pvcEvictorSecurityHash] != expected.Annotations[pvcEvictorSecurityHash] &&
+		(current.Annotations[pvcEvictorSecurityHash] != "" || expected.Annotations[pvcEvictorSecurityHash] != "")) ||
+		(current.Annotations[pvcEvictorContainerHash] != expected.Annotations[pvcEvictorContainerHash] &&
+			(current.Annotations[pvcEvictorContainerHash] != "" || expected.Annotations[pvcEvictorContainerHash] != "")) {
+		agreement := agreements[identity]
+		if !agreement.agreed {
+			return reconcile.TerminalError(fmt.Errorf("shared PVC evictor Deployment %s/%s has different security or container settings; all LLMInferenceServices using PVC %q and path %q must resolve the same vLLM PodSecurityContext and pvc-evictor container template", current.Namespace, current.Name, expected.Annotations[pvcEvictorPVCName], expected.Annotations[pvcEvictorPVCPath]))
+		}
+		if agreement.unresolved {
+			log.FromContext(ctx).Info(
+				"Preserving shared PVC evictor Deployment because another LLMInferenceService's desired template could not be resolved",
+				"deployment", client.ObjectKeyFromObject(current),
+				"pvcName", expected.Annotations[pvcEvictorPVCName],
+				"pvcPath", expected.Annotations[pvcEvictorPVCPath],
+			)
+			if pvcEvictorRequiresNodeAffinity(expected) {
+				updated := current.DeepCopy()
+				changed := false
+				if !equality.Semantic.DeepEqual(current.Spec.Template.Spec.Tolerations, expected.Spec.Template.Spec.Tolerations) {
+					updated.Spec.Template.Spec.Tolerations = slices.Clone(expected.Spec.Template.Spec.Tolerations)
+					changed = true
+				}
+				hash := expected.Spec.Template.Annotations[pvcEvictorConsumerNodeHash]
+				if hash != "" && current.Spec.Template.Annotations[pvcEvictorConsumerNodeHash] != hash {
+					if updated.Spec.Template.Annotations == nil {
+						updated.Spec.Template.Annotations = make(map[string]string)
+					}
+					updated.Spec.Template.Annotations[pvcEvictorConsumerNodeHash] = hash
+					changed = true
+				}
+				if changed {
+					if err := r.Update(ctx, updated); err != nil {
+						return fmt.Errorf("failed to update preserved settings on shared PVC evictor Deployment %s/%s: %w", current.Namespace, current.Name, err)
+					}
+				}
+			}
+			return nil
+		}
+	}
+	if !equality.Semantic.DeepEqual(current.Spec.Selector, expected.Spec.Selector) {
+		if err := r.deletePVCEvictorDeployment(ctx, current); err != nil && !apierrors.IsNotFound(err) {
+			return fmt.Errorf("failed to delete shared PVC evictor Deployment with changed selector %s/%s: %w", current.Namespace, current.Name, err)
+		}
+		return nil
+	}
+	// No resourceVersion: the dry-run only fills in server defaults for the comparison, and
+	// a Deployment accepts an unconditional update. With the cached one, every status
+	// write by the Deployment controller since the cache read fails it with a conflict.
+	normalizedExpected := expected.DeepCopy()
+	if err := r.Update(ctx, normalizedExpected, client.DryRunAll); err != nil {
+		return fmt.Errorf("failed to get defaults for shared PVC evictor Deployment %s/%s: %w", current.Namespace, current.Name, err)
+	}
+	expectedOwnerReferences := retainExternalOwnerReferences(current.OwnerReferences)
+	if equality.Semantic.DeepEqual(current.Spec, normalizedExpected.Spec) &&
+		managedPVCEvictorMetadataEqual(current.Labels, expected.Labels) &&
+		managedPVCEvictorAnnotationsEqual(current.Annotations, expected.Annotations) &&
+		ownerReferencesEqual(current.OwnerReferences, expectedOwnerReferences) {
+		return nil
+	}
+
+	updated := current.DeepCopy()
+	updated.Spec = *normalizedExpected.Spec.DeepCopy()
+	updated.Labels = maps.Clone(current.Labels)
+	if updated.Labels == nil {
+		updated.Labels = make(map[string]string)
+	}
+	maps.Copy(updated.Labels, expected.Labels)
+	updated.Annotations = syncedPVCEvictorAnnotations(current.Annotations, expected.Annotations)
+	updated.OwnerReferences = expectedOwnerReferences
+	if err := r.Update(ctx, updated); err != nil {
+		return fmt.Errorf("failed to update shared PVC evictor Deployment %s/%s: %w", current.Namespace, current.Name, err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

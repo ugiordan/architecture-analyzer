@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/maassubscription_inferenceobjective.go" language="go">
+        <function name="reconcileInferenceObjectives" kind="function">
+          <source line="589"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="sub" type="*maasv1alpha1.MaaSSubscription"/>
+          </params>
+          <metrics complexity="20" lines="92"/>
+          <code><![CDATA[func (r *MaaSSubscriptionReconciler) reconcileInferenceObjectives(ctx context.Context, log logr.Logger, sub *maasv1alpha1.MaaSSubscription) (result inferenceObjectivesResult, _ error) {
+	res, err := r.resolveFlowControl(ctx, sub)
+	var errs []error
+	if err != nil {
+		errs = append(errs, err)
+	}
+	// Statuses are copied out on every return, after the reasons are final.
+	defer func() {
+		result.Statuses = make([]maasv1alpha1.ModelFlowControlStatus, len(res.Models))
+		for i, m := range res.Models {
+			result.Statuses[i] = m.Status
+		}
+	}()
+
+	// byObjective lists the models that need each desired objective.
+	byObjective := make(map[types.NamespacedName][]*modelFlowControl, len(res.Desired))
+	for _, m := range res.Models {
+		if _, ok := res.Desired[m.Objective]; ok {
+			byObjective[m.Objective] = append(byObjective[m.Objective], m)
+		}
+	}
+	setObjectiveReason := func(key types.NamespacedName, reason maasv1alpha1.FlowControlReason, message string) {
+		for _, m := range byObjective[key] {
+			m.setReason(reason, message)
+		}
+	}
+	apiUnavailable := func() (inferenceObjectivesResult, error) {
+		log.V(1).Info("InferenceObjective API is not served; skipping request priority")
+		result.APIUnavailable = true
+		for key := range res.Desired {
+			setObjectiveReason(key, maasv1alpha1.FlowControlReasonAPIUnavailable, "the InferenceObjective API (llm-d.ai) is not installed")
+		}
+		return result, errors.Join(errs...)
+	}
+	if r.inferenceObjectivesUnavailable.Load() {
+		return apiUnavailable()
+	}
+
+	keys := slices.SortedFunc(maps.Keys(res.Desired), func(a, b types.NamespacedName) int {
+		return strings.Compare(a.String(), b.String())
+	})
+	keep := make(map[types.NamespacedName]struct{}, len(res.Desired))
+	// applied are the objectives to verify against the API server.
+	applied := make([]types.NamespacedName, 0, len(keys))
+	for _, key := range keys {
+		keep[key] = struct{}{}
+		outcome, applyErr := r.applyInferenceObjective(ctx, log, sub, key, res.Desired[key])
+		switch {
+		case outcome == inferenceObjectiveAPIUnavailable:
+			return apiUnavailable()
+		case outcome == inferenceObjectiveConflict:
+			result.Conflict = true
+			setObjectiveReason(key, maasv1alpha1.FlowControlReasonObjectiveConflict,
+				fmt.Sprintf("InferenceObjective %s is held by an object not managed for this subscription", key))
+		case applyErr != nil:
+			errs = append(errs, applyErr)
+			// AlreadyExists and Conflict mean a stale cache: pending, retried without a Warning.
+			if apierrors.IsAlreadyExists(applyErr) || apierrors.IsConflict(applyErr) {
+				setObjectiveReason(key, maasv1alpha1.FlowControlReasonObjectivePending, "InferenceObjective is not reconciled yet")
+				continue
+			}
+			r.warnf(sub, eventReasonInferenceObjectiveFailed, "%v", applyErr)
+			setObjectiveReason(key, maasv1alpha1.FlowControlReasonReconcileFailed, applyErr.Error())
+		default:
+			applied = append(applied, key)
+		}
+	}
+
+	owned, err := r.listOwnedInferenceObjectives(ctx, sub)
+	if err != nil {
+		errs = append(errs, err)
+		for _, key := range applied {
+			setObjectiveReason(key, maasv1alpha1.FlowControlReasonReconcileFailed, err.Error())
+		}
+		return result, errors.Join(errs...)
+	}
+	observed := make(map[types.NamespacedName]*llmdv1alpha2.InferenceObjective, len(owned))
+	for _, obj := range owned {
+		observed[client.ObjectKeyFromObject(obj)] = obj
+	}
+	for _, key := range applied {
+		reason, message := observedObjectiveReason(observed[key], res.Desired[key])
+		setObjectiveReason(key, reason, message)
+	}
+
+	if res.Complete {
+		if err := r.deleteInferenceObjectives(ctx, log, owned, keep); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return result, errors.Join(errs...)
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

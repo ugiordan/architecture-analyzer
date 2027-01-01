@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="kserve-module/pkg/kservemodule/differential_versioning_test.go" language="go">
+        <function name="dedupeReconciler" kind="function">
+          <source line="50"/>
+          <metrics complexity="2" lines="11"/>
+          <code><![CDATA[func dedupeReconciler(existing ...unstructured.Unstructured) *KserveModuleReconciler {
+	s := runtime.NewScheme()
+	s.AddKnownTypeWithName(llmISVCConfigGVK, &unstructured.Unstructured{})
+	s.AddKnownTypeWithName(llmISVCConfigListGVK, &unstructured.UnstructuredList{})
+	objs := make([]client.Object, len(existing))
+	for i := range existing {
+		objs[i] = &existing[i]
+	}
+	cli := fake.NewClientBuilder().WithScheme(s).WithObjects(objs...).Build()
+	return &KserveModuleReconciler{Client: cli, applicationsNamespace: "opendatahub"}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

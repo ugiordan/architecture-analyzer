@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="kserve-module/pkg/kservemodule/modelexpress_test.go" language="go">
+        <function name="modelExpressTestReconciler" kind="function">
+          <source line="26"/>
+          <metrics complexity="1" lines="10"/>
+          <code><![CDATA[func modelExpressTestReconciler(objs ...client.Object) *KserveModuleReconciler {
+	mapper := meta.NewDefaultRESTMapper(nil)
+	mapper.Add(modelExpressServerGVK, meta.RESTScopeNamespace)
+	cli := fake.NewClientBuilder().
+		WithScheme(runtime.NewScheme()).
+		WithRESTMapper(mapper).
+		WithObjects(objs...).
+		Build()
+	return &KserveModuleReconciler{Client: cli}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

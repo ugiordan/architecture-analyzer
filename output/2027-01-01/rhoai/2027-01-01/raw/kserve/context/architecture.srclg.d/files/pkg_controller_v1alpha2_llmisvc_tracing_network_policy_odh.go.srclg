@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/tracing_network_policy_odh.go" language="go">
+        <function name="reconcileTracingNetworkPolicy" kind="function">
+          <source line="92"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="8" lines="35"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileTracingNetworkPolicy(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService) error {
+	// Keep the egress policy while a force-stopped workload terminates. This
+	// avoids a gap in the opt-in tracing restriction and lets finalization own
+	// cleanup once the LLMInferenceService is deleted.
+	if !tracingEgressOptedIn(llmSvc) {
+		setTracingServiceStatusAnnotation(llmSvc, "")
+		return r.cleanupTracingNetworkPolicy(ctx, llmSvc)
+	}
+
+	tracingEndpoint := ptr.Deref(llmSvc.Spec.Tracing.ExporterEndpoint, "")
+	otlpPeer, otlpPort, hasCrossNamespaceOTLP, supported, err := r.otlpPeerForEndpoint(ctx, llmSvc)
+	if err != nil {
+		return err
+	}
+	serviceKey := ""
+	if endpoint, valid := parseOTLPServiceEndpoint(tracingEndpoint, llmSvc.GetNamespace()); valid {
+		serviceKey = tracingServiceKey(endpoint.namespace, endpoint.serviceName)
+	}
+	setTracingServiceStatusAnnotation(llmSvc, serviceKey)
+	if tracingEndpoint != "" && !supported {
+		r.Eventf(llmSvc, corev1.EventTypeWarning, unsupportedTracingEndpointReason,
+			"OTLP exporter endpoint is unsupported; no OTLP egress rule will be added")
+		log.FromContext(ctx).V(1).Info("OTLP endpoint is not an existing cluster-local Service with a pod selector; no OTLP egress rule will be added",
+			"namespace", llmSvc.GetNamespace(), "name", llmSvc.GetName())
+	}
+
+	expected := expectedTracingNetworkPolicy(llmSvc, otlpPeer, otlpPort, hasCrossNamespaceOTLP)
+	if err := Reconcile(ctx, r, llmSvc, &netv1.NetworkPolicy{}, expected, semanticNetworkPolicyIsEqual); err != nil {
+		if isTracingNetworkPolicyOwnershipConflict(err, expected, llmSvc) {
+			return &tracingNetworkPolicyNotOwnedError{namespace: expected.GetNamespace(), name: expected.GetName()}
+		}
+		return fmt.Errorf("failed to reconcile tracing network policy %s/%s: %w", expected.GetNamespace(), expected.GetName(), err)
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
