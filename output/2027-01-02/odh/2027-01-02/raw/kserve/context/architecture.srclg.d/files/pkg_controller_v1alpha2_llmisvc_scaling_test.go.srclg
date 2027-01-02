@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/scaling_test.go" language="go">
+        <function name="newReconcilerWithScaledObject" kind="function">
+          <source line="412"/>
+          <params>
+            <param name="so" type="*kedav1alpha1.ScaledObject"/>
+          </params>
+          <metrics complexity="2" lines="12"/>
+          <code><![CDATA[func newReconcilerWithScaledObject(so *kedav1alpha1.ScaledObject) *LLMISVCReconciler {
+	scheme := runtime.NewScheme()
+	_ = kedav1alpha1.AddToScheme(scheme)
+	cb := fake.NewClientBuilder().WithScheme(scheme)
+	if so != nil {
+		cb = cb.WithObjects(so)
+	}
+	return &LLMISVCReconciler{
+		Client:        cb.Build(),
+		EventRecorder: record.NewFakeRecorder(10),
+	}
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

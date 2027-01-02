@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>mlflow</component>
+    <layer name="codegen"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="codegen">
+      <file path="libs/typescript/integrations/openclaw/src/service.ts" language="typescript">
+        <function name="createMLflowService" kind="function">
+          <source line="290"/>
+          <params>
+            <param name="api" type="OpenClawPluginApi"/>
+            <param name="pluginConfig" type="Record&lt;string, unknown&gt;"/>
+          </params>
+          <metrics complexity="92"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="registerHooks" kind="function">
+          <source line="445"/>
+          <metrics complexity="57" lines="354"/>
+          <code><![CDATA[  function registerHooks(): void {
+    if (hooksRegistered) {
+      return;
+    }
+
+    if (pluginConfig.enabled === false) {
+      return;
+    }
+
+    const trackingUri =
+      (typeof pluginConfig.trackingUri === 'string' ? pluginConfig.trackingUri : '') ||
+      process.env.MLFLOW_TRACKING_URI;
+    const experimentId =
+      (typeof pluginConfig.experimentId === 'string' ? pluginConfig.experimentId : '') ||
+      process.env.MLFLOW_EXPERIMENT_ID;
+
+    if (!trackingUri || !experimentId) {
+      return;
+    }
+
+    initError = null;
+    try {
+      init({ trackingUri, experimentId });
+    } catch (err) {
+      initError = err;
+      log.warn(`mlflow: init failed: ${String(err)}`);
+    }
+
+    hooksRegistered = true;
+    resolvedTrackingUri = trackingUri;
+    resolvedExperimentId = experimentId;
+
+    api.on('llm_input', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+      rememberSession(sessionKey, ctx.agentId);
+
+      const prompt = (evt.prompt as string) ?? '';
+      const historyMessages = evt.historyMessages as unknown[] | undefined;
+      const trace = getOrCreateTrace(sessionKey, prompt);
+
+      const channelId = asNonEmptyString(ctx.channelId) ?? asNonEmptyString(ctx.messageProvider);
+      if (channelId) {
+        trace.channelId = channelId;
+      }
+      const trigger = asNonEmptyString(ctx.trigger);
+      if (trigger) {
+        trace.trigger = trigger;
+      }
+
+      if (trace.pendingLlm) {
+        trace.pendingLlm.span.end();
+      }
+
+      const rawProvider = evt.provider as string | undefined;
+      const provider = normalizeProvider(rawProvider) ?? rawProvider;
+      const model = evt.model as string | undefined;
+      const modelLabel = provider && model ? `${provider}/${model}` : model || 'unknown';
+
+      if (model) {
+        trace.model = model;
+      }
+      if (provider) {
+        trace.provider = provider;
+      }
+
+      const messages: { role: string; content: string }[] = [];
+      if (evt.systemPrompt) {
+        messages.push({ role: 'system', content: evt.systemPrompt as string });
+      }
+      if (historyMessages?.length) {
+        for (const msg of historyMessages) {
+          const m = msg as { role?: string; content?: unknown };
+          if (!m.role) {
+            continue;
+          }
+          const role = m.role === 'toolResult' ? 'tool' : m.role;
+          const content =
+            typeof m.content === 'string'
+              ? m.content
+              : Array.isArray(m.content)
+                ? m.content.map((p: { text?: string }) => p.text ?? '').join('\n')
+                : m.content != null
+                  ? JSON.stringify(m.content)
+                  : '';
+          messages.push({ role, content });
+        }
+      }
+      messages.push({ role: 'user', content: prompt });
+      const llmInputs = sanitizeValue({
+        messages,
+        model: modelLabel,
+      }) as Record<string, unknown>;
+
+      const llmSpan = startSpan({
+        name: 'llm_call',
+        parent: trace.rootSpan,
+        spanType: SpanType.LLM,
+        inputs: llmInputs,
+        attributes: {
+          ...(model ? { 'mlflow.llm.model': model } : {}),
+          ...(provider ? { 'mlflow.llm.provider': provider } : {}),
+        },
+      });
+      llmSpan.setAttribute(SpanAttributeKey.MESSAGE_FORMAT, 'openai');
+
+      trace.pendingLlm = { span: llmSpan, name: 'llm_call' };
+    });
+
+    api.on('llm_output', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+      rememberSession(sessionKey, ctx.agentId);
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      trace.lastActivityMs = Date.now();
+      const assistantTexts = (evt.assistantTexts as string[] | undefined) ?? [];
+      const lastAssistant = evt.lastAssistant as Record<string, unknown> | undefined;
+      const rawResponse =
+        assistantTexts.length > 0 ? assistantTexts.join('\n') : (evt.response as string) || '';
+      const response = sanitizeOpenClawText(rawResponse);
+      trace.lastResponse = response;
+
+      const rawProvider = evt.provider as string | undefined;
+      if (rawProvider) {
+        trace.provider = normalizeProvider(rawProvider) ?? rawProvider;
+      }
+      if (evt.model) {
+        trace.model = evt.model as string;
+      }
+
+      if (trace.pendingLlm) {
+        type UsageLike = {
+          input?: number;
+          output?: number;
+          total?: number;
+          totalTokens?: number;
+          cacheRead?: number;
+          cacheWrite?: number;
+        };
+        const evtUsage = evt.usage as UsageLike | undefined;
+        const assistantUsage = lastAssistant?.usage as UsageLike | undefined;
+        const usage = evtUsage ?? assistantUsage;
+        if (usage && (usage.input || usage.output || usage.total || usage.totalTokens)) {
+          const inputTokens = usage.input ?? 0;
+          const outputTokens = usage.output ?? 0;
+          const cacheRead = usage.cacheRead ?? 0;
+          const cacheWrite = usage.cacheWrite ?? 0;
+          trace.pendingLlm.span.setAttribute(SpanAttributeKey.TOKEN_USAGE, {
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            total_tokens: inputTokens + outputTokens + cacheRead + cacheWrite,
+            ...(cacheRead ? { cache_read_input_tokens: cacheRead } : {}),
+            ...(cacheWrite ? { cache_creation_input_tokens: cacheWrite } : {}),
+          });
+        }
+        trace.pendingLlm.span.setOutputs({
+          choices: [{ message: { role: 'assistant', content: response } }],
+        });
+        trace.pendingLlm.span.end();
+        trace.pendingLlm = null;
+      }
+    });
+
+    api.on('before_tool_call', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+      rememberSession(sessionKey, ctx.agentId);
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      trace.lastActivityMs = Date.now();
+      const toolName = evt.toolName as string;
+      const toolCallId = evt.toolCallId as string | undefined;
+      const key = toolKey(toolName, toolCallId);
+
+      const toolSpan = startSpan({
+        name: toolName,
+        parent: trace.rootSpan,
+        spanType: SpanType.TOOL,
+        inputs: sanitizeValue((evt.params as Record<string, unknown>) || {}) as Record<
+          string,
+          unknown
+        >,
+        attributes: {
+          tool_name: toolName,
+          ...(toolCallId ? { tool_id: toolCallId } : {}),
+        },
+      });
+
+      trace.pendingTools.set(key, { span: toolSpan, name: toolName });
+    });
+
+    api.on('after_tool_call', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+
+      const sessionKey = resolveAfterToolSessionKey(ctx);
+      if (!sessionKey) {
+        return;
+      }
+      rememberSession(sessionKey, ctx.agentId);
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      trace.lastActivityMs = Date.now();
+      const toolName = evt.toolName as string;
+      const toolCallId = evt.toolCallId as string | undefined;
+      const key = toolKey(toolName, toolCallId);
+      const pending = trace.pendingTools.get(key);
+
+      if (pending) {
+        if (evt.error) {
+          pending.span.setOutputs({ error: evt.error });
+        } else {
+          pending.span.setOutputs({
+            result: (evt.result as string) || '',
+          });
+        }
+        pending.span.end();
+        trace.pendingTools.delete(key);
+      }
+    });
+
+    api.on('subagent_spawning', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      trace.lastActivityMs = Date.now();
+      const agentId = evt.agentId as string;
+      const label = evt.label as string | undefined;
+
+      const subSpan = startSpan({
+        name: `subagent_${label || agentId}`,
+        parent: trace.rootSpan,
+        spanType: SpanType.AGENT,
+        inputs: {
+          agent_id: agentId,
+          ...(label ? { label } : {}),
+        },
+      });
+
+      trace.pendingSubagents.set(agentId, { span: subSpan, name: agentId });
+    });
+
+    api.on('subagent_ended', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      trace.lastActivityMs = Date.now();
+      const agentId = evt.agentId as string;
+      const pending = trace.pendingSubagents.get(agentId);
+
+      if (pending) {
+        if (evt.error) {
+          pending.span.setOutputs({ error: evt.error });
+        } else {
+          pending.span.setOutputs({
+            result: (evt.result as string) || '',
+          });
+        }
+        pending.span.end();
+        trace.pendingSubagents.delete(agentId);
+      }
+    });
+
+    api.on('agent_end', (event: unknown, agentCtx: unknown) => {
+      const ctx = agentCtx as Record<string, unknown>;
+      const evt = event as Record<string, unknown>;
+      const sessionKey = ctx.sessionKey as string | undefined;
+      if (!sessionKey) {
+        return;
+      }
+      rememberSession(sessionKey, ctx.agentId);
+
+      const trace = activeTraces.get(sessionKey);
+      if (!trace) {
+        return;
+      }
+
+      const channelId = asNonEmptyString(ctx.channelId) ?? asNonEmptyString(ctx.messageProvider);
+      if (channelId && !trace.channelId) {
+        trace.channelId = channelId;
+      }
+      const trigger = asNonEmptyString(ctx.trigger);
+      if (trigger && !trace.trigger) {
+        trace.trigger = trigger;
+      }
+
+      trace.agentEndData = {
+        success: evt.success as boolean | undefined,
+        error: evt.error as string | undefined,
+        durationMs: evt.durationMs as number | undefined,
+        messages: evt.messages as unknown[] | undefined,
+      };
+
+      const userId = ctx.userId as string | undefined;
+
+      queueMicrotask(() => {
+        void (async () => {
+          try {
+            const t = activeTraces.get(sessionKey);
+            if (t) {
+              activeTraces.delete(sessionKey);
+              forgetSession(sessionKey);
+              await finalizeTrace(sessionKey, t, userId, () => flushWithRetry('agent-end'));
+            }
+          } catch {
+            // Silently ignore finalization errors
+          }
+        })();
+      });
+    });
+  }]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/ingress/kube_ingress_reconciler_odh_test.go" language="go">
+        <function name="TestRawIngressReconciler_URLAndAddress_TransformerAuth" kind="function">
+          <source line="38"/>
+          <params>
+            <param name="t" type="*testing.T"/>
+          </params>
+          <metrics complexity="1" lines="49"/>
+          <code><![CDATA[func TestRawIngressReconciler_URLAndAddress_TransformerAuth(t *testing.T) {
+	g := NewGomegaWithT(t)
+	s := testScheme()
+
+	tHost := transformerHost()
+	svcName := constants.TransformerServiceName(testIsvcName)
+	svc := makeService(svcName, false)
+	cl := fake.NewClientBuilder().WithScheme(s).WithObjects(svc).Build()
+
+	isvc := &v1beta1.InferenceService{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      testIsvcName,
+			Namespace: testNamespace,
+			Annotations: map[string]string{
+				constants.ODHKserveRawAuth: "true",
+			},
+		},
+		Spec: v1beta1.InferenceServiceSpec{
+			Predictor:   v1beta1.PredictorSpec{},
+			Transformer: &v1beta1.TransformerSpec{},
+		},
+		Status: v1beta1.InferenceServiceStatus{},
+	}
+
+	ingressConfig := &v1beta1.IngressConfig{
+		DisableIngressCreation: true,
+		UrlScheme:              "http",
+		IngressDomain:          "example.com",
+		DomainTemplate:         "{{.Name}}-{{.Namespace}}.{{.IngressDomain}}",
+	}
+	isvcConfig := &v1beta1.InferenceServicesConfig{}
+
+	reconciler, err := NewRawIngressReconciler(cl, s, ingressConfig, isvcConfig)
+	g.Expect(err).ToNot(HaveOccurred())
+
+	result, err := reconciler.Reconcile(t.Context(), isvc)
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(result).To(Equal(ctrl.Result{}))
+
+	wantHostPort := fmt.Sprintf("%s:%d", tHost, constants.TransformerHTTPSPort)
+
+	g.Expect(isvc.Status.URL).ToNot(BeNil())
+	g.Expect(isvc.Status.URL.Scheme).To(Equal("https"), "authenticated transformer URL should be https")
+	g.Expect(isvc.Status.URL.Host).To(Equal(wantHostPort), "authenticated transformer URL should advertise the HTTPS port")
+
+	g.Expect(isvc.Status.Address).ToNot(BeNil())
+	g.Expect(isvc.Status.Address.URL.Scheme).To(Equal("https"), "authenticated transformer address should be https")
+	g.Expect(isvc.Status.Address.URL.Host).To(Equal(wantHostPort), "authenticated transformer address should advertise the HTTPS port")
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

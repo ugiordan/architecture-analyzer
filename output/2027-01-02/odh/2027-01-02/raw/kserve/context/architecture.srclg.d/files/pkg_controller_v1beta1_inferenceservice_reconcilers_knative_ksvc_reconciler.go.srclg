@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/knative/ksvc_reconciler.go" language="go">
+        <function name="NewKsvcReconciler" kind="function">
+          <source line="64"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="client" type="client.Client"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+            <param name="componentMeta" type="metav1.ObjectMeta"/>
+            <param name="componentExt" type="*v1beta1.ComponentExtensionSpec"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="componentStatus" type="v1beta1.ComponentStatusSpec"/>
+            <param name="disallowedLabelList" type="[]string"/>
+            <param name="storageUrisSpec" type="*[]v1beta1.StorageUri"/>
+            <param name="storageInitializerConfig" type="*kserveTypes.StorageInitializerConfig"/>
+            <param name="storageSpec" type="*v1beta1.StorageSpec"/>
+            <param name="credentialBuilder" type="*credentials.CredentialBuilder"/>
+            <param name="storageContainerSpec" type="*v1alpha1.StorageContainerSpec"/>
+          </params>
+          <metrics complexity="1" lines="23"/>
+          <code><![CDATA[func NewKsvcReconciler(
+	ctx context.Context,
+	client client.Client,
+	scheme *runtime.Scheme,
+	componentMeta metav1.ObjectMeta,
+	componentExt *v1beta1.ComponentExtensionSpec,
+	podSpec *corev1.PodSpec,
+	componentStatus v1beta1.ComponentStatusSpec,
+	disallowedLabelList []string,
+	storageUrisSpec *[]v1beta1.StorageUri,
+	storageInitializerConfig *kserveTypes.StorageInitializerConfig,
+	storageSpec *v1beta1.StorageSpec,
+	credentialBuilder *credentials.CredentialBuilder,
+	storageContainerSpec *v1alpha1.StorageContainerSpec,
+) *KsvcReconciler {
+	return &KsvcReconciler{
+		client:          client,
+		scheme:          scheme,
+		Service:         createKnativeService(ctx, client, componentMeta, componentExt, podSpec, componentStatus, disallowedLabelList, storageUrisSpec, storageInitializerConfig, storageSpec, credentialBuilder, storageContainerSpec),
+		componentExt:    componentExt,
+		componentStatus: componentStatus,
+	}
+}]]></code>
+        </function>
+        <function name="reconcileKsvc" kind="function">
+          <source line="226"/>
+          <params>
+            <param name="desired" type="*knservingv1.Service"/>
+            <param name="existing" type="*knservingv1.Service"/>
+          </params>
+          <metrics complexity="8" lines="31"/>
+          <code><![CDATA[func reconcileKsvc(desired *knservingv1.Service, existing *knservingv1.Service) error {
+	// Return if no differences to reconcile.
+	if semanticEquals(desired, existing) {
+		return nil
+	}
+
+	// Reconcile differences and update
+	// knative mutator defaults the enableServiceLinks to false which would generate a diff despite no changes on desired knative service
+	// https://github.com/knative/serving/blob/main/pkg/apis/serving/v1/revision_defaults.go#L134
+	if desired.Spec.Template.Spec.EnableServiceLinks == nil &&
+		existing.Spec.Template.Spec.EnableServiceLinks != nil &&
+		!*existing.Spec.Template.Spec.EnableServiceLinks {
+		desired.Spec.Template.Spec.EnableServiceLinks = proto.Bool(false)
+	}
+	diff, err := kmp.SafeDiff(desired.Spec.ConfigurationSpec, existing.Spec.ConfigurationSpec)
+	if err != nil {
+		return errors.Wrapf(err, "failed to diff knative service configuration spec")
+	}
+	log.Info("knative service configuration diff (-desired, +observed):", "diff", diff)
+	existing.Spec.ConfigurationSpec = desired.Spec.ConfigurationSpec
+	existing.Labels = desired.Labels
+	existing.Spec.Traffic = desired.Spec.Traffic
+	for ksvcAnnotationKey := range managedKsvcAnnotations {
+		if desiredValue, ok := desired.Annotations[ksvcAnnotationKey]; ok {
+			existing.Annotations[ksvcAnnotationKey] = desiredValue
+		} else {
+			delete(existing.Annotations, ksvcAnnotationKey)
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="258"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+          </params>
+          <metrics complexity="12" lines="61"/>
+          <code><![CDATA[func (r *KsvcReconciler) Reconcile(ctx context.Context) (*knservingv1.ServiceStatus, error) {
+	desired := r.Service
+	existing := &knservingv1.Service{}
+
+	forceStopRuntime := false
+	if val, exist := desired.Spec.Template.Annotations[constants.StopAnnotationKey]; exist {
+		forceStopRuntime = strings.EqualFold(val, "true")
+	}
+
+	err := retry.RetryOnConflict(retry.DefaultBackoff, func() error {
+		log.Info("Updating knative service", "namespace", desired.Namespace, "name", desired.Name)
+		if err := r.client.Get(ctx, types.NamespacedName{Name: desired.Name, Namespace: desired.Namespace}, existing); err != nil {
+			return err
+		}
+
+		if forceStopRuntime {
+			log.Info("Deleting knative service", "namespace", existing.Namespace, "name", existing.Name)
+			if existing.GetDeletionTimestamp() == nil { // check if the ksvc was already deleted
+				err := r.client.Delete(ctx, existing)
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+
+		// Set ResourceVersion which is required for update operation.
+		desired.ResourceVersion = existing.ResourceVersion
+		// Add immutable annotations to avoid validation error during dry-run update.
+		desired.Annotations[knserving.CreatorAnnotation] = existing.Annotations[knserving.CreatorAnnotation]
+		desired.Annotations[knserving.UpdaterAnnotation] = existing.Annotations[knserving.UpdaterAnnotation]
+
+		// Do a dry-run update to avoid diffs generated by default values introduced by knative's defaulter webhook.
+		// This will populate our local knative service object with any default values
+		// that are present on the remote version.
+		if err := r.client.Update(ctx, desired, client.DryRunAll); err != nil {
+			// log only if it is not resource conflict error to avoid spamming
+			if !apierr.IsConflict(err) {
+				log.Error(err, "Failed to perform dry-run update of knative service", "service", desired.Name)
+			}
+			return err
+		}
+		if err := reconcileKsvc(desired, existing); err != nil {
+			return err
+		}
+		return r.client.Update(ctx, existing)
+	})
+	if err != nil {
+		// Create service if it does not exist
+		if apierr.IsNotFound(err) {
+			if !forceStopRuntime {
+				log.Info("Creating knative service", "namespace", desired.Namespace, "name", desired.Name)
+				return &desired.Status, r.client.Create(ctx, desired)
+			}
+
+			return &desired.Status, nil
+		}
+		return &existing.Status, errors.Wrapf(err, "fails to reconcile knative service")
+	}
+	return &existing.Status, nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

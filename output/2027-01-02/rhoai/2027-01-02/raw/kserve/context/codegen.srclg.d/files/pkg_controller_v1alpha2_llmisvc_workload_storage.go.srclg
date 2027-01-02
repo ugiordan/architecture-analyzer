@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="codegen"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="codegen">
+      <file path="pkg/controller/v1alpha2/llmisvc/workload_storage.go" language="go">
+        <function name="attachModelArtifacts" kind="function">
+          <source line="90"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="serviceAccount" type="*corev1.ServiceAccount"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="curr" type="corev1.PodSpec"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="config" type="*Config"/>
+            <param name="containerName" type="string"/>
+            <param name="modelPath" type="string"/>
+            <param name="attachLoRA" type="bool"/>
+          </params>
+          <metrics complexity="48" lines="145"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) attachModelArtifacts(ctx context.Context, serviceAccount *corev1.ServiceAccount, llmSvc *v1alpha2.LLMInferenceService, curr corev1.PodSpec, podSpec *corev1.PodSpec, config *Config, containerName string, modelPath string, attachLoRA bool) error {
+	if handled, err := r.attachPlatformModelArtifacts(ctx, serviceAccount, llmSvc, podSpec, config); handled {
+		return err
+	}
+	modelUri := llmSvc.Spec.Model.URI.String()
+	schema, _, sepFound := strings.Cut(modelUri, "://")
+
+	if !sepFound {
+		return fmt.Errorf("invalid model URI: %s", modelUri)
+	}
+
+	// Check if storage-initializer is explicitly disabled
+	storageInitializerDisabled := llmSvc.Spec.StorageInitializer != nil &&
+		llmSvc.Spec.StorageInitializer.Enabled != nil &&
+		!*llmSvc.Spec.StorageInitializer.Enabled
+	if storageInitializerDisabled {
+		// Skip storage-initializer when explicitly disabled
+		return nil
+	}
+
+	nativeModelExpress := containerName == mainContainerName && config.ModelExpress.native()
+
+	// Rewrite model URI to use cached PVC when local model cache is active
+	if _, ok := llmSvc.Labels[constants.LocalModelLabel]; ok && !nativeModelExpress {
+		sourceUri, ok := llmSvc.Annotations[constants.LocalModelSourceUriAnnotationKey]
+		if !ok {
+			return fmt.Errorf("LLMInferenceService %s/%s: annotation %s not found", llmSvc.Namespace, llmSvc.Name, constants.LocalModelSourceUriAnnotationKey)
+		}
+		pvcName, ok := llmSvc.Annotations[constants.LocalModelPVCNameAnnotationKey]
+		if !ok {
+			return fmt.Errorf("LLMInferenceService %s/%s: annotation %s not found", llmSvc.Namespace, llmSvc.Name, constants.LocalModelPVCNameAnnotationKey)
+		}
+		modelUri = localmodelcache.BuildCachedPVCURI(sourceUri, pvcName, modelUri)
+		schema = "pvc"
+	}
+
+	var resolvedLoRAAdapters []resolvedLoRAAdapter
+	var loraPairs []storageDownloadPair
+	if attachLoRA {
+		var err error
+		resolvedLoRAAdapters, err = rewriteLoRAAdaptersFromLocalModelCache(ctx, r.Client, llmSvc, config.ResolvedLoRAAdapters)
+		if err != nil {
+			return fmt.Errorf("rewrite LoRA adapters from local model cache: %w", err)
+		}
+		loraPairs = collectLoRADownloadPairs(resolvedLoRAAdapters)
+	}
+
+	// Handle model artifact downloads based on URI scheme
+	switch schema + "://" {
+	case constants.PvcURIPrefix:
+		if err := r.attachPVCModelArtifact(modelUri, podSpec, containerName, modelPath); err != nil {
+			return err
+		}
+		if len(loraPairs) > 0 {
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, loraPairs); err != nil {
+				return err
+			}
+		} else {
+			extractAndStripStorageInitializer(podSpec)
+		}
+
+	case constants.OciNativeURIPrefix:
+		_, normalizedURI, _ := utils.ParseOciScheme(modelUri)
+		if err := r.attachOciNativeModelArtifact(normalizedURI, podSpec, config.StorageConfig, containerName, modelPath); err != nil {
+			return err
+		}
+		if len(loraPairs) > 0 {
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, loraPairs); err != nil {
+				return err
+			}
+		}
+
+	case constants.OciURIPrefix:
+		effectiveMode := kserveTypes.ResolveOciModelMode(config.StorageConfig)
+		if effectiveMode == "" {
+			return errors.New("OCI modelcars is not enabled")
+		}
+		switch effectiveMode {
+		case kserveTypes.OciModelModeNative:
+			if err := r.attachOciNativeModelArtifact(modelUri, podSpec, config.StorageConfig, containerName, modelPath); err != nil {
+				return err
+			}
+		default: // "modelcar" (and "fetch" handled in a future commit)
+			if err := r.attachOciModelArtifact(modelUri, podSpec, config.StorageConfig, containerName, modelPath); err != nil {
+				return err
+			}
+		}
+		if len(loraPairs) > 0 {
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, loraPairs); err != nil {
+				return err
+			}
+		} else {
+			extractAndStripStorageInitializer(podSpec)
+		}
+
+	case constants.HfURIPrefix, constants.MsURIPrefix:
+		nativeHF := nativeModelExpress && strings.HasPrefix(modelUri, constants.HfURIPrefix)
+		switch {
+		case nativeHF && len(loraPairs) > 0:
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, loraPairs); err != nil {
+				return err
+			}
+		case nativeHF:
+			extractAndStripStorageInitializer(podSpec)
+		case len(loraPairs) == 0:
+			if err := r.attachHubModelArtifact(ctx, serviceAccount, llmSvc, modelUri, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, modelPath); err != nil {
+				return err
+			}
+		default:
+			pairs := append([]storageDownloadPair{{uri: modelUri, path: constants.DefaultModelLocalMountPath}}, loraPairs...)
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, pairs); err != nil {
+				return err
+			}
+		}
+
+	case constants.S3URIPrefix:
+		if len(loraPairs) == 0 {
+			if err := r.attachS3ModelArtifact(ctx, serviceAccount, llmSvc, modelUri, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, modelPath); err != nil {
+				return err
+			}
+			if nativeModelExpress {
+				if err := attachModelExpressObjectStore(podSpec, containerName, modelUri); err != nil {
+					return err
+				}
+			}
+		} else {
+			pairs := append([]storageDownloadPair{{uri: modelUri, path: constants.DefaultModelLocalMountPath}}, loraPairs...)
+			if err := r.attachMultiStorageDownloads(ctx, serviceAccount, llmSvc, curr, podSpec, config.StorageConfig, config.CredentialConfig, containerName, pairs); err != nil {
+				return err
+			}
+		}
+
+	default:
+		return fmt.Errorf("unsupported schema in model URI: %s", modelUri)
+	}
+
+	// Attach LoRA adapters (PVC mounts + vLLM flag injection) after model downloads
+	if attachLoRA {
+		if err := r.attachLoRAAdapters(ctx, llmSvc, podSpec, resolvedLoRAAdapters); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}]]></code>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+        <function name="attachMultiStorageDownloads" kind="function">
+          <source line="497"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="serviceAccount" type="*corev1.ServiceAccount"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+            <param name="curr" type="corev1.PodSpec"/>
+            <param name="podSpec" type="*corev1.PodSpec"/>
+            <param name="storageConfig" type="*kserveTypes.StorageInitializerConfig"/>
+            <param name="credentialConfig" type="*credentials.CredentialConfig"/>
+            <param name="containerName" type="string"/>
+            <param name="pairs" type="[]storageDownloadPair"/>
+          </params>
+          <metrics complexity="18"/>
+          <meta domain="codegen" key="code-role" value="internal"/>
+          <meta domain="codegen" key="change-risk" value="high"/>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

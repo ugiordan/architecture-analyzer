@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>models-as-a-service</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="maas-controller/pkg/controller/maas/gateway_authpolicy_shared.go" language="go">
+        <function name="reconcileGatewayAuthPolicyShared" kind="function">
+          <source line="44"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="log" type="logr.Logger"/>
+            <param name="params" type="gatewayAuthPolicyParams"/>
+          </params>
+          <metrics complexity="5" lines="37"/>
+          <code><![CDATA[func reconcileGatewayAuthPolicyShared(ctx context.Context, log logr.Logger, params gatewayAuthPolicyParams) error {
+	log.Info("reconciling gateway AuthPolicy",
+		"gatewayNamespace", params.GatewayNamespace,
+		"gatewayName", params.GatewayName,
+		"tenantID", params.TenantID)
+
+	spec := buildGatewayAuthPolicySpecShared(params.ModelAccessJSON, params.OIDCConfig, params.TenantID, params.MetadataCacheTTL)
+
+	authPolicyName := params.AuthPolicyName
+	if authPolicyName == "" {
+		authPolicyName = fmt.Sprintf("%s-maas-auth", params.GatewayName)
+	}
+
+	gwPolicy := &unstructured.Unstructured{}
+	gwPolicy.SetGroupVersionKind(schema.GroupVersionKind{Group: "kuadrant.io", Version: "v1", Kind: "AuthPolicy"})
+	gwPolicy.SetName(authPolicyName)
+	gwPolicy.SetNamespace(params.GatewayNamespace)
+
+	_, err := controllerutil.CreateOrUpdate(ctx, params.Client, gwPolicy, func() error {
+		if err := unstructured.SetNestedField(gwPolicy.Object, spec, "spec"); err != nil {
+			return fmt.Errorf("failed to set gateway AuthPolicy spec: %w", err)
+		}
+		if err := unstructured.SetNestedMap(gwPolicy.Object, map[string]any{
+			"gateway.networking.k8s.io/gateway-name": params.GatewayName,
+		}, "spec", "targetRef"); err != nil {
+			return fmt.Errorf("failed to set targetRef: %w", err)
+		}
+		return nil
+	})
+
+	if err != nil {
+		return fmt.Errorf("failed to reconcile gateway AuthPolicy %s/%s: %w", params.GatewayNamespace, authPolicyName, err)
+	}
+
+	log.Info("gateway AuthPolicy reconciled successfully", "name", authPolicyName)
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1beta1/inferenceservice/reconcilers/modelconfig/modelconfig_reconciler.go" language="go">
+        <function name="NewModelConfigReconciler" kind="function">
+          <source line="45"/>
+          <params>
+            <param name="client" type="client.Client"/>
+            <param name="clientset" type="kubernetes.Interface"/>
+            <param name="scheme" type="*runtime.Scheme"/>
+          </params>
+          <metrics complexity="1" lines="7"/>
+          <code><![CDATA[func NewModelConfigReconciler(client client.Client, clientset kubernetes.Interface, scheme *runtime.Scheme) *ModelConfigReconciler {
+	return &ModelConfigReconciler{
+		client:    client,
+		clientset: clientset,
+		scheme:    scheme,
+	}
+}]]></code>
+        </function>
+        <function name="Reconcile" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="isvc" type="*v1beta1.InferenceService"/>
+          </params>
+          <metrics complexity="8" lines="32"/>
+          <code><![CDATA[func (c *ModelConfigReconciler) Reconcile(ctx context.Context, isvc *v1beta1.InferenceService) error {
+	if v1beta1utils.IsMMSPredictor(&isvc.Spec.Predictor) {
+		// Create an empty modelConfig for every InferenceService shard
+		// An InferenceService without storageUri is an empty model server with for multi-model serving so a modelConfig configmap should be created
+		// An InferenceService with storageUri is considered as multi-model InferenceService with only one model, a modelConfig configmap should be created as well
+		shardStrategy := memory.MemoryStrategy{}
+		for _, id := range shardStrategy.GetShard(isvc) {
+			modelConfigName := constants.ModelConfigName(isvc.Name, id)
+			_, err := c.clientset.CoreV1().ConfigMaps(isvc.Namespace).Get(ctx, modelConfigName, metav1.GetOptions{})
+			if err != nil {
+				if errors.IsNotFound(err) {
+					// If the modelConfig does not exist for an InferenceService without storageUri, create an empty modelConfig
+					log.Info("Creating modelConfig", "configmap", modelConfigName, "inferenceservice", isvc.Name, "namespace", isvc.Namespace)
+					newModelConfig, err := modelconfig.CreateEmptyModelConfig(isvc, id)
+					if err != nil {
+						return err
+					}
+					if err := controllerutil.SetControllerReference(isvc, newModelConfig, c.scheme); err != nil {
+						return err
+					}
+					err = c.client.Create(ctx, newModelConfig)
+					if err != nil {
+						return err
+					}
+				} else {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>

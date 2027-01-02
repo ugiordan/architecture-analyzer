@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<srclang version="0.0.1" xmlns="https://srclang.dev/ns/core/0">
+  <head>
+    <component>kserve</component>
+    <layer name="architecture"/>
+    <parent index="index.srclg"/>
+  </head>
+  <body>
+    <layer name="architecture">
+      <file path="pkg/controller/v1alpha2/llmisvc/managed_dra.go" language="go">
+        <function name="reconcileManagedDRA" kind="function">
+          <source line="53"/>
+          <params>
+            <param name="ctx" type="context.Context"/>
+            <param name="llmSvc" type="*v1alpha2.LLMInferenceService"/>
+          </params>
+          <metrics complexity="4" lines="16"/>
+          <code><![CDATA[func (r *LLMISVCReconciler) reconcileManagedDRA(ctx context.Context, llmSvc *v1alpha2.LLMInferenceService) error {
+	if !llmSvc.HasManagedDRA() || utils.GetForceStopRuntime(llmSvc) {
+		return r.cleanupManagedDRA(ctx, llmSvc)
+	}
+
+	expected, err := expectedManagedDRATemplate(llmSvc)
+	if err != nil {
+		return err
+	}
+
+	if err := Reconcile(ctx, r, llmSvc, &resourcev1.ResourceClaimTemplate{}, expected, semanticResourceClaimTemplateIsEqual); err != nil {
+		return fmt.Errorf("failed to reconcile Managed DRA ResourceClaimTemplate: %w", err)
+	}
+
+	return nil
+}]]></code>
+        </function>
+      </file>
+    </layer>
+  </body>
+</srclang>
